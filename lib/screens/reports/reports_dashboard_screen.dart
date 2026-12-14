@@ -12,11 +12,13 @@ import '../../models/stock_models.dart';
 import '../../services/access_guard.dart';
 import '../../services/csv_report_service.dart';
 import '../../services/data_repository.dart';
+import '../../services/loading_labour_calculator.dart';
 import '../../services/pdf_report_service.dart';
 import '../../services/stock_notifier.dart';
 import '../../services/supabase_realtime_service.dart';
 import '../../services/report_calculators.dart';
 import '../../utils/file_download_helper.dart' as download_helper;
+import '../../utils/formatters.dart';
 import '../../utils/item_order_util.dart';
 import '../../utils/sorting_utils.dart';
 import '../../widgets/motion_toast.dart';
@@ -26,6 +28,7 @@ import '../../widgets/reports/report_bottom_action_bar.dart';
 import '../../widgets/reports/reports_export_toolbar.dart';
 import '../../widgets/reports/reports_sub_tab_bar.dart';
 import '../../widgets/reports/stock_reports_kpi_banner.dart';
+import 'loading_labour_screen.dart';
 import 'stock_ledger_screen.dart';
 import 'todays_summary_screen.dart';
 
@@ -63,7 +66,10 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
   // View Modes
   bool _isDetailedView = false;
   String _todaySummaryTabMode = 'Detailed';
-  String _todaySummaryFlowMode = 'Summary';
+  String _todaySummaryFlowMode = 'Net Qty';
+  String _loadingFlowMode = 'All';
+  bool _loadingDetailedView = false;
+  String? _loadError;
   final bool showActiveOnly = true; // Hardcoded default, always active
 
   // Expansion Sets
@@ -78,6 +84,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
   StreamSubscription<RealtimeSyncEvent>? _syncSubscription;
 
   // Data Lists
+  List<StockTransaction> _rawTransactions = [];
   List<StockMovementEntry> _stockReport = [];
   Map<String, Map<String, List<StockMovementEntry>>> _groupedReport = {};
   List<DeadStockEntry> _deadStockReport = [];
@@ -162,6 +169,12 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
         label: 'Non-Moving',
         icon: Icons.hourglass_empty_rounded,
         permission: AppPermissions.reportsNonMoving,
+      ),
+      const ReportSubTabItem(
+        id: 'loading',
+        label: 'Loading & Labour',
+        icon: Icons.engineering_rounded,
+        permission: AppPermissions.reportsMovement,
       ),
     ];
 
@@ -290,7 +303,10 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
   }
 
   Future<void> _loadReports({bool forceRefresh = false}) async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
 
     try {
       await DataRepository.ensureMasterLookupData();
@@ -313,6 +329,9 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
     } catch (e, st) {
       debugPrint('[ReportsDashboardScreen] load error: $e');
       debugPrint('[ReportsDashboardScreen] stackTrace: $st');
+      if (mounted) {
+        _loadError = 'Could not load report data. Please try again.';
+      }
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -327,6 +346,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
   ]) {
     if (!mounted) return;
     try {
+      _rawTransactions = txs;
       List<StockTransaction> visibleTxs = txs.where((tx) {
         final typeUpper = tx.type.trim().toUpperCase();
         return !tx.isReversed &&
@@ -493,8 +513,8 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
           date: _startDate,
           entries: _filteredDailyMovement,
           selectedMode: _todaySummaryTabMode,
-          isOutward: false,
-          flowMode: _todaySummaryTabMode,
+          isOutward: _todaySummaryFlowMode == 'Outward',
+          flowMode: _todaySummaryFlowMode,
           startDate: _startDate,
           endDate: _endDate,
           location: _locationFilter,
@@ -582,6 +602,26 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
           endDate: _endDate,
         );
         return;
+      } else if (_activeTabId == 'loading') {
+        final loadingResult = _computeLoadingResult();
+        if (loadingResult.lines.isEmpty) {
+          MotionToast.show(context, 'No loading & labour data to export',
+              isError: true);
+          return;
+        }
+        final bytes = await PdfReportService.generateLoadingReportPdf(
+          result: loadingResult,
+          startDate: _startDate,
+          endDate: _endDate,
+          location: _locationFilter,
+          movementFilter: _loadingFlowMode,
+          isDetailed: _loadingDetailedView,
+        );
+        final fromStr = DateFormat('yyyyMMdd').format(_startDate);
+        final toStr = DateFormat('yyyyMMdd').format(_endDate);
+        final filename = 'MSM_Loading_Report_${fromStr}_$toStr.pdf';
+        await _saveAndSharePdf(
+            bytes, filename, 'MSM Loading & Labour Report');
       }
     } catch (e, st) {
       debugPrint('[ReportsDashboardScreen] PDF Export error: $e');
@@ -724,8 +764,8 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
         date: _startDate,
         entries: catEntries,
         selectedMode: 'Detailed',
-        isOutward: false,
-        flowMode: 'Detailed',
+        isOutward: _todaySummaryFlowMode == 'Outward',
+        flowMode: _todaySummaryFlowMode,
         startDate: _startDate,
         endDate: _endDate,
         location: _locationFilter,
@@ -799,29 +839,22 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
   // UI BUILD
   // ───────────────────────────────────────────────────────────────────────────
 
+  LoadingLabourResult _computeLoadingResult() {
+    return LoadingLabourCalculator.calculate(
+      _rawTransactions,
+      startDate: _startDate,
+      endDate: _endDate,
+      locationFilter: _locationFilter,
+      movementFilter: _loadingFlowMode,
+      searchQuery: _searchQuery,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    String? summaryLabel;
-    double? summaryValue;
-    Color? summaryColor;
-    Color? summaryBgColor;
-    String? pdfTooltip;
-
-    if (_activeTabId == 'low') {
-      final double totalLow = _filteredLowStock.fold(0.0, (sum, i) => sum + i.currentStockMT);
-      summaryLabel = 'Total Low Stock';
-      summaryValue = totalLow;
-      summaryColor = const Color(0xFFDC2626);
-      summaryBgColor = const Color(0xFFFEE2E2);
-      pdfTooltip = 'Export Full Low Stock Report';
-    } else if (_activeTabId == 'dead') {
-      final double totalDead = _filteredDeadStock.fold(0.0, (sum, i) => sum + i.currentQty);
-      summaryLabel = 'Total Non-Moving';
-      summaryValue = totalDead;
-      summaryColor = const Color(0xFFD97706);
-      summaryBgColor = const Color(0xFFFEF3C7);
-      pdfTooltip = 'Export Non-Moving Stock Report';
-    }
+    final bool isWide = MediaQuery.of(context).size.width > 760;
+    final LoadingLabourResult? loadingResult =
+        _activeTabId == 'loading' ? _computeLoadingResult() : null;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC), // Slate 50
@@ -867,41 +900,45 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1180),
+            constraints: const BoxConstraints(maxWidth: 760),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding: EdgeInsets.symmetric(
+                  horizontal: isWide ? 20 : 12, vertical: 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. Sticky Compact Horizontal Metric Ribbon (48px)
-                  StockReportsKpiBanner(
-                    totalStockMT: _kpiTotalStockMT,
-                    inwardMT: _kpiInwardMT,
-                    outwardMT: _kpiOutwardMT,
-                    criticalAlertsCount: _kpiCriticalAlertsCount,
-                    locationLabel: _locationFilter == 'ALL'
-                        ? 'All Locations'
-                        : (_locationFilter == 'YARD'
-                            ? 'Yard Stock'
-                            : 'Factory Stock'),
-                    dateRangeLabel: _selectedDatePreset == 'Custom'
-                        ? '${DateFormat('dd MMM').format(_startDate)} - ${DateFormat('dd MMM').format(_endDate)}'
-                        : _selectedDatePreset,
-                    onTotalStockTap: () => _onTabSelected('movement'),
-                    onInwardTap: () {
-                      setState(() {
-                        _todaySummaryFlowMode = 'Inward';
-                        _onTabSelected('today');
-                      });
-                    },
-                    onOutwardTap: () {
-                      setState(() {
-                        _todaySummaryFlowMode = 'Outward';
-                        _onTabSelected('today');
-                      });
-                    },
-                    onAlertsTap: () => _onTabSelected('low'),
-                  ),
+                  // 1. Compact Metric Ribbon (wraps cleanly across widths)
+                  if (_activeTabId == 'loading' && loadingResult != null)
+                    StockReportsKpiBanner.loadingLabour(result: loadingResult)
+                  else
+                    StockReportsKpiBanner(
+                      totalStockMT: _kpiTotalStockMT,
+                      inwardMT: _kpiInwardMT,
+                      outwardMT: _kpiOutwardMT,
+                      criticalAlertsCount: _kpiCriticalAlertsCount,
+                      locationLabel: _locationFilter == 'ALL'
+                          ? 'All Locations'
+                          : (_locationFilter == 'YARD'
+                              ? 'Yard Stock'
+                              : 'Factory Stock'),
+                      dateRangeLabel: _selectedDatePreset == 'Custom'
+                          ? '${DateFormat('dd MMM').format(_startDate)} - ${DateFormat('dd MMM').format(_endDate)}'
+                          : _selectedDatePreset,
+                      onTotalStockTap: () => _onTabSelected('movement'),
+                      onInwardTap: () {
+                        setState(() {
+                          _todaySummaryFlowMode = 'Inward';
+                          _onTabSelected('today');
+                        });
+                      },
+                      onOutwardTap: () {
+                        setState(() {
+                          _todaySummaryFlowMode = 'Outward';
+                          _onTabSelected('today');
+                        });
+                      },
+                      onAlertsTap: () => _onTabSelected('low'),
+                    ),
                   const SizedBox(height: 10),
 
                   // 2. Sub-Report Tab Switcher Bar
@@ -935,15 +972,20 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                     isCsvLoading: _isCsvExporting,
                     showViewToggle: _activeTabId == 'movement' ||
                         _activeTabId == 'low' ||
-                        _activeTabId == 'today',
+                        _activeTabId == 'today' ||
+                        _activeTabId == 'loading',
                     isDetailedView: _activeTabId == 'today'
                         ? _todaySummaryTabMode == 'Detailed'
-                        : _isDetailedView,
+                        : (_activeTabId == 'loading'
+                            ? _loadingDetailedView
+                            : _isDetailedView),
                     onViewToggle: (val) {
                       setState(() {
                         _isDetailedView = val;
                         if (_activeTabId == 'today') {
                           _todaySummaryTabMode = val ? 'Detailed' : 'Summary';
+                        } else if (_activeTabId == 'loading') {
+                          _loadingDetailedView = val;
                         } else if (_activeTabId == 'low') {
                           if (val) {
                             final cats = _filteredLowStock
@@ -969,13 +1011,11 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                     todayFlowMode: _todaySummaryFlowMode,
                     onTodayFlowModeChanged: (val) =>
                         setState(() => _todaySummaryFlowMode = val),
+                    loadingFlowMode: _loadingFlowMode,
+                    onLoadingFlowModeChanged: (val) =>
+                        setState(() => _loadingFlowMode = val),
                     activeOnly: showActiveOnly,
                     activeTabId: _activeTabId,
-                    summaryMetricLabel: summaryLabel,
-                    summaryMetricValue: summaryValue,
-                    summaryMetricColor: summaryColor,
-                    summaryMetricBgColor: summaryBgColor,
-                    pdfTooltip: pdfTooltip,
                   ),
                   const SizedBox(height: 10),
 
@@ -987,7 +1027,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                               color: Color(0xFFD32F2F),
                             ),
                           )
-                        : _buildActiveTabContent(),
+                        : _buildActiveTabContent(loadingResult),
                   ),
                 ],
               ),
@@ -998,7 +1038,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
     );
   }
 
-  Widget _buildActiveTabContent() {
+  Widget _buildActiveTabContent([LoadingLabourResult? loadingResult]) {
     switch (_activeTabId) {
       case 'today':
         return TodaySummaryTab(
@@ -1056,7 +1096,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
       case 'ledger':
         return StockLedgerScreen(
           isLoading: _isLoading,
-          isDesktop: MediaQuery.of(context).size.width >= 1024,
+          isDesktop: false,
           searchQuery: _searchQuery,
           startDate: _startDate,
           endDate: _endDate,
@@ -1068,6 +1108,18 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
 
       case 'nonmoving':
         return _buildNonMovingContent();
+
+      case 'loading':
+        return LoadingLabourTab(
+          isLoading: _isLoading,
+          errorMessage: _loadError,
+          onRetry: () => _loadReports(forceRefresh: true),
+          result: loadingResult ?? _computeLoadingResult(),
+          isDetailed: _loadingDetailedView,
+          movementFilter: _loadingFlowMode,
+          onExportPdf: _handleExportPdf,
+          isPdfLoading: _isPdfExporting,
+        );
 
       default:
         return const SizedBox.shrink();
@@ -1086,7 +1138,6 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
       0.0,
       (sum, item) => sum + item.currentStockMT,
     );
-    final bool isMobile = MediaQuery.of(context).size.width < 900;
 
     return Column(
       children: [
@@ -1115,16 +1166,15 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
             ),
           ),
         ),
-        if (isMobile)
-          ReportBottomActionBar(
-            barKey: const Key('low_stock_total_qty_bottom_bar'),
-            label: 'Total Low Stock Qty',
-            totalQty: totalLowStock,
-            onExportPdf: _handleExportPdf,
-            isPdfLoading: _isPdfExporting,
-            badgeColor: const Color(0xFFFEE2E2),
-            badgeTextColor: const Color(0xFFDC2626),
-          ),
+        ReportBottomActionBar(
+          barKey: const Key('low_stock_total_qty_bottom_bar'),
+          label: 'Total Low Stock Qty',
+          totalQty: totalLowStock,
+          onExportPdf: _handleExportPdf,
+          isPdfLoading: _isPdfExporting,
+          badgeColor: const Color(0xFFFEE2E2),
+          badgeTextColor: const Color(0xFFDC2626),
+        ),
       ],
     );
   }
@@ -1141,14 +1191,13 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
       0.0,
       (sum, item) => sum + item.currentQty,
     );
-    final bool isMobile = MediaQuery.of(context).size.width < 900;
 
     final df = DateFormat('dd MMM yyyy');
     return Column(
       children: [
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
             itemCount: _filteredDeadStock.length,
             itemBuilder: (context, index) {
               final item = _filteredDeadStock[index];
@@ -1219,11 +1268,11 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          '${item.currentQty.toStringAsFixed(3)} MT',
+                          formatDisplayMT(item.currentQty),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
-                            color: item.currentQty < 0
+                            color: isNegativeDisplayMT(item.currentQty)
                                 ? const Color(0xFFDC2626)
                                 : const Color(0xFF0F172A),
                             fontFamily: 'monospace',
@@ -1246,16 +1295,15 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
             },
           ),
         ),
-        if (isMobile)
-          ReportBottomActionBar(
-            barKey: const Key('non_moving_total_qty_bottom_bar'),
-            label: 'Total Non-Moving Qty',
-            totalQty: totalNonMoving,
-            onExportPdf: _handleExportPdf,
-            isPdfLoading: _isPdfExporting,
-            badgeColor: const Color(0xFFFEF3C7),
-            badgeTextColor: const Color(0xFFD97706),
-          ),
+        ReportBottomActionBar(
+          barKey: const Key('non_moving_total_qty_bottom_bar'),
+          label: 'Total Non-Moving Qty',
+          totalQty: totalNonMoving,
+          onExportPdf: _handleExportPdf,
+          isPdfLoading: _isPdfExporting,
+          badgeColor: const Color(0xFFFEF3C7),
+          badgeTextColor: const Color(0xFFD97706),
+        ),
       ],
     );
   }

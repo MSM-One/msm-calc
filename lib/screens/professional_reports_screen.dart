@@ -38,7 +38,8 @@ import '../services/supabase_realtime_service.dart';
 
 import '../utils/formatters.dart';
 
-String formatNumber(double n) => n.toStringAsFixed(3);
+String formatNumber(double n, {bool unsigned = false}) =>
+    formatDisplayMT(n, unsigned: unsigned, includeUnit: false);
 
 /// Formats size label dynamically with database weight.
 String _appendKgSuffix(String category, String sizeLabel, [dynamic unitWeight]) {
@@ -1544,7 +1545,7 @@ class _ProfessionalReportsScreenState extends State<ProfessionalReportsScreen>
                         child: _buildFlowToggleButton(
                           label: "Net Qty",
                           isSelected: _todaySummaryFlowMode == 'Net Qty',
-                          activeColor: const Color(0xFF2563EB),
+                          activeColor: const Color(0xFF1E293B),
                           onTap: () =>
                               setState(() => _todaySummaryFlowMode = 'Net Qty'),
                         ),
@@ -2459,10 +2460,12 @@ class _StockMovementTab extends StatelessWidget {
           _buildSizeMetric(formatNumber(size.opening), const Color(0xFF64748B),
               width: 90),
           const SizedBox(width: 12),
-          _buildSizeMetric(formatNumber(size.inQty), Colors.green.shade600,
+          _buildSizeMetric(formatNumber(size.inQty, unsigned: true),
+              const Color(0xFF16A34A),
               width: 90),
           const SizedBox(width: 12),
-          _buildSizeMetric(formatNumber(size.outQty), Colors.red.shade600,
+          _buildSizeMetric(formatNumber(size.outQty, unsigned: true),
+              const Color(0xFFDC2626),
               width: 90),
           const SizedBox(width: 12),
           _buildSizeMetric(formatNumber(size.closing),
@@ -2697,12 +2700,12 @@ class _StockMovementTab extends StatelessWidget {
                     "OPENING", formatNumber(size.opening), const Color(0xFF64748B)),
               ),
               Expanded(
-                child: _buildMobileMiniMetric(
-                    "INWARD", formatNumber(size.inQty), Colors.green.shade700),
+                child: _buildMobileMiniMetric("INWARD",
+                    formatNumber(size.inQty, unsigned: true), const Color(0xFF16A34A)),
               ),
               Expanded(
-                child: _buildMobileMiniMetric(
-                    "OUTWARD", formatNumber(size.outQty), Colors.red.shade700),
+                child: _buildMobileMiniMetric("OUTWARD",
+                    formatNumber(size.outQty, unsigned: true), const Color(0xFFDC2626)),
               ),
               Expanded(
                 child: _buildMobileMiniMetric(
@@ -3982,7 +3985,7 @@ class _ReportsPremiumHeader extends StatelessWidget {
     final flows = [
       {'label': 'Inward', 'color': const Color(0xFF16A34A)},
       {'label': 'Outward', 'color': const Color(0xFFDC2626)},
-      {'label': 'Net Qty', 'color': const Color(0xFF2563EB)},
+      {'label': 'Net Qty', 'color': const Color(0xFF1E293B)},
     ];
 
     return Container(
@@ -5092,10 +5095,16 @@ class _MovementSummaryCard extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _metric("Inflow", formatNumber(totalIn), Colors.green),
-          _metric("Outflow", formatNumber(totalOut), Colors.red),
-          _metric("Net", formatNumber(totalNet),
-              totalNet >= 0 ? Colors.blue : Colors.orange),
+          _metric("Inflow", formatNumber(totalIn, unsigned: true),
+              const Color(0xFF16A34A)),
+          _metric("Outflow", formatNumber(totalOut, unsigned: true),
+              const Color(0xFFDC2626)),
+          _metric(
+              "Net",
+              formatNumber(totalNet),
+              isNegativeDisplayMT(totalNet)
+                  ? const Color(0xFFDC2626)
+                  : const Color(0xFF16A34A)),
         ],
       ),
     );

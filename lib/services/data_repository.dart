@@ -1527,6 +1527,10 @@ class DataRepository {
           partyName: row['party_name']?.toString(),
           contactNo: row['contact_no']?.toString(),
           batchId: row['batch_id']?.toString(),
+          handMT: (row['hand_mt'] as num?)?.toDouble() ??
+              double.tryParse(row['hand_mt']?.toString() ?? ''),
+          craneMT: (row['crane_mt'] as num?)?.toDouble() ??
+              double.tryParse(row['crane_mt']?.toString() ?? ''),
           user: row['user']?.toString(),
           isReversed: row['is_reversed'] == true,
           category: canonicalizeCategory(itemName),
@@ -1909,6 +1913,10 @@ class DataRepository {
                 partyName: row['party_name']?.toString(),
                 contactNo: row['contact_no']?.toString(),
                 batchId: row['batch_id']?.toString(),
+                handMT: (row['hand_mt'] as num?)?.toDouble() ??
+                    double.tryParse(row['hand_mt']?.toString() ?? ''),
+                craneMT: (row['crane_mt'] as num?)?.toDouble() ??
+                    double.tryParse(row['crane_mt']?.toString() ?? ''),
                 user: row['user']?.toString(),
                 isReversed: row['is_reversed'] == true,
               );
@@ -2093,6 +2101,10 @@ class DataRepository {
         partyName: row['party_name']?.toString(),
         contactNo: row['contact_no']?.toString(),
         batchId: row['batch_id']?.toString(),
+        handMT: (row['hand_mt'] as num?)?.toDouble() ??
+            double.tryParse(row['hand_mt']?.toString() ?? ''),
+        craneMT: (row['crane_mt'] as num?)?.toDouble() ??
+            double.tryParse(row['crane_mt']?.toString() ?? ''),
         user: row['user']?.toString(),
         isReversed: row['is_reversed'] == true,
         category: canonicalizeCategory(itemName),

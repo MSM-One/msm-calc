@@ -141,21 +141,26 @@ class _VendorPurchaseReportScreenState
       {List<dynamic> extraVendors = const []}) {
     final Set<String> seenVendors = {};
     final List<String> uniqueVendors = [];
-    for (final v in extraVendors) {
-      final raw = (v is Map ? (v['vendor_name'] ?? v['name'] ?? '') : v).toString();
-      final trimmed = raw.trim();
-      if (trimmed.isNotEmpty && seenVendors.add(trimmed.toUpperCase())) {
-        uniqueVendors.add(trimmed.toUpperCase());
+    if (extraVendors.isNotEmpty) {
+      // Strictly prioritize Supabase vendors when valid records exist, without merging fallback
+      for (final v in extraVendors) {
+        final raw = (v is Map ? (v['vendor_name'] ?? v['name'] ?? '') : v).toString();
+        final cleaned = cleanVendorName(raw);
+        if (cleaned.isNotEmpty && seenVendors.add(cleaned.toUpperCase())) {
+          uniqueVendors.add(cleaned.toUpperCase());
+        }
       }
-    }
-    for (final e in reports) {
-      final raw = e['party']?.toString() ??
-          e['vendor']?.toString() ??
-          e['party_name']?.toString() ??
-          "";
-      final trimmed = raw.trim();
-      if (trimmed.isNotEmpty && seenVendors.add(trimmed.toUpperCase())) {
-        uniqueVendors.add(trimmed.toUpperCase());
+    } else {
+      // Fallback only if Supabase returned 0 records
+      for (final e in reports) {
+        final raw = e['party']?.toString() ??
+            e['vendor']?.toString() ??
+            e['party_name']?.toString() ??
+            "";
+        final cleaned = cleanVendorName(raw);
+        if (cleaned.isNotEmpty && seenVendors.add(cleaned.toUpperCase())) {
+          uniqueVendors.add(cleaned.toUpperCase());
+        }
       }
     }
     uniqueVendors.sort();
@@ -530,13 +535,19 @@ class _VendorPurchaseReportScreenState
 
       final List<Map<String, dynamic>> vendorsList =
           List<Map<String, dynamic>>.from(response);
-      for (final v in vendorsList) {
-        final name = (v['vendor_name'] ?? v['name'] ?? '').toString().trim().toUpperCase();
-        if (name.isNotEmpty && !_vendors.contains(name)) {
-          _vendors.add(name);
+      if (vendorsList.isNotEmpty) {
+        final Set<String> seen = {};
+        final List<String> cleanList = [];
+        for (final v in vendorsList) {
+          final raw = (v['vendor_name'] ?? v['name'] ?? '').toString();
+          final cleaned = cleanVendorName(raw);
+          if (cleaned.isNotEmpty && seen.add(cleaned.toUpperCase())) {
+            cleanList.add(cleaned.toUpperCase());
+          }
         }
+        cleanList.sort();
+        _vendors = cleanList;
       }
-      _vendors.sort();
     } catch (_) {}
 
     if (!mounted) return;
@@ -611,7 +622,6 @@ class _VendorPurchaseReportScreenState
                 VendorSearchAutocomplete(
                   controller: vendorController,
                   existingVendors: _vendors,
-                  onVendorSelected: (val) => vendorController.text = val,
                   labelText: "Vendor Name",
                 ),
                 const SizedBox(height: 12),
@@ -1480,53 +1490,65 @@ class _VendorPurchaseReportScreenState
                           ),
                           const SizedBox(height: 10),
 
-                          _buildStackedFilterField(
-                            icon: Icons.person_outline_rounded,
-                            hint: "All Vendors",
-                            value: _selectedVendor,
-                            items: _vendors,
-                            isSearchableVendor: true,
-                            isDark: isDark,
-                            onChanged: (v) {
-                              setState(() => _selectedVendor = v);
-                              _applyFilters();
-                            },
-                          ),
-                          const SizedBox(height: 8),
-                          _buildStackedFilterField(
-                            icon: Icons.grid_view_rounded,
-                            hint: "All Items",
-                            value: _selectedItem,
-                            items: _items,
-                            isDark: isDark,
-                            onChanged: (v) {
-                              setState(() => _selectedItem = v);
-                              _applyFilters();
-                            },
-                          ),
-                          const SizedBox(height: 8),
-                          _buildStackedFilterField(
-                            icon: Icons.map_outlined,
-                            hint: "All Regions",
-                            value: _selectedRegion,
-                            items: _regions,
-                            isDark: isDark,
-                            onChanged: (v) {
-                              setState(() => _selectedRegion = v);
-                              _applyFilters();
-                            },
-                          ),
-                          const SizedBox(height: 8),
-                          _buildStackedFilterField(
-                            icon: Icons.location_on_outlined,
-                            hint: "All Locations",
-                            value: _selectedLocation,
-                            items: _locations,
-                            isDark: isDark,
-                            onChanged: (v) {
-                              setState(() => _selectedLocation = v);
-                              _applyFilters();
-                            },
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildStackedFilterField(
+                                  icon: Icons.person_outline_rounded,
+                                  hint: "All Vendors",
+                                  value: _selectedVendor,
+                                  items: _vendors,
+                                  isSearchableVendor: true,
+                                  isDark: isDark,
+                                  onChanged: (v) {
+                                    setState(() => _selectedVendor = v);
+                                    _applyFilters();
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _buildStackedFilterField(
+                                  icon: Icons.grid_view_rounded,
+                                  hint: "All Items",
+                                  value: _selectedItem,
+                                  items: _items,
+                                  isDark: isDark,
+                                  onChanged: (v) {
+                                    setState(() => _selectedItem = v);
+                                    _applyFilters();
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _buildStackedFilterField(
+                                  icon: Icons.map_outlined,
+                                  hint: "All Regions",
+                                  value: _selectedRegion,
+                                  items: _regions,
+                                  isDark: isDark,
+                                  onChanged: (v) {
+                                    setState(() => _selectedRegion = v);
+                                    _applyFilters();
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _buildStackedFilterField(
+                                  icon: Icons.location_on_outlined,
+                                  hint: "All Locations",
+                                  value: _selectedLocation,
+                                  items: _locations,
+                                  isDark: isDark,
+                                  onChanged: (v) {
+                                    setState(() => _selectedLocation = v);
+                                    _applyFilters();
+                                  },
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -1631,7 +1653,7 @@ class _VendorPurchaseReportScreenState
                                       DataCell(SizedBox(
                                         width: 130,
                                         child: Text(
-                                          (r['party']?.toString() ?? "").toUpperCase(),
+                                          cleanVendorName(r['party']?.toString() ?? "").toUpperCase(),
                                           style: TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w700,
@@ -2745,7 +2767,7 @@ class _VendorPurchaseReportScreenState
     final String dayStr = dt != null ? DateFormat('dd').format(dt) : '14';
 
     // 2. Vendor Name
-    final String party = (_extractField(txn, [
+    final String party = cleanVendorName((_extractField(txn, [
               'party',
               'partyName',
               'party_name',
@@ -2755,7 +2777,7 @@ class _VendorPurchaseReportScreenState
               'name'
             ]) ??
             'Unknown Vendor')
-        .toString()
+        .toString())
         .toUpperCase();
 
     // 3. Category & Size
@@ -3065,7 +3087,7 @@ class _VendorPurchaseReportScreenState
     final double bal =
         rawBal is num ? rawBal.toDouble() : (ord - rec);
 
-    final String party = (_extractField(txn, [
+    final String party = cleanVendorName((_extractField(txn, [
               'party',
               'partyName',
               'party_name',
@@ -3075,7 +3097,7 @@ class _VendorPurchaseReportScreenState
               'name'
             ]) ??
             'Unknown Vendor')
-        .toString()
+        .toString())
         .toUpperCase();
 
     final String item = (_extractField(txn, [
@@ -3878,6 +3900,89 @@ class _VendorPurchaseReportScreenState
   }) async {
     final cardColor = isDark ? const Color(0xFF1E293B) : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final bool isDesktop = MediaQuery.of(context).size.width >= 1024;
+
+    if (isDesktop) {
+      await showDialog(
+        context: context,
+        builder: (ctx) => Dialog(
+          backgroundColor: cardColor,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420, maxHeight: 520),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        "Filter by $title",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
+                      ),
+                      if (currentValue != null)
+                        TextButton(
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            onSelected(null);
+                          },
+                          child: const Text('Reset', style: TextStyle(color: Color(0xFFDC2626))),
+                        ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      ListTile(
+                        title: Text(
+                          'All ${title}s',
+                          style: TextStyle(
+                            fontWeight: currentValue == null ? FontWeight.bold : FontWeight.normal,
+                            color: currentValue == null ? const Color(0xFFDC2626) : textColor,
+                          ),
+                        ),
+                        trailing: currentValue == null ? const Icon(Icons.check, color: Color(0xFFDC2626), size: 18) : null,
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          onSelected(null);
+                        },
+                      ),
+                      ...items.map((item) {
+                        final isSelected = item.trim().toUpperCase() == currentValue?.trim().toUpperCase();
+                        return ListTile(
+                          title: Text(
+                            item,
+                            style: TextStyle(
+                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                              color: isSelected ? const Color(0xFFDC2626) : textColor,
+                            ),
+                          ),
+                          trailing: isSelected ? const Icon(Icons.check, color: Color(0xFFDC2626), size: 18) : null,
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            onSelected(item);
+                          },
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      return;
+    }
 
     await showModalBottomSheet(
       context: context,

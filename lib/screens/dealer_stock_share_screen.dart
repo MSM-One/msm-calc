@@ -48,16 +48,51 @@ double _safeDoubleStatic(dynamic val) {
   return double.tryParse(val.toString()) ?? 0.0;
 }
 
-String _formatItemDescriptionStatic(
-    String category, String sizeLabel, dynamic rawUnitWeight) {
-  final formattedSize = getFormattedSizeDisplay(sizeLabel, rawUnitWeight);
-  if (formattedSize.toLowerCase().contains(category.toLowerCase())) {
-    return formattedSize;
-  }
-  return '$category $formattedSize'.trim();
+String _cleanCategoryTitleStatic(String title) {
+  return title.replaceAll(RegExp(r'\s*\(\d+-\d+\)'), '').trim();
 }
 
-Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
+String _formatItemDescriptionStatic(
+    String category, String sizeLabel, dynamic rawUnitWeight) {
+  final baseCategory = _cleanCategoryTitleStatic(category);
+  String cleanSize = getFormattedSizeDisplay(sizeLabel, rawUnitWeight);
+
+  // Strip redundant category prefix (including any "(1-27)" range) if embedded
+  if (baseCategory.isNotEmpty) {
+    cleanSize = cleanSize.replaceFirst(
+      RegExp(
+        '^${RegExp.escape(baseCategory)}(?:\\s*\\(\\d+-\\d+\\))?\\s*',
+        caseSensitive: false,
+      ),
+      '',
+    );
+  }
+
+  // Normalize multiplication symbol '×' to 'x' and collapse extra whitespace
+  cleanSize = cleanSize
+      .replaceAll('\u00D7', 'x')
+      .replaceAll(RegExp(r'(?<=[\d"])\s*[xX]\s*(?=\d)'), 'x')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
+  return cleanSize;
+}
+
+Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) {
+  return generateStockSheetPdfBytes(
+    selectedRows: params.selectedRows,
+    activeLocation: params.activeLocation,
+    currentDateStr: params.currentDateStr,
+    templateBytes: params.templateBytes,
+  );
+}
+
+Future<Uint8List> generateStockSheetPdfBytes({
+  required List<Map<String, dynamic>> selectedRows,
+  required String activeLocation,
+  required String currentDateStr,
+  Uint8List? templateBytes,
+}) async {
   final pdfDoc = pw.Document(
     title: 'Metaroll / MSM One - Available Stock Sheet',
     theme: pw.ThemeData.withFont(
@@ -67,15 +102,18 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
   );
 
   pw.MemoryImage? templateImage;
-  if (params.templateBytes != null && params.templateBytes!.isNotEmpty) {
-    templateImage = pw.MemoryImage(params.templateBytes!);
+  if (templateBytes != null && templateBytes.isNotEmpty) {
+    templateImage = pw.MemoryImage(templateBytes);
   }
 
   // --- Color Palette ---
   final metarollRed = PdfColor.fromHex('#E30613');
   final darkSlate = PdfColor.fromHex('#1E293B');
   final mediumSlate = PdfColor.fromHex('#334155');
+  final mutedSlate = PdfColor.fromHex('#64748B');
   final gridBorder = PdfColor.fromHex('#E2E8F0');
+  final totalBorder = PdfColor.fromHex('#CBD5E1');
+  final totalBg = PdfColor.fromHex('#F1F5F9');
   final zebraStripe = PdfColor.fromHex('#F9FAFB');
   final greyBarBg = PdfColor.fromHex('#D9DBDA');
 
@@ -108,7 +146,7 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
                 top: 73.5,
                 right: 30,
                 child: pw.Text(
-                  'Date : ${params.currentDateStr}',
+                  'Date : $currentDateStr',
                   style: pw.TextStyle(
                     fontSize: 8.5,
                     fontWeight: pw.FontWeight.bold,
@@ -126,7 +164,7 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
 
   // ── Group & sort rows by category in canonical order ──
   final Map<String, List<Map<String, dynamic>>> grouped = {};
-  for (final row in params.selectedRows) {
+  for (final row in selectedRows) {
     final cat = row['category_name']?.toString() ?? 'General';
     grouped.putIfAbsent(cat, () => []).add(row);
   }
@@ -141,22 +179,113 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
         final List<pw.Widget> content = [];
         final int categoryCount = sortedCategories.length;
 
-        // ── Helper to strip index range suffixes from category header titles ──
-        String cleanCategoryTitle(String title) {
-          return title.replaceAll(RegExp(r'\s*\(\d+-\d+\)'), '').trim();
+        double sumStock(List<Map<String, dynamic>> rows) {
+          return rows.fold<double>(
+              0.0, (sum, r) => sum + _safeDoubleStatic(r['current_stock_mt']));
+        }
+
+        pw.Widget buildCategoryBanner(String catName, double catTotal) {
+          final String titleUpper = _cleanCategoryTitleStatic(catName).toUpperCase();
+          final bool isNegTotal = double.parse(catTotal.toStringAsFixed(3)) < 0;
+          return pw.Container(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: pw.BoxDecoration(
+              color: metarollRed,
+              border: pw.Border.all(color: metarollRed, width: 0.5),
+            ),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: pw.CrossAxisAlignment.center,
+              children: [
+                pw.Expanded(
+                  child: pw.Text(
+                    titleUpper,
+                    maxLines: 1,
+                    style: pw.TextStyle(
+                      color: PdfColors.white,
+                      fontSize: 8.5,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                  ),
+                ),
+                pw.SizedBox(width: 6),
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(
+                      horizontal: 7, vertical: 2),
+                  decoration: pw.BoxDecoration(
+                    color: isNegTotal ? PdfColors.red50 : PdfColors.white,
+                    borderRadius:
+                        const pw.BorderRadius.all(pw.Radius.circular(3)),
+                  ),
+                  child: pw.Text(
+                    'Total $titleUpper: ${catTotal.toStringAsFixed(3)} MT',
+                    maxLines: 1,
+                    style: pw.TextStyle(
+                      color: isNegTotal ? PdfColors.red700 : darkSlate,
+                      fontSize: 7.5,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        pw.Widget buildTotalBar(String label, double totalVal,
+            {double bottomMargin = 10}) {
+          final bool isNeg = double.parse(totalVal.toStringAsFixed(3)) < 0;
+          return pw.Container(
+            margin: pw.EdgeInsets.only(bottom: bottomMargin),
+            padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: pw.BoxDecoration(
+              color: totalBg,
+              border: pw.Border.all(color: totalBorder, width: 0.6),
+            ),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text(
+                  label,
+                  maxLines: 1,
+                  style: pw.TextStyle(
+                    fontSize: 8,
+                    fontWeight: pw.FontWeight.bold,
+                    color: darkSlate,
+                  ),
+                ),
+                pw.Text(
+                  '${totalVal.toStringAsFixed(3)} MT',
+                  maxLines: 1,
+                  style: pw.TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: pw.FontWeight.bold,
+                    color: isNeg ? PdfColors.red700 : darkSlate,
+                  ),
+                ),
+              ],
+            ),
+          );
         }
 
         // ── Helper to build a clean 2-column Category Table ──
         pw.Widget buildCategoryTable({
           required String catTitle,
           required List<Map<String, dynamic>> catRows,
-          required int startIndex,
           required double col0Flex,
           required double col1Flex,
           required bool showBanner,
+          double? categoryTotalForBanner,
+          String? rangeSubHeader,
+          String? totalRowLabel,
+          double? totalRowValue,
+          double bottomMargin = 12,
         }) {
           final List<pw.TableRow> tableRows = [];
-          final String displayTitle = cleanCategoryTitle(catTitle);
+          final String displayTitle = _cleanCategoryTitleStatic(catTitle);
+          final double blockTotal = categoryTotalForBanner ?? sumStock(catRows);
+          final bool isBannerNeg =
+              double.parse(blockTotal.toStringAsFixed(3)) < 0;
 
           // 1. Red Category Banner
           if (showBanner) {
@@ -166,9 +295,10 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
                 children: [
                   pw.Container(
                     padding: const pw.EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 5),
+                        horizontal: 8, vertical: 5),
                     child: pw.Text(
                       displayTitle.toUpperCase(),
+                      maxLines: 1,
                       style: pw.TextStyle(
                         color: PdfColors.white,
                         fontSize: 8.5,
@@ -178,7 +308,30 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
                   ),
                   pw.Container(
                     padding: const pw.EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 5),
+                        horizontal: 6, vertical: 3.5),
+                    alignment: pw.Alignment.centerRight,
+                    child: pw.FittedBox(
+                      fit: pw.BoxFit.scaleDown,
+                      alignment: pw.Alignment.centerRight,
+                      child: pw.Container(
+                        padding: const pw.EdgeInsets.symmetric(
+                            horizontal: 5, vertical: 1.5),
+                        decoration: pw.BoxDecoration(
+                          color: isBannerNeg ? PdfColors.red50 : PdfColors.white,
+                          borderRadius:
+                              const pw.BorderRadius.all(pw.Radius.circular(3)),
+                        ),
+                        child: pw.Text(
+                          'Total ${displayTitle.toUpperCase()}: ${blockTotal.toStringAsFixed(3)} MT',
+                          maxLines: 1,
+                          style: pw.TextStyle(
+                            color: isBannerNeg ? PdfColors.red700 : darkSlate,
+                            fontSize: 7,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -192,25 +345,27 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
               children: [
                 pw.Container(
                   padding: const pw.EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 5),
+                      horizontal: 8, vertical: 5),
                   child: pw.Text(
                     'Item Description / Size',
+                    maxLines: 1,
                     style: pw.TextStyle(
                       color: PdfColors.white,
-                      fontSize: 8,
+                      fontSize: 7.5,
                       fontWeight: pw.FontWeight.bold,
                     ),
                   ),
                 ),
                 pw.Container(
                   padding: const pw.EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 5),
+                      horizontal: 8, vertical: 5),
                   alignment: pw.Alignment.centerRight,
                   child: pw.Text(
                     'Stock Quantity (MT)',
+                    maxLines: 1,
                     style: pw.TextStyle(
                       color: PdfColors.white,
-                      fontSize: 8,
+                      fontSize: 7.5,
                       fontWeight: pw.FontWeight.bold,
                     ),
                   ),
@@ -224,6 +379,8 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
             final row = catRows[r];
             final sizeLabel = row['size_label']?.toString() ?? '';
             final double stockVal = _safeDoubleStatic(row['current_stock_mt']);
+            final bool isNegative =
+                double.parse(stockVal.toStringAsFixed(3)) < 0;
             final desc = _formatItemDescriptionStatic(
                 catTitle, sizeLabel, row['unit_weight_kg']);
             final bool isEven = r % 2 == 0;
@@ -236,25 +393,33 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
                 children: [
                   pw.Container(
                     padding: const pw.EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4.5),
-                    child: pw.Text(
-                      desc,
-                      style: pw.TextStyle(
-                        fontSize: 8,
-                        color: mediumSlate,
-                        fontWeight: pw.FontWeight.bold,
+                        horizontal: 8, vertical: 4),
+                    alignment: pw.Alignment.centerLeft,
+                    child: pw.FittedBox(
+                      fit: pw.BoxFit.scaleDown,
+                      alignment: pw.Alignment.centerLeft,
+                      child: pw.Text(
+                        desc,
+                        maxLines: 1,
+                        style: pw.TextStyle(
+                          fontSize: 7.5,
+                          color: mediumSlate,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
                   pw.Container(
                     padding: const pw.EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4.5),
+                        horizontal: 8, vertical: 4),
                     alignment: pw.Alignment.centerRight,
+                    color: isNegative ? PdfColors.red50 : null,
                     child: pw.Text(
                       '${stockVal.toStringAsFixed(3)} MT',
+                      maxLines: 1,
                       style: pw.TextStyle(
-                        fontSize: 8,
-                        color: stockVal < 0 ? metarollRed : darkSlate,
+                        fontSize: 7.5,
+                        color: isNegative ? PdfColors.red700 : darkSlate,
                         fontWeight: pw.FontWeight.bold,
                       ),
                     ),
@@ -264,8 +429,48 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
             );
           }
 
-          return pw.Container(
-            margin: const pw.EdgeInsets.only(bottom: 12),
+          if (totalRowLabel != null && totalRowValue != null) {
+            final bool isRowTotalNeg =
+                double.parse(totalRowValue.toStringAsFixed(3)) < 0;
+            tableRows.add(
+              pw.TableRow(
+                decoration: pw.BoxDecoration(color: totalBg),
+                children: [
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 4.5),
+                    child: pw.Text(
+                      totalRowLabel,
+                      maxLines: 1,
+                      style: pw.TextStyle(
+                        fontSize: 7.5,
+                        fontWeight: pw.FontWeight.bold,
+                        color: darkSlate,
+                      ),
+                    ),
+                  ),
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 4.5),
+                    alignment: pw.Alignment.centerRight,
+                    color: isRowTotalNeg ? PdfColors.red50 : null,
+                    child: pw.Text(
+                      '${totalRowValue.toStringAsFixed(3)} MT',
+                      maxLines: 1,
+                      style: pw.TextStyle(
+                        fontSize: 7.5,
+                        fontWeight: pw.FontWeight.bold,
+                        color: isRowTotalNeg ? PdfColors.red700 : darkSlate,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          final tableBox = pw.Container(
+            margin: pw.EdgeInsets.only(bottom: bottomMargin),
             decoration: pw.BoxDecoration(
               border: pw.Border.all(color: gridBorder, width: 0.5),
             ),
@@ -277,6 +482,27 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
               children: tableRows,
             ),
           );
+
+          if (rangeSubHeader == null) return tableBox;
+
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+            children: [
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 3, left: 2),
+                child: pw.Text(
+                  rangeSubHeader,
+                  maxLines: 1,
+                  style: pw.TextStyle(
+                    fontSize: 7.5,
+                    fontWeight: pw.FontWeight.bold,
+                    color: mutedSlate,
+                  ),
+                ),
+              ),
+              tableBox,
+            ],
+          );
         }
 
         // Layout Rendering Strategy:
@@ -284,16 +510,20 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
           final cat = sortedCategories.first;
           final catRows = grouped[cat]!;
           final int totalItems = catRows.length;
+          final double catTotal = sumStock(catRows);
+          final String cleanCat = _cleanCategoryTitleStatic(cat).toUpperCase();
 
           if (totalItems <= 14) {
             content.add(
               buildCategoryTable(
                 catTitle: cat,
                 catRows: catRows,
-                startIndex: 0,
                 col0Flex: 3.5,
                 col1Flex: 1.5,
                 showBanner: true,
+                categoryTotalForBanner: catTotal,
+                totalRowLabel: 'TOTAL $cleanCat',
+                totalRowValue: catTotal,
               ),
             );
           } else {
@@ -301,22 +531,27 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
             final leftRows = catRows.sublist(0, mid);
             final rightRows = catRows.sublist(mid);
 
+            content.add(buildCategoryBanner(cat, catTotal));
+            content.add(pw.SizedBox(height: 5));
+
             final leftTable = buildCategoryTable(
-              catTitle: '$cat (1-$mid)',
+              catTitle: cat,
               catRows: leftRows,
-              startIndex: 0,
-              col0Flex: 2.2,
+              col0Flex: 2.5,
               col1Flex: 1.0,
-              showBanner: true,
+              showBanner: false,
+              rangeSubHeader: 'Items 1-$mid',
+              bottomMargin: 4,
             );
 
             final rightTable = buildCategoryTable(
-              catTitle: '$cat (${mid + 1}-$totalItems)',
+              catTitle: cat,
               catRows: rightRows,
-              startIndex: mid,
-              col0Flex: 2.2,
+              col0Flex: 2.5,
               col1Flex: 1.0,
               showBanner: false,
+              rangeSubHeader: 'Items ${mid + 1}-$totalItems',
+              bottomMargin: 4,
             );
 
             content.add(
@@ -329,22 +564,29 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
                 ],
               ),
             );
+            content.add(
+              buildTotalBar('TOTAL $cleanCat ($totalItems items)', catTotal),
+            );
           }
-        } else {
+        } else if (categoryCount > 1) {
           final List<pw.Widget> allTableBlocks = [];
           const int maxItemsPerBlock = 14;
 
           for (final cat in sortedCategories) {
             final catRows = grouped[cat]!;
+            final double catTotal = sumStock(catRows);
+            final String cleanCat = _cleanCategoryTitleStatic(cat).toUpperCase();
             if (catRows.length <= maxItemsPerBlock) {
               allTableBlocks.add(
                 buildCategoryTable(
                   catTitle: cat,
                   catRows: catRows,
-                  startIndex: 0,
-                  col0Flex: 2.2,
+                  col0Flex: 2.5,
                   col1Flex: 1.0,
                   showBanner: true,
+                  categoryTotalForBanner: catTotal,
+                  totalRowLabel: 'TOTAL $cleanCat',
+                  totalRowValue: catTotal,
                 ),
               );
             } else {
@@ -356,15 +598,19 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
                         ? chunkStart + maxItemsPerBlock
                         : catRows.length;
                 final chunkRows = catRows.sublist(chunkStart, chunkEnd);
+                final bool isLastChunk = chunkEnd == catRows.length;
 
                 allTableBlocks.add(
                   buildCategoryTable(
                     catTitle: cat,
                     catRows: chunkRows,
-                    startIndex: chunkStart,
-                    col0Flex: 2.2,
+                    col0Flex: 2.5,
                     col1Flex: 1.0,
                     showBanner: chunkStart == 0,
+                    categoryTotalForBanner: catTotal,
+                    rangeSubHeader: 'Items ${chunkStart + 1}-$chunkEnd',
+                    totalRowLabel: isLastChunk ? 'TOTAL $cleanCat' : null,
+                    totalRowValue: isLastChunk ? catTotal : null,
                   ),
                 );
               }
@@ -398,6 +644,12 @@ Future<Uint8List> _generatePdfBytesIsolate(_PdfParams params) async {
               );
             }
           }
+
+          final double grandTotal = sumStock(selectedRows);
+          content.add(
+            buildTotalBar(
+                'GRAND TOTAL (${selectedRows.length} items)', grandTotal),
+          );
         }
 
         return content;

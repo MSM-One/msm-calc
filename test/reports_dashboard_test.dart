@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:msm_calc/models/report_models.dart';
 import 'package:msm_calc/models/stock_models.dart';
 import 'package:msm_calc/services/data_repository.dart';
+import 'package:msm_calc/utils/formatters.dart';
 import 'package:msm_calc/utils/item_order_util.dart';
 import 'package:msm_calc/widgets/reports/enterprise_stock_movement_table.dart';
 import 'package:msm_calc/widgets/reports/reports_sub_tab_bar.dart';
@@ -61,9 +62,9 @@ void main() {
       expect(find.text('Total Stock: '), findsOneWidget);
       expect(find.text('1250.450 MT'), findsOneWidget);
       expect(find.text('Period In: '), findsOneWidget);
-      expect(find.text('+120.300 MT'), findsOneWidget);
+      expect(find.text('120.300 MT'), findsOneWidget);
       expect(find.text('Period Out: '), findsOneWidget);
-      expect(find.text('-85.200 MT'), findsOneWidget);
+      expect(find.text('85.200 MT'), findsOneWidget);
       expect(find.text('Alerts: '), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
     });
@@ -162,14 +163,14 @@ void main() {
     });
   });
 
-  group('TodaySummaryTab Master-Detail Split View Tests', () {
-    testWidgets('renders desktop master-detail split view with category switching and PDF button',
+  group('TodaySummaryTab Unified Card View Tests', () {
+    testWidgets('renders unified detailed cards and bottom action bar on wide desktop (1280x800)',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
-      String? exportedCategory;
+      bool pdfExported = false;
 
       final mockDailyMovements = [
         DailyMovementEntry(
@@ -204,172 +205,46 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: TodaySummaryTab(
-              isLoading: false,
-              filteredDailyMovement: mockDailyMovements,
-              emptyState: const Text('Empty'),
-              onExportCategoryPdf: (cat) => exportedCategory = cat,
+            body: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: TodaySummaryTab(
+                  isLoading: false,
+                  filteredDailyMovement: mockDailyMovements,
+                  emptyState: const Text('Empty'),
+                  onExportPdf: () => pdfExported = true,
+                ),
+              ),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      // Master pane header
-      expect(find.text('CATEGORIES'), findsOneWidget);
-      expect(find.text('2'), findsWidgets); // 2 categories count pill + row index
+      // Unified cards render MS PIPE and FLATS without split-view sidebar
+      expect(find.text('CATEGORIES'), findsNothing);
+      expect(find.text('SIZE & SECTION'), findsNothing);
+      expect(find.text('MS PIPE'), findsOneWidget);
+      expect(find.text('FLATS'), findsOneWidget);
+      expect(find.text('Green: Net Inward | Red: Net Outward'), findsOneWidget);
+      expect(find.text('10.000 MT'), findsWidgets); // MS Pipe Net = 15 - 5 = 10.000 MT and Flats Net = 10.000 MT
+      expect(find.text('15.000 MT'), findsOneWidget);
+      expect(find.text('-5.000 MT'), findsOneWidget);
+      expect(find.text('+15.000 MT'), findsNothing);
 
-      // Verify category items in canonical sequence (MS Pipe, then Flats)
-      expect(find.text('MS PIPE'), findsWidgets);
-      expect(find.text('FLATS'), findsWidgets);
-      expect(find.text('2 active / 2 sizes'), findsWidgets); // MS Pipe has 2 sizes, both active
-      expect(find.text('1 active / 1 sizes'), findsWidgets); // Flats has 1 size, active
+      // Sticky bottom action bar displays Total Net Qty = 20.000 MT and Export PDF
+      expect(find.byKey(const Key('today_total_qty_bottom_bar')), findsOneWidget);
+      expect(find.text('Total Net Qty'), findsOneWidget);
+      expect(find.text('20.000 MT'), findsOneWidget);
+      expect(find.text('Export PDF'), findsOneWidget);
 
-      // Verify detail pane headers (strictly 5 columns: #, SIZE & SECTION, INWARD, OUTWARD, NET QTY)
-      expect(find.text('SIZE & SECTION'), findsOneWidget);
-      expect(find.text('INWARD'), findsOneWidget);
-      expect(find.text('OUTWARD'), findsOneWidget);
-      expect(find.text('NET QTY'), findsOneWidget);
-      expect(find.text('OPENING'), findsNothing);
-      expect(find.text('NET / CLOSING'), findsNothing);
-
-      // Verify default selected category is MS Pipe and its net sizes are rendered
-      expect(find.text('TOTAL'), findsOneWidget);
-      expect(find.text('10.000 MT'), findsWidgets); // Category Net = 20 - 10 = 10.000 MT
-      expect(find.text('15.000'), findsOneWidget); // Size 1 net = 20 - 5 = 15.000
-      expect(find.text('-5.000'), findsWidgets); // Size 2 outward & net = -5.000
-
-      // Tap PDF button in detail pane
-      expect(find.text('MS Pipe PDF'), findsOneWidget);
-      await tester.tap(find.text('MS Pipe PDF'));
+      await tester.tap(find.text('Export PDF'));
       await tester.pumpAndSettle();
-      expect(exportedCategory, 'MS Pipe');
-
-      // Tap FLATS category on left pane to switch
-      await tester.tap(find.text('FLATS'));
-      await tester.pumpAndSettle();
-
-      // Detail pane should update to FLATS instantly
-      expect(find.text('25x5'), findsOneWidget);
-      expect(find.text('+10.000'), findsWidgets); // Flats has 10 inward
-      expect(find.text('10.000'), findsOneWidget); // Flats has 10 net qty
-      expect(find.text('10.000 MT'), findsWidgets);
+      expect(pdfExported, isTrue);
+      expect(tester.takeException(), isNull);
     });
 
-    testWidgets(
-        'renders zero-balance sizes including MS Angle 25x3 and MS Channel 95x45',
-        (tester) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      final mockDailyMovements = [
-        // MS Angle with 25x3 having 0 closing stock, and 75x8 with 0 all around
-        DailyMovementEntry(
-          category: 'MS Angle',
-          itemName: 'MS Angle',
-          size: '25x3',
-          openingQty: 1.030,
-          inQty: 0.0,
-          outQty: 1.030,
-          closingQty: 0.0,
-        ),
-        DailyMovementEntry(
-          category: 'MS Angle',
-          itemName: 'MS Angle',
-          size: '25x5',
-          openingQty: 1.370,
-          inQty: 0.100,
-          outQty: 1.220,
-          closingQty: 0.250,
-        ),
-        DailyMovementEntry(
-          category: 'MS Angle',
-          itemName: 'MS Angle',
-          size: '75x8',
-          openingQty: 0.0,
-          inQty: 0.0,
-          outQty: 0.0,
-          closingQty: 0.0,
-        ),
-        // MS Channel with 4 sizes including 95x45 with -0.320 MT
-        DailyMovementEntry(
-          category: 'MS Channel',
-          itemName: 'MS Channel',
-          size: '75x40 (3"X1.5")',
-          openingQty: 7.680,
-          inQty: 0.0,
-          outQty: 0.360,
-          closingQty: 7.320,
-        ),
-        DailyMovementEntry(
-          category: 'MS Channel',
-          itemName: 'MS Channel',
-          size: '70x35 (3"X1.5")',
-          openingQty: 25.330,
-          inQty: 0.0,
-          outQty: 2.480,
-          closingQty: 22.850,
-        ),
-        DailyMovementEntry(
-          category: 'MS Channel',
-          itemName: 'MS Channel',
-          size: '100x50 (4"x 2")',
-          openingQty: 8.940,
-          inQty: 0.0,
-          outQty: 0.0,
-          closingQty: 8.940,
-        ),
-        DailyMovementEntry(
-          category: 'MS Channel',
-          itemName: 'MS Channel',
-          size: '95x45 (4"x2")',
-          openingQty: -0.320,
-          inQty: 0.0,
-          outQty: 0.0,
-          closingQty: -0.320,
-        ),
-      ];
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: TodaySummaryTab(
-              isLoading: false,
-              filteredDailyMovement: mockDailyMovements,
-              emptyState: const Text('Empty'),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // MS Angle is selected (or present in sidebar)
-      expect(find.text('MS ANGLE'), findsWidgets);
-      expect(find.text('MS CHANNEL'), findsWidgets);
-      expect(find.text('2 active / 3 sizes'), findsWidgets); // MS Angle has 2 active out of 3 sizes
-      expect(find.text('2 active / 4 sizes'), findsWidgets); // MS Channel has 2 active out of 4 sizes
-
-      // Verify MS Angle rows: active rows 25x3 and 25x5 are rendered
-      expect(find.textContaining('25x3'), findsOneWidget);
-      expect(find.textContaining('25x5'), findsOneWidget);
-      expect(find.textContaining('75x8'), findsNothing);
-
-      // Verify 25x3 outward was 1.030 and net is -1.030
-      expect(find.text('-1.030'), findsWidgets);
-
-      // Tap MS CHANNEL to switch
-      await tester.tap(find.text('MS CHANNEL'));
-      await tester.pumpAndSettle();
-
-      // Verify active sizes of MS Channel are present and inactive filtered out
-      expect(find.textContaining('75x40'), findsOneWidget);
-      expect(find.textContaining('70x35'), findsOneWidget);
-      expect(find.textContaining('100x50'), findsNothing);
-      expect(find.textContaining('95x45'), findsNothing);
-    });
-
-    testWidgets('renders single high-density summary table when selectedTab is Summary', (tester) async {
+    testWidgets('renders unified summary cards when selectedTab is Summary and drills down to Detailed on tap', (tester) async {
       String? changedTab;
       final mockDailyMovements = [
         DailyMovementEntry(
@@ -407,19 +282,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify Summary Banner and 5 Table Columns
-      expect(find.text('DAILY CATEGORY SUMMARY'), findsOneWidget);
-      expect(find.text('CATEGORY / MATERIAL'), findsOneWidget);
-      expect(find.text('INWARD (MT)'), findsOneWidget);
-      expect(find.text('OUTWARD (MT)'), findsOneWidget);
-      expect(find.text('NET QTY (MT)'), findsOneWidget);
-      expect(find.text('TOTAL'), findsOneWidget);
+      // Verify Summary Cards and Bottom Bar
+      expect(find.text('DAILY CATEGORY SUMMARY'), findsNothing);
+      expect(find.text('MS PIPE'), findsOneWidget);
+      expect(find.text('MS ANGLE'), findsOneWidget);
+      expect(find.text('Total Net Qty'), findsOneWidget);
+      expect(find.text('4.500 MT'), findsOneWidget);
 
-      // Verify categories listed
-      expect(find.text('MS PIPE'), findsWidgets);
-      expect(find.text('MS ANGLE'), findsWidgets);
-
-      // Tap on MS ANGLE row to verify drill-down triggers onTabChanged('Detailed')
+      // Tap on MS ANGLE card to verify drill-down triggers onTabChanged('Detailed')
       await tester.tap(find.text('MS ANGLE'));
       await tester.pumpAndSettle();
       expect(changedTab, equals('Detailed'));
@@ -526,48 +396,57 @@ void main() {
       expect(find.text('All Sizes'), findsNothing);
     });
 
-    testWidgets('renders summary metric badge and single Export PDF button with tooltip on desktop', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1200, 800));
+    testWidgets('renders unified filter card on wide desktop (>1200px) without overflow', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 800));
       final searchCtrl = TextEditingController();
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: ReportsExportToolbar(
-              startDate: DateTime(2026, 9, 3),
-              endDate: DateTime(2026, 9, 3),
-              selectedDatePreset: 'Today',
-              locationFilter: 'ALL',
-              searchController: searchCtrl,
-              onSearch: (_) {},
-              onDateRangeTap: () {},
-              onLocationChanged: (_) {},
-              onRefresh: () {},
-              onExportPdf: () {},
-              onExportCsv: () {},
-              activeTabId: 'low',
-              summaryMetricLabel: 'Total Low Stock',
-              summaryMetricValue: 112.008,
-              summaryMetricColor: const Color(0xFFDC2626),
-              summaryMetricBgColor: const Color(0xFFFEE2E2),
-              pdfTooltip: 'Export Full Low Stock Report',
+            body: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: ReportsExportToolbar(
+                  startDate: DateTime(2026, 9, 3),
+                  endDate: DateTime(2026, 9, 3),
+                  selectedDatePreset: 'Today',
+                  locationFilter: 'ALL',
+                  searchController: searchCtrl,
+                  onSearch: (_) {},
+                  onDateRangeTap: () {},
+                  onLocationChanged: (_) {},
+                  onRefresh: () {},
+                  onExportPdf: () {},
+                  onExportCsv: () {},
+                  showViewToggle: true,
+                  isDetailedView: true,
+                  onViewToggle: (_) {},
+                  activeTabId: 'today',
+                ),
+              ),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Total Low Stock: '), findsOneWidget);
-      expect(find.text('112.008 MT'), findsOneWidget);
-      expect(find.byTooltip('Export Full Low Stock Report'), findsOneWidget);
-      expect(find.byTooltip('Export CSV'), findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('Yesterday'), findsOneWidget);
+      expect(find.text('Custom'), findsOneWidget);
+      expect(find.text('Summary'), findsOneWidget);
+      expect(find.text('Detailed'), findsOneWidget);
+      expect(find.text('Inward'), findsOneWidget);
+      expect(find.text('Outward'), findsOneWidget);
+      expect(find.text('Net Qty'), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
       await tester.binding.setSurfaceSize(null);
     });
   });
 
-  group('TodaySummaryTab Active Only Filtering Tests', () {
-    testWidgets('filters detail rows and updates badges in Active Only mode', (tester) async {
+  group('TodaySummaryTab Flow Filtering Tests', () {
+    testWidgets('filters detail rows to inward > 0 in Inward mode on desktop', (tester) async {
       final mockMovements = [
         DailyMovementEntry(
           category: 'MS Pipe',
@@ -598,6 +477,7 @@ void main() {
               isLoading: false,
               filteredDailyMovement: mockMovements,
               selectedTab: 'Detailed',
+              selectedFlow: 'Inward',
               activeOnly: true,
               emptyState: const Text('Empty'),
             ),
@@ -606,69 +486,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Badge should display active / total count
-      expect(find.text('1 active / 2 sizes'), findsWidgets);
-
-      // Active item should be in table
-      expect(find.text('15 NB'), findsWidgets);
-
-      // Inactive item (20 NB) should NOT be displayed in table
+      expect(find.text('15 NB'), findsOneWidget);
       expect(find.text('20 NB'), findsNothing);
-
-      // Reset surface size
-      await tester.binding.setSurfaceSize(null);
-    });
-
-    testWidgets('enforces active only filtering by default in TodaySummaryTab', (tester) async {
-      final mockMovements = [
-        DailyMovementEntry(
-          category: 'MS Pipe',
-          itemName: 'MS Pipe',
-          size: '15 NB',
-          openingQty: 10.0,
-          inQty: 5.000,
-          outQty: 0.0,
-          closingQty: 15.000,
-        ),
-        DailyMovementEntry(
-          category: 'MS Pipe',
-          itemName: 'MS Pipe',
-          size: '20 NB',
-          openingQty: 8.0,
-          inQty: 0.0,
-          outQty: 0.0,
-          closingQty: 8.000,
-        ),
-      ];
-
-      await tester.binding.setSurfaceSize(const Size(1200, 800));
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: TodaySummaryTab(
-              isLoading: false,
-              filteredDailyMovement: mockMovements,
-              selectedTab: 'Detailed',
-              emptyState: const Text('Empty'),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Badge should display active count by default
-      expect(find.text('1 active / 2 sizes'), findsWidgets);
-
-      // Active item should be rendered
-      expect(find.text('15 NB'), findsWidgets);
-      // Inactive item should NOT be rendered
-      expect(find.text('20 NB'), findsNothing);
+      expect(find.text('Total Inward Qty'), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
       await tester.binding.setSurfaceSize(null);
     });
 
-    testWidgets('displays empty state card when category has 0 movements in Active Only mode', (tester) async {
+    testWidgets('displays empty flow state when no movements match Inward mode', (tester) async {
       final mockMovements = [
         DailyMovementEntry(
           category: 'MS Angle',
@@ -676,8 +502,8 @@ void main() {
           size: '25x3',
           openingQty: 5.0,
           inQty: 0.0,
-          outQty: 0.0,
-          closingQty: 5.000,
+          outQty: 1.0,
+          closingQty: 4.0,
         ),
       ];
 
@@ -690,6 +516,7 @@ void main() {
               isLoading: false,
               filteredDailyMovement: mockMovements,
               selectedTab: 'Detailed',
+              selectedFlow: 'Inward',
               activeOnly: true,
               emptyState: const Text('Empty'),
             ),
@@ -698,9 +525,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Empty state message for zero movements category
       expect(
-        find.text('No stock movements recorded for MS Angle on this date.'),
+        find.text('No inward stock movements recorded on this date.'),
         findsOneWidget,
       );
 
@@ -1283,6 +1109,379 @@ void main() {
       expect(find.text('Export PDF'), findsOneWidget);
 
       await tester.binding.setSurfaceSize(null);
+    });
+  });
+
+  group('Unified 3-Tab Movement Control & Filtering Tests', () {
+    testWidgets('renders 3-tab movement control (Inward | Outward | Net Qty) without overflow on narrow mobile (<400px) and wide desktop (>1200px)', (tester) async {
+      final searchCtrl = TextEditingController();
+      String selectedFlow = 'Net Qty';
+
+      // Narrow mobile (< 400px)
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: ReportsExportToolbar(
+                startDate: DateTime(2026, 9, 3),
+                endDate: DateTime(2026, 9, 3),
+                selectedDatePreset: 'Today',
+                locationFilter: 'ALL',
+                searchController: searchCtrl,
+                onSearch: (_) {},
+                onDateRangeTap: () {},
+                onLocationChanged: (_) {},
+                onRefresh: () {},
+                onExportPdf: () {},
+                showViewToggle: true,
+                isDetailedView: false,
+                onViewToggle: (_) {},
+                todayFlowMode: selectedFlow,
+                onTodayFlowModeChanged: (val) => selectedFlow = val,
+                activeTabId: 'today',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Inward'), findsOneWidget);
+      expect(find.text('Outward'), findsOneWidget);
+      expect(find.text('Net Qty'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Inward'));
+      await tester.pumpAndSettle();
+      expect(selectedFlow, equals('Inward'));
+
+      // Wide desktop (> 1200px) centered in maxWidth: 760
+      await tester.binding.setSurfaceSize(const Size(1280, 800));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  child: ReportsExportToolbar(
+                    startDate: DateTime(2026, 9, 3),
+                    endDate: DateTime(2026, 9, 3),
+                    selectedDatePreset: 'Today',
+                    locationFilter: 'ALL',
+                    searchController: searchCtrl,
+                    onSearch: (_) {},
+                    onDateRangeTap: () {},
+                    onLocationChanged: (_) {},
+                    onRefresh: () {},
+                    onExportPdf: () {},
+                    showViewToggle: true,
+                    isDetailedView: true,
+                    onViewToggle: (_) {},
+                    todayFlowMode: selectedFlow,
+                    onTodayFlowModeChanged: (val) => selectedFlow = val,
+                    activeTabId: 'today',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Inward'), findsOneWidget);
+      expect(find.text('Outward'), findsOneWidget);
+      expect(find.text('Net Qty'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Outward'));
+      await tester.pumpAndSettle();
+      expect(selectedFlow, equals('Outward'));
+
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    testWidgets('filters categories and sizes in TodaySummaryTab unified desktop Summary & Detailed modes for Inward and Outward', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 800));
+
+      final mockMovements = [
+        DailyMovementEntry(
+          category: 'MS Pipe',
+          itemName: 'MS Pipe',
+          size: '15 NB',
+          openingQty: 10.0,
+          inQty: 5.000,
+          outQty: 0.0,
+          closingQty: 15.000,
+        ),
+        DailyMovementEntry(
+          category: 'Flats',
+          itemName: 'Flats',
+          size: '25x5',
+          openingQty: 20.0,
+          inQty: 0.0,
+          outQty: 4.000,
+          closingQty: 16.000,
+        ),
+      ];
+
+      // Inward Summary on Desktop: only MS PIPE should be shown, Total Inward Qty: 5.000 MT
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: TodaySummaryTab(
+                  isLoading: false,
+                  filteredDailyMovement: mockMovements,
+                  selectedTab: 'Summary',
+                  selectedFlow: 'Inward',
+                  emptyState: const Text('Empty'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('MS PIPE'), findsOneWidget);
+      expect(find.text('FLATS'), findsNothing);
+      expect(find.text('Total Inward Qty'), findsOneWidget);
+      expect(find.text('5.000 MT'), findsWidgets);
+      expect(tester.takeException(), isNull);
+
+      // Outward Detailed on Desktop: only FLATS should be shown
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: TodaySummaryTab(
+                  isLoading: false,
+                  filteredDailyMovement: mockMovements,
+                  selectedTab: 'Detailed',
+                  selectedFlow: 'Outward',
+                  emptyState: const Text('Empty'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('FLATS'), findsOneWidget);
+      expect(find.text('MS PIPE'), findsNothing);
+      expect(find.text('25x5'), findsOneWidget);
+      expect(find.text('15 NB'), findsNothing);
+      expect(find.text('Total Outward Qty'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    testWidgets('renders mobile TodaySummaryTab Inward & Outward cards with zero overflow on <400px viewport', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(375, 812));
+
+      final mockMovements = [
+        DailyMovementEntry(
+          category: 'MS Pipe',
+          itemName: 'MS Pipe',
+          size: '15 NB',
+          openingQty: 10.0,
+          inQty: 5.000,
+          outQty: 0.0,
+          closingQty: 15.000,
+        ),
+        DailyMovementEntry(
+          category: 'Flats',
+          itemName: 'Flats',
+          size: '25x5',
+          openingQty: 20.0,
+          inQty: 0.0,
+          outQty: 4.000,
+          closingQty: 16.000,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TodaySummaryTab(
+              isLoading: false,
+              filteredDailyMovement: mockMovements,
+              selectedTab: 'Detailed',
+              selectedFlow: 'Inward',
+              emptyState: const Text('Empty'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('MS PIPE'), findsOneWidget);
+      expect(find.text('FLATS'), findsNothing);
+      expect(find.text('Total Inward Qty'), findsOneWidget);
+      expect(find.text('5.000 MT'), findsWidgets);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TodaySummaryTab(
+              isLoading: false,
+              filteredDailyMovement: mockMovements,
+              selectedTab: 'Summary',
+              selectedFlow: 'Outward',
+              emptyState: const Text('Empty'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('FLATS'), findsOneWidget);
+      expect(find.text('MS PIPE'), findsNothing);
+      expect(find.text('Total Outward Qty'), findsOneWidget);
+      expect(find.text('4.000 MT'), findsWidgets);
+      expect(find.text('Green: Net Inward | Red: Net Outward'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.binding.setSurfaceSize(null);
+    });
+  });
+
+  group('Centralized MT Display Formatter & Net Qty Legend Tests', () {
+    test('formatDisplayMT and isNegativeDisplayMT handle positive, zero, and negative values', () {
+      // Positive values
+      expect(formatDisplayMT(12.3456), '12.346 MT');
+      expect(formatDisplayMT(12.3456, unsigned: true), '12.346 MT');
+      expect(formatDisplayMT(12.3456, unsigned: true, includeUnit: false), '12.346');
+      expect(isNegativeDisplayMT(12.3456), isFalse);
+
+      // Zero and near-zero negative values (must never produce -0.000)
+      expect(formatDisplayMT(0.0), '0.000 MT');
+      expect(formatDisplayMT(-0.0), '0.000 MT');
+      expect(formatDisplayMT(-0.0002), '0.000 MT');
+      expect(formatDisplayMT(-0.0002, unsigned: true), '0.000 MT');
+      expect(isNegativeDisplayMT(0.0), isFalse);
+      expect(isNegativeDisplayMT(-0.0002), isFalse);
+
+      // Negative values (signed vs unsigned magnitude)
+      expect(formatDisplayMT(-85.2), '-85.200 MT');
+      expect(formatDisplayMT(-85.2, unsigned: true), '85.200 MT');
+      expect(formatDisplayMT(-0.001, unsigned: true), '0.001 MT');
+      expect(isNegativeDisplayMT(-85.2), isTrue);
+      expect(isNegativeDisplayMT(-0.001), isTrue);
+    });
+
+    testWidgets('StockReportsKpiBanner renders unsigned Period Out and handles zero and negative values cleanly',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: StockReportsKpiBanner(
+              totalStockMT: -4.250,
+              inwardMT: 0.0,
+              outwardMT: -32.750,
+              criticalAlertsCount: 0,
+            ),
+          ),
+        ),
+      );
+
+      // Total Stock stays signed when negative and uses red (#DC2626)
+      final totalText = tester.widget<Text>(find.text('-4.250 MT'));
+      expect(totalText.style?.color, const Color(0xFFDC2626));
+
+      // Period In (zero) and Period Out (negative input -> unsigned abs()) have no + or -
+      expect(find.text('0.000 MT'), findsOneWidget);
+      expect(find.text('32.750 MT'), findsOneWidget);
+      expect(find.text('-32.750 MT'), findsNothing);
+      expect(find.text('+0.000 MT'), findsNothing);
+    });
+
+    testWidgets('TodaySummaryTab Net Qty renders unsigned magnitudes with #16A34A / #DC2626 colors and legend across positive, zero, and negative rows',
+        (tester) async {
+      final entries = [
+        // Positive net (+4.000 MT)
+        DailyMovementEntry(
+          category: 'MS Pipe',
+          itemName: 'MS Pipe',
+          size: '1" Pos',
+          openingQty: 10.0,
+          inQty: 6.0,
+          outQty: 2.0,
+          closingQty: 14.0,
+        ),
+        // Zero net (0.000 MT, with movement)
+        DailyMovementEntry(
+          category: 'MS Pipe',
+          itemName: 'MS Pipe',
+          size: '2" Zero',
+          openingQty: 10.0,
+          inQty: 3.0,
+          outQty: 3.0,
+          closingQty: 10.0,
+        ),
+        // Negative net (-12.500 MT -> Total Net = -8.500 MT)
+        DailyMovementEntry(
+          category: 'MS Angle',
+          itemName: 'MS Angle',
+          size: '25x3 Neg',
+          openingQty: 20.0,
+          inQty: 1.5,
+          outQty: 14.0,
+          closingQty: 7.5,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TodaySummaryTab(
+              isLoading: false,
+              filteredDailyMovement: entries,
+              selectedTab: 'Detailed',
+              selectedFlow: 'Net Qty',
+              emptyState: const Text('Empty'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Legend is visible in Net Qty mode
+      expect(find.byKey(const Key('net_qty_color_legend')), findsOneWidget);
+      expect(find.text('Green: Net Inward | Red: Net Outward'), findsOneWidget);
+
+      // Positive and zero rows use #16A34A green with unsigned text (no leading +)
+      for (final w in tester.widgetList<Text>(find.text('4.000 MT'))) {
+        expect(w.style?.color, const Color(0xFF16A34A));
+      }
+      expect(find.text('+4.000 MT'), findsNothing);
+      final zeroRowText = tester.widget<Text>(find.text('0.000 MT'));
+      expect(zeroRowText.style?.color, const Color(0xFF16A34A));
+
+      // Negative category/row and negative bottom total render leading '-' in #DC2626 red
+      for (final w in tester.widgetList<Text>(find.text('-12.500 MT'))) {
+        expect(w.style?.color, const Color(0xFFDC2626));
+      }
+      expect(tester.widgetList<Text>(find.text('-12.500 MT')).length, 2);
+      final bottomTotalText = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const Key('today_total_qty_bottom_bar')),
+          matching: find.text('-8.500 MT'),
+        ),
+      );
+      expect(bottomTotalText.style?.color, const Color(0xFFDC2626));
     });
   });
 }

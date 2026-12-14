@@ -12,14 +12,39 @@ import '../utils/file_download_helper.dart' as download_helper;
 
 import '../utils/formatters.dart';
 
+import '../constants/loading_rates.dart';
 import '../models/report_models.dart';
 import '../models/stock_models.dart';
 import '../services/data_repository.dart';
+import '../services/loading_labour_calculator.dart';
 import '../utils/sorting_utils.dart';
 import '../utils/item_order_util.dart';
 
 class PdfReportService {
   static final PdfColor logoRed = PdfColor.fromHex('#C61A22');
+  static final PdfColor inwardGreen = PdfColor.fromHex('#16A34A');
+  static final PdfColor outwardRed = PdfColor.fromHex('#DC2626');
+  static final PdfColor mutedSlate = PdfColor.fromHex('#94A3B8');
+
+  static String _fmtUnsignedCell(double val, {bool includeUnit = false}) {
+    if (!val.isFinite || (val.abs() * 1000).round() == 0) return '-';
+    return formatDisplayMT(val, unsigned: true, includeUnit: includeUnit);
+  }
+
+  static String _fmtNetCell(
+    double val, {
+    bool includeUnit = false,
+    bool dashOnZero = false,
+  }) {
+    if (!val.isFinite || (val * 1000).round() == 0) {
+      return dashOnZero ? '-' : (includeUnit ? '0.000 MT' : '0.000');
+    }
+    return formatDisplayMT(val, unsigned: false, includeUnit: includeUnit);
+  }
+
+  static PdfColor _netPdfColor(double val) {
+    return isNegativeDisplayMT(val) ? outwardRed : inwardGreen;
+  }
 
   static Future<pw.ImageProvider?> _loadLogo() async {
     try {
@@ -107,11 +132,13 @@ class PdfReportService {
                     fontWeight: pw.FontWeight.bold,
                     color: PdfColors.grey700)),
             pw.SizedBox(height: 2),
-            pw.Text('${totalBalance.toStringAsFixed(3)} MT',
+            pw.Text(formatDisplayMT(totalBalance),
                 style: pw.TextStyle(
                     fontSize: 16,
                     fontWeight: pw.FontWeight.bold,
-                    color: totalBalance < 0 ? PdfColors.red700 : logoRed)),
+                    color: isNegativeDisplayMT(totalBalance)
+                        ? outwardRed
+                        : logoRed)),
           ])));
           content.add(pw.SizedBox(height: 15));
 
@@ -197,20 +224,35 @@ class PdfReportService {
                             fontWeight: pw.FontWeight.normal,
                             fontSize: 10,
                             color: PdfColors.black)),
-                    pw.Text(s.opening.toStringAsFixed(3),
-                        style: const pw.TextStyle(
-                            fontSize: 10, color: PdfColors.black)),
-                    pw.Text(s.inQty.toStringAsFixed(3),
-                        style: const pw.TextStyle(
-                            fontSize: 10, color: PdfColors.black)),
-                    pw.Text(s.outQty.toStringAsFixed(3),
-                        style: const pw.TextStyle(
-                            fontSize: 10, color: PdfColors.black)),
-                    pw.Text(s.closing.toStringAsFixed(3),
+                    pw.Text(formatDisplayMT(s.opening, includeUnit: false),
+                        style: pw.TextStyle(
+                            fontSize: 10,
+                            color: isNegativeDisplayMT(s.opening)
+                                ? outwardRed
+                                : PdfColors.black)),
+                    pw.Text(
+                        formatDisplayMT(s.inQty,
+                            unsigned: true, includeUnit: false),
+                        style: pw.TextStyle(
+                            fontSize: 10,
+                            color: (s.inQty.abs() * 1000).round() > 0
+                                ? inwardGreen
+                                : PdfColors.black)),
+                    pw.Text(
+                        formatDisplayMT(s.outQty,
+                            unsigned: true, includeUnit: false),
+                        style: pw.TextStyle(
+                            fontSize: 10,
+                            color: (s.outQty.abs() * 1000).round() > 0
+                                ? outwardRed
+                                : PdfColors.black)),
+                    pw.Text(formatDisplayMT(s.closing, includeUnit: false),
                         style: pw.TextStyle(
                             fontWeight: pw.FontWeight.bold,
                             fontSize: 10,
-                            color: PdfColors.black)),
+                            color: isNegativeDisplayMT(s.closing)
+                                ? outwardRed
+                                : PdfColors.black)),
                   ]);
                   catCl += s.closing;
                 }
@@ -286,12 +328,15 @@ class PdfReportService {
                           pw.Spacer(),
                           pw.Expanded(
                               flex: 1,
-                              child: pw.Text(catCl.toStringAsFixed(3),
+                              child: pw.Text(
+                                  formatDisplayMT(catCl, includeUnit: false),
                                   textAlign: pw.TextAlign.right,
                                   style: pw.TextStyle(
                                       fontWeight: pw.FontWeight.bold,
                                       fontSize: 11,
-                                      color: PdfColors.black))),
+                                      color: isNegativeDisplayMT(catCl)
+                                          ? outwardRed
+                                          : PdfColors.black))),
                         ],
                       ),
                     ),
@@ -326,14 +371,17 @@ class PdfReportService {
     );
   }
 
-  static String _pFormat(double val, String cat) {
+  static String _pFormat(double val, String cat, {bool unsigned = false}) {
     final lower = cat.toLowerCase();
     bool isUnit = lower.contains('tape') ||
         lower.contains('wheel') ||
         lower.contains('safety') ||
         lower.contains('packing');
-    if (isUnit) return val.toInt().toString();
-    return val.toStringAsFixed(3);
+    if (isUnit) {
+      final int rounded = val.round();
+      return (unsigned ? rounded.abs() : rounded).toString();
+    }
+    return formatDisplayMT(val, unsigned: unsigned, includeUnit: false);
   }
 
   /// Returns the size label with a conditional " kg" suffix.
@@ -514,12 +562,12 @@ class PdfReportService {
                               fontSize: 8,
                               fontWeight: pw.FontWeight.bold,
                               color: PdfColors.grey700)),
-                      pw.Text('${totalClosing.toStringAsFixed(3)} MT',
+                      pw.Text(formatDisplayMT(totalClosing),
                           style: pw.TextStyle(
                               fontSize: 13,
                               fontWeight: pw.FontWeight.bold,
-                              color: totalClosing < 0
-                                  ? PdfColors.red700
+                              color: isNegativeDisplayMT(totalClosing)
+                                  ? outwardRed
                                   : logoRed)),
                     ])
               ]));
@@ -540,11 +588,13 @@ class PdfReportService {
                       pw.Text('Category Summary Total',
                           style: pw.TextStyle(
                               fontSize: 12, fontWeight: pw.FontWeight.bold)),
-                      pw.Text('${totalClosing.toStringAsFixed(3)} MT',
+                      pw.Text(formatDisplayMT(totalClosing),
                           style: pw.TextStyle(
                               fontSize: 12,
                               fontWeight: pw.FontWeight.bold,
-                              color: logoRed)),
+                              color: isNegativeDisplayMT(totalClosing)
+                                  ? outwardRed
+                                  : logoRed)),
                     ])));
             return content;
           }
@@ -566,12 +616,12 @@ class PdfReportService {
               for (var size in entry.sizes) {
                 catIn += size.inQty.abs();
                 catOut += size.outQty.abs();
-                catCl += size.closing.abs();
+                catCl += size.closing;
                 tableData.add([
                   _pSizeLabel(categoryName, size.label),
-                  _pFormat(size.inQty.abs(), categoryName),
-                  _pFormat(size.outQty.abs(), categoryName),
-                  _pFormat(size.closing.abs(), categoryName),
+                  _pFormat(size.inQty, categoryName, unsigned: true),
+                  _pFormat(size.outQty, categoryName, unsigned: true),
+                  _pFormat(size.closing, categoryName),
                 ]);
               }
             }
@@ -626,11 +676,13 @@ class PdfReportService {
                           fontWeight: pw.FontWeight.bold,
                           fontSize: 8,
                           color: PdfColors.black)),
-                  pw.Text('${catCl.abs().toStringAsFixed(3)} MT',
+                  pw.Text(formatDisplayMT(catCl),
                       style: pw.TextStyle(
                           fontWeight: pw.FontWeight.bold,
                           fontSize: 8,
-                          color: PdfColors.black)),
+                          color: isNegativeDisplayMT(catCl)
+                              ? outwardRed
+                              : PdfColors.black)),
                 ],
               ),
             ),
@@ -879,12 +931,26 @@ class PdfReportService {
         effectiveStart.month == effectiveEnd.month &&
         effectiveStart.day == effectiveEnd.day;
 
-    final bool isNetQty = flowMode == 'Net Qty';
-    final String headerTitle = isNetQty
-        ? "NET QUANTITY REPORT (MT)"
-        : (selectedMode == 'Detailed'
-            ? "DAILY STOCK MOVEMENT SUMMARY (DETAILED)"
-            : "DAILY STOCK MOVEMENT SUMMARY");
+    final String normalizedFlow = flowMode.toLowerCase().trim();
+    final bool isInwardOnly = normalizedFlow == 'inward' && !isOutward;
+    final bool isOutwardOnly = normalizedFlow == 'outward' || isOutward;
+    final bool isNetQty = normalizedFlow == 'net qty';
+
+    final String headerTitle = isInwardOnly
+        ? (selectedMode == 'Detailed'
+            ? "DAILY INWARD STOCK MOVEMENT (DETAILED)"
+            : "DAILY INWARD STOCK MOVEMENT")
+        : (isOutwardOnly
+            ? (selectedMode == 'Detailed'
+                ? "DAILY OUTWARD STOCK MOVEMENT (DETAILED)"
+                : "DAILY OUTWARD STOCK MOVEMENT")
+            : (isNetQty
+                ? (selectedMode == 'Detailed'
+                    ? "NET QUANTITY REPORT (DETAILED)"
+                    : "NET QUANTITY REPORT (MT)")
+                : (selectedMode == 'Detailed'
+                    ? "DAILY STOCK MOVEMENT SUMMARY (DETAILED)"
+                    : "DAILY STOCK MOVEMENT SUMMARY")));
 
     final String locationLabel = location == 'ALL'
         ? 'All Locations'
@@ -918,10 +984,13 @@ class PdfReportService {
       );
     }
 
-    pw.Widget buildSummaryCell(String text,
-        {bool isHeader = false,
-        pw.TextAlign align = pw.TextAlign.center,
-        bool isBold = false}) {
+    pw.Widget buildSummaryCell(
+      String text, {
+      bool isHeader = false,
+      pw.TextAlign align = pw.TextAlign.center,
+      bool isBold = false,
+      PdfColor? color,
+    }) {
       return pw.Padding(
         padding: const pw.EdgeInsets.all(5),
         child: pw.Text(
@@ -929,23 +998,13 @@ class PdfReportService {
           textAlign: align,
           style: pw.TextStyle(
             fontSize: 9,
-            color: isHeader ? PdfColors.white : PdfColors.black,
+            color: color ?? (isHeader ? PdfColors.white : PdfColors.black),
             fontWeight: (isHeader || isBold)
                 ? pw.FontWeight.bold
                 : pw.FontWeight.normal,
           ),
         ),
       );
-    }
-
-    String formatPdfCell(double val,
-        {bool isPositive = false, bool isNegative = false}) {
-      if (val == 0.0 || val.abs() < 0.00001) {
-        return "-"; // Standard ASCII hyphen supported by standard PDF Helvetica
-      }
-      final formatted = val.abs().toStringAsFixed(3);
-      if (isNegative || val < 0) return '-$formatted';
-      return isPositive ? '+$formatted' : formatted;
     }
 
     double extractUnitWeight(String sizeLabel) {
@@ -998,7 +1057,11 @@ class PdfReportService {
               summaryMap[categoryGroup]!['closing'] =
                   (summaryMap[categoryGroup]!['closing'] ?? 0.0) + e.closingQty;
             }
-            final summaryCategories = summaryMap.entries.toList()
+            final summaryCategories = summaryMap.entries.where((entry) {
+              if (isInwardOnly) return (entry.value['in'] ?? 0.0) > 0.0001;
+              if (isOutwardOnly) return (entry.value['out'] ?? 0.0) > 0.0001;
+              return true;
+            }).toList()
               ..sort((a, b) => SortingUtils.compareCategories(a.key, b.key));
 
             final double grandIn = summaryCategories.fold(
@@ -1042,9 +1105,12 @@ class PdfReportService {
                       final item = entry.value;
                       final rowBg =
                           idx % 2 == 1 ? PdfColors.grey50 : PdfColors.white;
-                      final inVal = item.value['in'] ?? 0.0;
-                      final outVal = item.value['out'] ?? 0.0;
+                      final inVal = (item.value['in'] ?? 0.0).abs();
+                      final outVal = (item.value['out'] ?? 0.0).abs();
                       final netVal = inVal - outVal;
+                      final bool hasIn = (inVal * 1000).round() > 0;
+                      final bool hasOut = (outVal * 1000).round() > 0;
+                      final bool hasActivity = hasIn || hasOut;
 
                       return pw.TableRow(
                         decoration: pw.BoxDecoration(color: rowBg),
@@ -1054,15 +1120,24 @@ class PdfReportService {
                           buildSummaryCell(item.key.toUpperCase(),
                               align: pw.TextAlign.left),
                           buildSummaryCell(
-                              formatPdfCell(inVal, isPositive: true),
-                              align: pw.TextAlign.right),
-                          buildSummaryCell(
-                              formatPdfCell(outVal, isNegative: true),
-                              align: pw.TextAlign.right),
-                          buildSummaryCell(
-                              formatPdfCell(netVal, isPositive: true),
+                              _fmtUnsignedCell(inVal),
                               align: pw.TextAlign.right,
-                              isBold: true),
+                              isBold: hasIn,
+                              color: hasIn ? inwardGreen : mutedSlate),
+                          buildSummaryCell(
+                              _fmtUnsignedCell(outVal),
+                              align: pw.TextAlign.right,
+                              isBold: hasOut,
+                              color: hasOut ? outwardRed : mutedSlate),
+                          buildSummaryCell(
+                              hasActivity
+                                  ? _fmtNetCell(netVal, dashOnZero: false)
+                                  : '-',
+                              align: pw.TextAlign.right,
+                              isBold: hasActivity,
+                              color: hasActivity
+                                  ? _netPdfColor(netVal)
+                                  : mutedSlate),
                         ],
                       );
                     }),
@@ -1077,25 +1152,25 @@ class PdfReportService {
                         buildSummaryCell('TOTAL',
                             align: pw.TextAlign.left, isBold: true),
                         buildSummaryCell(
-                            grandIn == 0.0
-                                ? "-"
-                                : "+${grandIn.toStringAsFixed(3)} MT",
+                            _fmtUnsignedCell(grandIn, includeUnit: true),
                             align: pw.TextAlign.right,
-                            isBold: true),
+                            isBold: true,
+                            color: (grandIn.abs() * 1000).round() > 0
+                                ? inwardGreen
+                                : mutedSlate),
                         buildSummaryCell(
-                            grandOut == 0.0
-                                ? "-"
-                                : "-${grandOut.toStringAsFixed(3)} MT",
+                            _fmtUnsignedCell(grandOut, includeUnit: true),
                             align: pw.TextAlign.right,
-                            isBold: true),
+                            isBold: true,
+                            color: (grandOut.abs() * 1000).round() > 0
+                                ? outwardRed
+                                : mutedSlate),
                         buildSummaryCell(
-                            grandNet.abs() < 0.00001
-                                ? "-"
-                                : (grandNet > 0
-                                    ? "+${grandNet.toStringAsFixed(3)} MT"
-                                    : "${grandNet.toStringAsFixed(3)} MT"),
+                            _fmtNetCell(grandNet,
+                                includeUnit: true, dashOnZero: false),
                             align: pw.TextAlign.right,
-                            isBold: true),
+                            isBold: true,
+                            color: _netPdfColor(grandNet)),
                       ],
                     ),
                   ],
@@ -1123,23 +1198,33 @@ class PdfReportService {
               catEntries
                   .sort((a, b) => SortingUtils.compareSizes(a.size, b.size));
 
-              // Compute Category Totals across all entries in category
+              // Filter sizes based on flowMode & activeOnly:
+              final List<DailyMovementEntry> displayEntries;
+              if (isInwardOnly) {
+                displayEntries =
+                    catEntries.where((e) => e.inQty.abs() > 0.0001).toList();
+                if (displayEntries.isEmpty) continue;
+              } else if (isOutwardOnly) {
+                displayEntries =
+                    catEntries.where((e) => e.outQty.abs() > 0.0001).toList();
+                if (displayEntries.isEmpty) continue;
+              } else {
+                displayEntries = activeOnly
+                    ? catEntries
+                        .where((e) =>
+                            e.inQty.abs() > 0.0001 || e.outQty.abs() > 0.0001)
+                        .toList()
+                    : catEntries;
+              }
+
+              // Compute Category Totals across displayed entries in category
               double catIn = 0;
               double catOut = 0;
-              for (var e in catEntries) {
+              for (var e in displayEntries) {
                 catIn += e.inQty.abs();
                 catOut += e.outQty.abs();
               }
               final double catNet = catIn - catOut;
-
-              // Filter sizes based on activeOnly:
-              // For "Active Only" report: filter to sizes that had inward or outward movement.
-              // For "All Sizes" report: keep all registered sizes for that category.
-              final List<DailyMovementEntry> displayEntries = activeOnly
-                  ? catEntries
-                      .where((e) => e.inQty.abs() > 0.0001 || e.outQty.abs() > 0.0001)
-                      .toList()
-                  : catEntries;
 
               // If activeOnly and entire category had zero movements today:
               if (activeOnly && displayEntries.isEmpty) {
@@ -1216,13 +1301,11 @@ class PdfReportService {
                             ),
                           ),
                           pw.Text(
-                            'Net: ${catNet.abs() < 0.00001 ? "0.000" : (catNet > 0 ? "+${catNet.toStringAsFixed(3)}" : "${catNet.toStringAsFixed(3)}")} MT',
+                            'Net: ${formatDisplayMT(catNet)}',
                             style: pw.TextStyle(
                               fontWeight: pw.FontWeight.bold,
                               fontSize: 9,
-                              color: catNet < 0
-                                  ? PdfColor.fromHex('#DC2626')
-                                  : PdfColor.fromHex('#0F172A'),
+                              color: _netPdfColor(catNet),
                             ),
                           ),
                         ],
@@ -1267,7 +1350,9 @@ class PdfReportService {
                     i % 2 == 1 ? PdfColor.fromHex('#F8FAFC') : PdfColors.white;
 
                 final double netVal = e.inQty.abs() - e.outQty.abs();
-                final bool isNetNeg = netVal < 0;
+                final bool hasRowIn = (e.inQty.abs() * 1000).round() > 0;
+                final bool hasRowOut = (e.outQty.abs() * 1000).round() > 0;
+                final bool hasRowActivity = hasRowIn || hasRowOut;
 
                 tableRows.add(
                   pw.TableRow(
@@ -1277,7 +1362,7 @@ class PdfReportService {
                       buildDetailedCell(
                         '${i + 1}',
                         align: pw.TextAlign.center,
-                        color: PdfColor.fromHex('#94A3B8'),
+                        color: mutedSlate,
                       ),
                       // 2. SIZE & SECTION (flex: 4, left, bold dark slate)
                       buildDetailedCell(
@@ -1286,47 +1371,37 @@ class PdfReportService {
                         isBold: true,
                         color: PdfColor.fromHex('#1E293B'),
                       ),
-                      // 3. INWARD (MT) (flex: 2, right, emerald green)
+                      // 3. INWARD (MT) (flex: 2, right, #16A34A green, unsigned)
                       buildDetailedCell(
-                        e.inQty.abs() > 0
-                            ? '+${e.inQty.abs().toStringAsFixed(3)}'
+                        _fmtUnsignedCell(e.inQty),
+                        align: pw.TextAlign.right,
+                        isBold: hasRowIn,
+                        color: hasRowIn ? inwardGreen : mutedSlate,
+                      ),
+                      // 4. OUTWARD (MT) (flex: 2, right, #DC2626 red, unsigned)
+                      buildDetailedCell(
+                        _fmtUnsignedCell(e.outQty),
+                        align: pw.TextAlign.right,
+                        isBold: hasRowOut,
+                        color: hasRowOut ? outwardRed : mutedSlate,
+                      ),
+                      // 5. NET QTY (MT) (flex: 2, right, - when < 0 in #DC2626, unsigned when >= 0 in #16A34A)
+                      buildDetailedCell(
+                        hasRowActivity
+                            ? _fmtNetCell(netVal, dashOnZero: false)
                             : '-',
                         align: pw.TextAlign.right,
-                        isBold: e.inQty.abs() > 0,
-                        color: e.inQty.abs() > 0
-                            ? PdfColor.fromHex('#059669')
-                            : PdfColor.fromHex('#94A3B8'),
-                      ),
-                      // 4. OUTWARD (MT) (flex: 2, right, crimson red)
-                      buildDetailedCell(
-                        e.outQty.abs() > 0
-                            ? '-${e.outQty.abs().toStringAsFixed(3)}'
-                            : '-',
-                        align: pw.TextAlign.right,
-                        isBold: e.outQty.abs() > 0,
-                        color: e.outQty.abs() > 0
-                            ? PdfColor.fromHex('#DC2626')
-                            : PdfColor.fromHex('#94A3B8'),
-                      ),
-                      // 5. NET QTY (MT) (flex: 2, right, bold dark slate)
-                      buildDetailedCell(
-                        netVal.abs() < 0.00001
-                            ? '-'
-                            : (netVal > 0
-                                ? '+${netVal.toStringAsFixed(3)}'
-                                : '-${netVal.abs().toStringAsFixed(3)}'),
-                        align: pw.TextAlign.right,
-                        isBold: netVal.abs() >= 0.00001,
-                        color: netVal.abs() < 0.00001
-                            ? PdfColor.fromHex('#94A3B8')
-                            : (isNetNeg
-                                ? PdfColor.fromHex('#DC2626')
-                                : PdfColor.fromHex('#0F172A')),
+                        isBold: hasRowActivity,
+                        color: hasRowActivity ? _netPdfColor(netVal) : mutedSlate,
                       ),
                     ],
                   ),
                 );
               }
+
+              final bool hasCatIn = (catIn.abs() * 1000).round() > 0;
+              final bool hasCatOut = (catOut.abs() * 1000).round() > 0;
+              final bool hasCatActivity = hasCatIn || hasCatOut;
 
               // Dedicated CATEGORY TOTAL row
               tableRows.add(
@@ -1343,34 +1418,24 @@ class PdfReportService {
                       color: PdfColor.fromHex('#0F172A'),
                     ),
                     buildDetailedCell(
-                      catIn == 0 ? '-' : '+${catIn.toStringAsFixed(3)}',
+                      _fmtUnsignedCell(catIn),
                       align: pw.TextAlign.right,
                       isBold: true,
-                      color: catIn == 0
-                          ? PdfColor.fromHex('#94A3B8')
-                          : PdfColor.fromHex('#059669'),
+                      color: hasCatIn ? inwardGreen : mutedSlate,
                     ),
                     buildDetailedCell(
-                      catOut == 0 ? '-' : '-${catOut.toStringAsFixed(3)}',
+                      _fmtUnsignedCell(catOut),
                       align: pw.TextAlign.right,
                       isBold: true,
-                      color: catOut == 0
-                          ? PdfColor.fromHex('#94A3B8')
-                          : PdfColor.fromHex('#DC2626'),
+                      color: hasCatOut ? outwardRed : mutedSlate,
                     ),
                     buildDetailedCell(
-                      catNet.abs() < 0.00001
-                          ? '-'
-                          : (catNet > 0
-                              ? '+${catNet.toStringAsFixed(3)}'
-                              : '-${catNet.abs().toStringAsFixed(3)}'),
+                      hasCatActivity
+                          ? _fmtNetCell(catNet, dashOnZero: false)
+                          : '-',
                       align: pw.TextAlign.right,
                       isBold: true,
-                      color: catNet.abs() < 0.00001
-                          ? PdfColor.fromHex('#94A3B8')
-                          : (catNet < 0
-                              ? PdfColor.fromHex('#DC2626')
-                              : PdfColor.fromHex('#0F172A')),
+                      color: hasCatActivity ? _netPdfColor(catNet) : mutedSlate,
                     ),
                   ],
                 ),
@@ -1401,14 +1466,20 @@ class PdfReportService {
             }
 
             // Overall Total Row for Detailed Mode
+            final filteredOverallEntries = isInwardOnly
+                ? entries.where((e) => e.inQty.abs() > 0.0001)
+                : (isOutwardOnly
+                    ? entries.where((e) => e.outQty.abs() > 0.0001)
+                    : entries);
             double overallIn = 0;
             double overallOut = 0;
-            for (var e in entries) {
+            for (var e in filteredOverallEntries) {
               overallIn += e.inQty.abs();
               overallOut += e.outQty.abs();
             }
             final double overallNet = overallIn - overallOut;
-            final bool isOverallNetNeg = overallNet < 0;
+            final bool hasOverallIn = (overallIn.abs() * 1000).round() > 0;
+            final bool hasOverallOut = (overallOut.abs() * 1000).round() > 0;
 
             content.add(
               pw.Center(
@@ -1419,9 +1490,13 @@ class PdfReportService {
                     padding: const pw.EdgeInsets.symmetric(
                         horizontal: 10, vertical: 8),
                     decoration: pw.BoxDecoration(
-                      color: PdfColor.fromHex('#0F172A'),
+                      color: PdfColor.fromHex('#F1F5F9'),
                       borderRadius:
                           const pw.BorderRadius.all(pw.Radius.circular(6)),
+                      border: pw.Border.all(
+                        color: PdfColor.fromHex('#CBD5E1'),
+                        width: 1.0,
+                      ),
                     ),
                     child: pw.Row(
                       children: [
@@ -1431,7 +1506,7 @@ class PdfReportService {
                           child: pw.Text(
                             'OVERALL TOTAL MOVEMENT',
                             style: pw.TextStyle(
-                              color: PdfColors.white,
+                              color: PdfColor.fromHex('#0F172A'),
                               fontWeight: pw.FontWeight.bold,
                               fontSize: 9.5,
                               letterSpacing: 0.3,
@@ -1441,12 +1516,10 @@ class PdfReportService {
                         pw.Expanded(
                           flex: 2,
                           child: pw.Text(
-                            overallIn == 0
-                                ? '-'
-                                : '+${overallIn.toStringAsFixed(3)} MT',
+                            _fmtUnsignedCell(overallIn, includeUnit: true),
                             textAlign: pw.TextAlign.right,
                             style: pw.TextStyle(
-                              color: PdfColor.fromHex('#34D399'),
+                              color: hasOverallIn ? inwardGreen : mutedSlate,
                               fontWeight: pw.FontWeight.bold,
                               fontSize: 9,
                             ),
@@ -1455,12 +1528,10 @@ class PdfReportService {
                         pw.Expanded(
                           flex: 2,
                           child: pw.Text(
-                            overallOut == 0
-                                ? '-'
-                                : '-${overallOut.toStringAsFixed(3)} MT',
+                            _fmtUnsignedCell(overallOut, includeUnit: true),
                             textAlign: pw.TextAlign.right,
                             style: pw.TextStyle(
-                              color: PdfColor.fromHex('#F87171'),
+                              color: hasOverallOut ? outwardRed : mutedSlate,
                               fontWeight: pw.FontWeight.bold,
                               fontSize: 9,
                             ),
@@ -1469,16 +1540,11 @@ class PdfReportService {
                         pw.Expanded(
                           flex: 2,
                           child: pw.Text(
-                            overallNet.abs() < 0.00001
-                                ? '0.000 MT'
-                                : (overallNet > 0
-                                    ? '+${overallNet.toStringAsFixed(3)} MT'
-                                    : '${overallNet.toStringAsFixed(3)} MT'),
+                            _fmtNetCell(overallNet,
+                                includeUnit: true, dashOnZero: false),
                             textAlign: pw.TextAlign.right,
                             style: pw.TextStyle(
-                              color: isOverallNetNeg
-                                  ? PdfColor.fromHex('#FCA5A5')
-                                  : PdfColors.white,
+                              color: _netPdfColor(overallNet),
                               fontWeight: pw.FontWeight.bold,
                               fontSize: 9.5,
                             ),
@@ -4118,8 +4184,8 @@ class PdfReportService {
 
     final primaryThemeColor = PdfColor.fromHex('#C81E1E');
     final zebraBg = PdfColor.fromHex('#F9FAFB');
-    final softGreen = PdfColor.fromHex('#1B5E20');
-    final softCrimson = PdfColor.fromHex('#B71C1C');
+    final softGreen = inwardGreen;
+    final softCrimson = outwardRed;
 
     doc.addPage(
       pw.MultiPage(
@@ -4139,16 +4205,19 @@ class PdfReportService {
               children: [
                 _buildKpiCard(
                     'TOTAL OPENING STOCK',
-                    '${globalTotalOpen.toStringAsFixed(3)} MT',
-                    PdfColors.grey700),
+                    formatDisplayMT(globalTotalOpen),
+                    isNegativeDisplayMT(globalTotalOpen)
+                        ? outwardRed
+                        : PdfColors.grey700),
                 _buildKpiCard('TOTAL INWARD STOCK',
-                    '${globalTotalIn.toStringAsFixed(3)} MT', softGreen),
+                    formatDisplayMT(globalTotalIn, unsigned: true), softGreen),
                 _buildKpiCard('TOTAL OUTWARD STOCK',
-                    '${globalTotalOut.toStringAsFixed(3)} MT', softCrimson),
+                    formatDisplayMT(globalTotalOut, unsigned: true),
+                    softCrimson),
                 _buildKpiCard(
                     'TOTAL NET CLOSING',
-                    '${globalTotalNetClosing.toStringAsFixed(3)} MT',
-                    primaryThemeColor),
+                    formatDisplayMT(globalTotalNetClosing),
+                    _netPdfColor(globalTotalNetClosing)),
               ],
             ),
           );
@@ -4180,7 +4249,6 @@ class PdfReportService {
             List<List<dynamic>> tableData = [];
             for (int i = 0; i < catRows.length; i++) {
               final r = catRows[i];
-              final bool isNeg = r['isNeg'] == true;
               final double inVal = (r['in'] is num)
                   ? (r['in'] as num).toDouble()
                   : (double.tryParse(r['in']?.toString() ?? '') ?? 0.0);
@@ -4197,11 +4265,11 @@ class PdfReportService {
               tableData.add([
                 r['date'] as String,
                 r['item'] as String,
-                openVal.toStringAsFixed(3),
-                inVal.toStringAsFixed(3),
-                outVal.toStringAsFixed(3),
-                closingVal.toStringAsFixed(3),
-                isNeg ? "Negative Stock" : "Normal",
+                formatDisplayMT(openVal, includeUnit: false),
+                formatDisplayMT(inVal, unsigned: true, includeUnit: false),
+                formatDisplayMT(outVal, unsigned: true, includeUnit: false),
+                formatDisplayMT(closingVal, includeUnit: false),
+                isNegativeDisplayMT(closingVal) ? "Negative Stock" : "Normal",
               ]);
             }
 
@@ -4271,23 +4339,23 @@ class PdfReportService {
                     pw.Row(
                       children: [
                         pw.Text(
-                            'In: ${subtotals['in']!.toStringAsFixed(3)} MT  |  ',
+                            'In: ${formatDisplayMT(subtotals['in']!, unsigned: true)}  |  ',
                             style: pw.TextStyle(
                                 fontWeight: pw.FontWeight.bold,
                                 fontSize: 7.5,
                                 color: softGreen)),
                         pw.Text(
-                            'Out: ${subtotals['out']!.toStringAsFixed(3)} MT  |  ',
+                            'Out: ${formatDisplayMT(subtotals['out']!, unsigned: true)}  |  ',
                             style: pw.TextStyle(
                                 fontWeight: pw.FontWeight.bold,
                                 fontSize: 7.5,
                                 color: softCrimson)),
                         pw.Text(
-                            'Closing: ${subtotals['closing']!.toStringAsFixed(3)} MT',
+                            'Closing: ${formatDisplayMT(subtotals['closing']!)}',
                             style: pw.TextStyle(
                                 fontWeight: pw.FontWeight.bold,
                                 fontSize: 7.5,
-                                color: primaryThemeColor)),
+                                color: _netPdfColor(subtotals['closing']!))),
                       ],
                     ),
                   ],
@@ -4353,6 +4421,378 @@ class PdfReportService {
       await file.writeAsBytes(bytes);
       await Share.shareXFiles([XFile(file.path)], text: 'Stock Ledger Report');
     }
+  }
+
+  static Future<Uint8List> generateLoadingReportPdf({
+    required LoadingLabourResult result,
+    required DateTime startDate,
+    required DateTime endDate,
+    required String location,
+    required String movementFilter, // 'All' | 'Inward' | 'Outward'
+    required bool isDetailed,
+  }) async {
+    final doc = _createDocument();
+    final now = DateTime.now();
+    final df = DateFormat('dd MMM yyyy');
+    final rowDf = DateFormat('dd/MM hh:mm a');
+    final generatedDf = DateFormat('dd MMM yyyy, hh:mm a');
+
+    final bool isSameDay = startDate.year == endDate.year &&
+        startDate.month == endDate.month &&
+        startDate.day == endDate.day;
+    final String dateRangeStr = isSameDay
+        ? df.format(startDate)
+        : '${df.format(startDate)} - ${df.format(endDate)}';
+    final String locationStr =
+        location.toUpperCase() == 'ALL' ? 'All' : location.toUpperCase();
+    final String viewStr = isDetailed ? 'Detailed' : 'Summary';
+    final String normMove = movementFilter.trim().toLowerCase();
+    final bool showSplit = normMove == 'all';
+
+    String fmtRs(double amount) =>
+        LoadingRates.formatRupees(amount, symbol: 'Rs. ');
+
+    final List<List<String>> tableData = [];
+    if (isDetailed) {
+      for (final line in result.lines) {
+        final String methodStr;
+        final String rateStr;
+        final String chargeStr;
+        final double qtyForRow;
+        if (line.isNotSpecified) {
+          methodStr = 'NOT SET';
+          rateStr = '-';
+          chargeStr = '-';
+          qtyForRow = line.qtyMt;
+        } else if (line.handMt > 0.0001 && line.craneMt > 0.0001) {
+          methodStr = 'Hand+Crane';
+          rateStr =
+              '${LoadingRates.handRatePerMt.toStringAsFixed(0)}/${LoadingRates.craneRatePerMt.toStringAsFixed(0)}';
+          chargeStr = fmtRs(line.totalCharge);
+          qtyForRow = line.handMt + line.craneMt;
+        } else if (line.handMt > 0.0001) {
+          methodStr = 'Hand';
+          rateStr = LoadingRates.handRatePerMt.toStringAsFixed(0);
+          chargeStr = fmtRs(line.handCharge);
+          qtyForRow = line.handMt;
+        } else {
+          methodStr = 'Crane';
+          rateStr = LoadingRates.craneRatePerMt.toStringAsFixed(0);
+          chargeStr = fmtRs(line.craneCharge);
+          qtyForRow = line.craneMt;
+        }
+
+        tableData.add([
+          rowDf.format(line.dateTime.toLocal()),
+          '${line.materialName.toUpperCase()} - ${line.size}',
+          line.location,
+          line.direction,
+          methodStr,
+          qtyForRow.toStringAsFixed(3),
+          rateStr,
+          chargeStr,
+        ]);
+      }
+    } else {
+      final String dirLabel = normMove == 'inward'
+          ? 'IN'
+          : (normMove == 'outward' ? 'OUT' : 'ALL');
+      for (final mat in result.byMaterial) {
+        if (mat.handMt > 0.0001) {
+          tableData.add([
+            dateRangeStr,
+            mat.materialName.toUpperCase(),
+            locationStr,
+            dirLabel,
+            'Hand',
+            mat.handMt.toStringAsFixed(3),
+            LoadingRates.handRatePerMt.toStringAsFixed(0),
+            fmtRs(mat.handCharge),
+          ]);
+        }
+        if (mat.craneMt > 0.0001) {
+          tableData.add([
+            dateRangeStr,
+            mat.materialName.toUpperCase(),
+            locationStr,
+            dirLabel,
+            'Crane',
+            mat.craneMt.toStringAsFixed(3),
+            LoadingRates.craneRatePerMt.toStringAsFixed(0),
+            fmtRs(mat.craneCharge),
+          ]);
+        }
+        if (mat.notSpecifiedMt > 0.0001) {
+          tableData.add([
+            dateRangeStr,
+            mat.materialName.toUpperCase(),
+            locationStr,
+            dirLabel,
+            'NOT SET',
+            mat.notSpecifiedMt.toStringAsFixed(3),
+            '-',
+            '-',
+          ]);
+        }
+      }
+    }
+
+    // Grand total row inside table (charged MT & charged labour)
+    tableData.add([
+      'GRAND TOTAL',
+      '',
+      '',
+      '',
+      '',
+      result.combined.totalMt.toStringAsFixed(3),
+      '',
+      fmtRs(result.combined.totalCharge),
+    ]);
+
+    final int grandRowIdx = tableData.length; // +1 header row = tableData.length
+
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+        header: (context) => _buildLoadingReportHeader(),
+        build: (context) {
+          return [
+            // Info lines
+            pw.Container(
+              padding:
+                  const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: pw.BoxDecoration(
+                color: PdfColor.fromHex('#F8FAFC'),
+                borderRadius:
+                    const pw.BorderRadius.all(pw.Radius.circular(4)),
+                border: pw.Border.all(
+                    color: PdfColor.fromHex('#CBD5E1'), width: 0.5),
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text('Date Range: $dateRangeStr',
+                          style: const pw.TextStyle(fontSize: 8.5)),
+                      pw.Text('Location: $locationStr',
+                          style: const pw.TextStyle(fontSize: 8.5)),
+                      pw.Text('Filter: $movementFilter',
+                          style: const pw.TextStyle(fontSize: 8.5)),
+                      pw.Text('View: $viewStr',
+                          style: const pw.TextStyle(fontSize: 8.5)),
+                    ],
+                  ),
+                  pw.SizedBox(height: 3),
+                  pw.Text('Generated on: ${generatedDf.format(now)}',
+                      style: const pw.TextStyle(
+                          fontSize: 7.5, color: PdfColors.grey700)),
+                ],
+              ),
+            ),
+            pw.SizedBox(height: 8),
+
+            // Summary Box
+            pw.Container(
+              padding: const pw.EdgeInsets.all(10),
+              decoration: pw.BoxDecoration(
+                color: PdfColor.fromHex('#F1F5F9'),
+                borderRadius:
+                    const pw.BorderRadius.all(pw.Radius.circular(4)),
+                border: pw.Border.all(
+                    color: PdfColor.fromHex('#94A3B8'), width: 0.6),
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(
+                        'Hand (@ Rs.${LoadingRates.handRatePerMt.toStringAsFixed(0)}/MT): ${result.combined.handMt.toStringAsFixed(3)} MT (${fmtRs(result.combined.handCharge)})',
+                        style: pw.TextStyle(
+                            fontSize: 8.5, fontWeight: pw.FontWeight.bold),
+                      ),
+                      pw.Text(
+                        'Crane (@ Rs.${LoadingRates.craneRatePerMt.toStringAsFixed(0)}/MT): ${result.combined.craneMt.toStringAsFixed(3)} MT (${fmtRs(result.combined.craneCharge)})',
+                        style: pw.TextStyle(
+                            fontSize: 8.5, fontWeight: pw.FontWeight.bold),
+                      ),
+                      pw.Text(
+                        'Total Labour: ${fmtRs(result.combined.totalCharge)}',
+                        style: pw.TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: pw.FontWeight.bold,
+                          color: logoRed,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (showSplit) ...[
+                    pw.SizedBox(height: 4),
+                    pw.Row(
+                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                      children: [
+                        pw.Text(
+                          'Inward (Unloading): Hand ${result.inward.handMt.toStringAsFixed(3)} MT (${fmtRs(result.inward.handCharge)}) | Crane ${result.inward.craneMt.toStringAsFixed(3)} MT (${fmtRs(result.inward.craneCharge)}) | Total ${fmtRs(result.inward.totalCharge)}',
+                          style: const pw.TextStyle(
+                              fontSize: 7.5, color: PdfColors.grey800),
+                        ),
+                      ],
+                    ),
+                    pw.SizedBox(height: 2),
+                    pw.Row(
+                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                      children: [
+                        pw.Text(
+                          'Outward (Loading): Hand ${result.outward.handMt.toStringAsFixed(3)} MT (${fmtRs(result.outward.handCharge)}) | Crane ${result.outward.craneMt.toStringAsFixed(3)} MT (${fmtRs(result.outward.craneCharge)}) | Total ${fmtRs(result.outward.totalCharge)}',
+                          style: const pw.TextStyle(
+                              fontSize: 7.5, color: PdfColors.grey800),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            pw.SizedBox(height: 10),
+
+            // Repeating-header table
+            pw.TableHelper.fromTextArray(
+              headers: const [
+                'Date',
+                'Material & Size',
+                'Location',
+                'IN/OUT',
+                'Method',
+                'Qty (MT)',
+                'Rate',
+                'Labour Rs.',
+              ],
+              data: tableData,
+              headerCount: 1,
+              border: pw.TableBorder.all(
+                  color: PdfColor.fromHex('#CBD5E1'), width: 0.5),
+              headerDecoration: pw.BoxDecoration(color: logoRed),
+              headerStyle: pw.TextStyle(
+                fontSize: 7.5,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+              ),
+              cellStyle: const pw.TextStyle(fontSize: 7.5),
+              cellPadding:
+                  const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3.5),
+              columnWidths: const {
+                0: pw.FlexColumnWidth(2.0),
+                1: pw.FlexColumnWidth(2.8),
+                2: pw.FlexColumnWidth(1.2),
+                3: pw.FlexColumnWidth(0.9),
+                4: pw.FlexColumnWidth(1.3),
+                5: pw.FlexColumnWidth(1.2),
+                6: pw.FlexColumnWidth(0.9),
+                7: pw.FlexColumnWidth(1.5),
+              },
+              cellAlignments: const {
+                0: pw.Alignment.centerLeft,
+                1: pw.Alignment.centerLeft,
+                2: pw.Alignment.center,
+                3: pw.Alignment.center,
+                4: pw.Alignment.center,
+                5: pw.Alignment.centerRight,
+                6: pw.Alignment.centerRight,
+                7: pw.Alignment.centerRight,
+              },
+              oddRowDecoration: pw.BoxDecoration(
+                color: PdfColor.fromHex('#F8FAFC'),
+              ),
+              rowDecoration: const pw.BoxDecoration(color: PdfColors.white),
+              cellDecoration: (index, data, rowNum) {
+                if (rowNum == grandRowIdx) {
+                  return pw.BoxDecoration(
+                    color: PdfColor.fromHex('#E2E8F0'),
+                  );
+                }
+                return const pw.BoxDecoration();
+              },
+            ),
+
+            if (result.notSpecifiedCount > 0) ...[
+              pw.SizedBox(height: 8),
+              pw.Text(
+                'Note: ${result.notSpecifiedCount} entries (${result.notSpecifiedMt.toStringAsFixed(3)} MT) have no loading method and are excluded from the totals.',
+                style: const pw.TextStyle(
+                  fontSize: 7.5,
+                  color: PdfColors.grey700,
+                ),
+              ),
+            ],
+          ];
+        },
+        footer: (context) => _buildProfessionalFooter(context, now),
+      ),
+    );
+
+    return doc.save();
+  }
+
+  static pw.Widget _buildLoadingReportHeader() {
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: pw.CrossAxisAlignment.end,
+          children: [
+            pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text('Metaroll Steel Mart',
+                    style: pw.TextStyle(
+                        fontSize: 13,
+                        fontWeight: pw.FontWeight.bold,
+                        color: logoRed)),
+                pw.SizedBox(height: 2),
+                pw.Text('Loading & Labour Report',
+                    style: pw.TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.black)),
+              ],
+            ),
+            pw.Container(
+              width: 30,
+              height: 30,
+              decoration: pw.BoxDecoration(
+                color: logoRed,
+                borderRadius: pw.BorderRadius.circular(4),
+              ),
+              child: pw.Center(
+                child: pw.Column(
+                  mainAxisAlignment: pw.MainAxisAlignment.center,
+                  children: [
+                    pw.Text('MSM',
+                        style: pw.TextStyle(
+                            color: PdfColors.white,
+                            fontWeight: pw.FontWeight.bold,
+                            fontSize: 8)),
+                    pw.Text('One',
+                        style: pw.TextStyle(
+                            color: PdfColors.white,
+                            fontWeight: pw.FontWeight.bold,
+                            fontSize: 6)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        pw.SizedBox(height: 4),
+        pw.Divider(color: PdfColors.grey300, thickness: 0.5),
+        pw.SizedBox(height: 6),
+      ],
+    );
   }
 }
 

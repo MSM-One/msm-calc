@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/report_models.dart';
 import '../../services/data_repository.dart';
+import '../../utils/formatters.dart';
 import '../../utils/item_order_util.dart';
 import '../../utils/sorting_utils.dart';
 import '../../widgets/m_loader.dart';
@@ -124,17 +125,12 @@ class TodaySummaryTab extends StatefulWidget {
 }
 
 class _TodaySummaryTabState extends State<TodaySummaryTab> {
-  String? _selectedCategory;
-  final Set<String> _expandedCategories = {};
   TransactionFlowFilter _selectedFlow = TransactionFlowFilter.net;
 
   @override
   void initState() {
     super.initState();
     _syncFlowFilterFromWidget();
-    if (widget.selectedTab == 'Detailed') {
-      _expandAllCategories();
-    }
   }
 
   void _syncFlowFilterFromWidget() {
@@ -154,40 +150,6 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
     if (oldWidget.selectedFlow != widget.selectedFlow) {
       _syncFlowFilterFromWidget();
     }
-    if (oldWidget.selectedTab != widget.selectedTab) {
-      if (widget.selectedTab == 'Detailed') {
-        _expandAllCategories();
-      } else {
-        _expandedCategories.clear();
-      }
-    }
-  }
-
-  void _expandAllCategories() {
-    for (var e in widget.filteredDailyMovement) {
-      final rawCat = e.itemName.isNotEmpty
-          ? e.itemName
-          : (e.category.isNotEmpty ? e.category : 'Other');
-      final name = DataRepository.canonicalizeCategory(rawCat);
-      _expandedCategories.add(name);
-    }
-  }
-
-  static IconData _getCategoryIcon(String catName) {
-    final lower = catName.toLowerCase();
-    if (lower.contains('pipe')) return Icons.architecture_rounded;
-    if (lower.contains('angle') || lower.contains('channel')) {
-      return Icons.grid_view_rounded;
-    }
-    if (lower.contains('bar') || lower.contains('flat')) {
-      return Icons.view_in_ar_rounded;
-    }
-    if (lower.contains('wire')) return Icons.cable_rounded;
-    if (lower.contains('nail')) return Icons.build_rounded;
-    if (lower.contains('structure') || lower.contains('ism')) {
-      return Icons.domain_rounded;
-    }
-    return Icons.category_outlined;
   }
 
   List<_TodaySizeRowData> _filterSizesByFlow(List<_TodaySizeRowData> sizes) {
@@ -244,7 +206,7 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
       case TransactionFlowFilter.outward:
         return (const Color(0xFFFEE2E2), const Color(0xFFDC2626));
       case TransactionFlowFilter.net:
-        if (qty < -0.0001) {
+        if (isNegativeDisplayMT(qty)) {
           return (const Color(0xFFFEE2E2), const Color(0xFFDC2626));
         } else {
           return (const Color(0xFFDCFCE7), const Color(0xFF16A34A));
@@ -350,1157 +312,57 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
     final categories = _processCategories();
     if (categories.isEmpty) return widget.emptyState;
 
-    // Default selection to first category in canonical sequence
-    if (_selectedCategory == null ||
-        !categories.any((c) => c.name == _selectedCategory)) {
-      _selectedCategory = categories.first.name;
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final double width = constraints.maxWidth;
-        final bool isSmallScreen = width < 1024;
-        final filteredCategories = _filterCategoriesByFlow(categories);
-        final double grandInward =
-            filteredCategories.fold(0.0, (sum, c) => sum + c.totalInward);
-        final double grandOutward =
-            filteredCategories.fold(0.0, (sum, c) => sum + c.totalOutward);
-        final double grandNet = grandInward - grandOutward;
-        final double totalQty = _computeTotalQty(filteredCategories);
-
-        // When 'Summary' is active:
-        if (widget.selectedTab == 'Summary') {
-          if (isSmallScreen) {
-            return Column(
-              children: [
-                Expanded(
-                  child: _buildMobileSummaryTableView(
-                    filteredCategories,
-                    grandInward: grandInward,
-                    grandOutward: grandOutward,
-                    grandNet: grandNet,
-                  ),
-                ),
-                _buildMobileBottomActionBar(grandNet, totalQty: totalQty),
-              ],
-            );
-          }
-          return _buildSummaryTableView(categories, width);
-        }
-
-        // Detailed Mode:
-        // Desktop Split View (>= 1024px)
-        if (width >= 1024) {
-          return _buildDesktopSplitView(categories);
-        }
-
-        // Mobile & Tablet Detailed Accordion View (< 1024px)
-        return Column(
-          children: [
-            Expanded(
-              child: _buildMobileDetailedAccordionView(filteredCategories),
-            ),
-            _buildMobileBottomActionBar(grandNet, totalQty: totalQty),
-          ],
-        );
-      },
-    );
-  }
-
-  // ───────────────────────────────────────────────────────────────────────────
-  // SINGLE HIGH-DENSITY SUMMARY TABLE VIEW (Summary Mode)
-  // ───────────────────────────────────────────────────────────────────────────
-  Widget _buildSummaryTableView(
-      List<_CategorySummaryData> categories, double availableWidth) {
-    final double grandInward =
-        categories.fold(0.0, (sum, c) => sum + c.totalInward);
-    final double grandOutward =
-        categories.fold(0.0, (sum, c) => sum + c.totalOutward);
-    final double grandNet = grandInward - grandOutward;
-
-    const double minTableWidth = 720.0;
-    final bool needsHorizontalScroll = availableWidth < minTableWidth;
-
-    final Widget tableContent = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Summary Table Header Banner
-        // Daily Category Summary Header (Single Net Movement Pill)
-        Container(
-          height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(
-              bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.0),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFFCBD5E1)),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.table_chart_rounded,
-                        size: 14, color: Color(0xFFD32F2F)),
-                    SizedBox(width: 6),
-                    Text(
-                      'DAILY CATEGORY SUMMARY',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF0F172A),
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Text(
-                  '${categories.length} categories',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: grandNet < 0
-                      ? const Color(0xFFFEF2F2)
-                      : const Color(0xFFF0FDF4),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: grandNet < 0
-                        ? const Color(0xFFFECACA)
-                        : const Color(0xFFBBF7D0),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Net Movement: ',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: grandNet < 0
-                            ? const Color(0xFF991B1B)
-                            : const Color(0xFF166534),
-                      ),
-                    ),
-                    Text(
-                      '${grandNet >= 0 ? "+" : ""}${grandNet.toStringAsFixed(3)} MT',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: grandNet < 0
-                            ? const Color(0xFFDC2626)
-                            : const Color(0xFF16A34A),
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Dense Summary Table Header (5 columns)
-        _buildDenseSummaryTableHeader(),
-
-        // Dense Summary Table Rows
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.only(bottom: 32),
-            physics: const BouncingScrollPhysics(),
-            itemCount: categories.length,
-            itemBuilder: (context, index) {
-              final cat = categories[index];
-              return _buildDenseSummaryTableRow(
-                cat: cat,
-                index: index + 1,
-                isEven: index % 2 == 0,
-                onTap: () {
-                  setState(() => _selectedCategory = cat.name);
-                  widget.onTabChanged?.call('Detailed');
-                },
-              );
-            },
-          ),
-        ),
-
-        // Dense Summary Table Footer
-        _buildDenseSummaryTableFooter(
-          grandInward: grandInward,
-          grandOutward: grandOutward,
-          grandNet: grandNet,
-        ),
-      ],
-    );
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: needsHorizontalScroll
-          ? SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SizedBox(width: minTableWidth, child: tableContent),
-            )
-          : tableContent,
-    );
-  }
-
-  Widget _buildDenseSummaryTableHeader() {
-    return Container(
-      height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFCBD5E1), width: 1.0),
-        ),
-      ),
-      child: const Row(
-        children: [
-          SizedBox(
-            width: 44,
-            child: Text(
-              '#',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF475569),
-              ),
-            ),
-          ),
-          SizedBox(width: 12),
-          Expanded(
-            flex: 4,
-            child: Text(
-              'CATEGORY / MATERIAL',
-              textAlign: TextAlign.left,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1E293B),
-                letterSpacing: 0.2,
-              ),
-            ),
-          ),
-          SizedBox(width: 12),
-          SizedBox(
-            width: 130,
-            child: Text(
-              'INWARD (MT)',
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF059669),
-              ),
-            ),
-          ),
-          SizedBox(width: 12),
-          SizedBox(
-            width: 130,
-            child: Text(
-              'OUTWARD (MT)',
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFFDC2626),
-              ),
-            ),
-          ),
-          SizedBox(width: 12),
-          SizedBox(
-            width: 140,
-            child: Text(
-              'NET QTY (MT)',
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDenseSummaryTableRow({
-    required _CategorySummaryData cat,
-    required int index,
-    required bool isEven,
-    required VoidCallback onTap,
-  }) {
-    final double netQty = cat.totalNet;
-    final bool isNegative = netQty < 0;
-    final bool isExpanded = _expandedCategories.contains(cat.name);
-    final displaySizes = _filterSizesByFlow(cat.sizes);
-
-    final String inwardText = cat.totalInward.abs() < 0.0001
-        ? '-'
-        : '+${cat.totalInward.toStringAsFixed(3)}';
-    final String outwardText = cat.totalOutward.abs() < 0.0001
-        ? '-'
-        : '-${cat.totalOutward.toStringAsFixed(3)}';
-    final String netText =
-        netQty.abs() < 0.0001 ? '-' : netQty.toStringAsFixed(3);
+    final filteredCategories = _filterCategoriesByFlow(categories);
+    final double totalQty = _computeTotalQty(filteredCategories);
 
     return Column(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        InkWell(
-          onTap: onTap,
-          hoverColor: const Color(0xFFF1F5F9),
-          child: Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: isExpanded
-                  ? const Color(0xFFF1F5F9)
-                  : (isEven ? Colors.white : const Color(0xFFF8FAFC)),
-              border: const Border(
-                bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1.0),
-              ),
-            ),
-            child: Row(
-              children: [
-                // 1. Index #
-                SizedBox(
-                  width: 44,
-                  child: Text(
-                    '$index',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF94A3B8),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // 2. Category / Material with Icon + Name + Size count pill + Expand/Collapse Chevron
-                Expanded(
-                  flex: 4,
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 26,
-                        height: 26,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFEF2F2),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Icon(
-                          _getCategoryIcon(cat.name),
-                          size: 14,
-                          color: const Color(0xFFD32F2F),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        cat.name.toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          '${cat.sizes.length} sizes',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      // Expand/collapse chevron
-                      InkWell(
-                        onTap: () {
-                          setState(() {
-                            if (_expandedCategories.contains(cat.name)) {
-                              _expandedCategories.remove(cat.name);
-                            } else {
-                              _expandedCategories.add(cat.name);
-                            }
-                          });
-                        },
-                        borderRadius: BorderRadius.circular(4),
-                        child: Padding(
-                          padding: const EdgeInsets.all(3.0),
-                          child: AnimatedRotation(
-                            turns: isExpanded ? 0.5 : 0.0,
-                            duration: const Duration(milliseconds: 200),
-                            child: Icon(
-                              Icons.keyboard_arrow_down,
-                              size: 18,
-                              color: Colors.grey.shade500,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // 3. Inward (width: 130, right-aligned)
-                SizedBox(
-                  width: 130,
-                  child: Text(
-                    inwardText,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: cat.totalInward == 0
-                          ? FontWeight.w500
-                          : FontWeight.w800,
-                      color: cat.totalInward == 0
-                          ? const Color(0xFF94A3B8)
-                          : const Color(0xFF059669),
-                      fontFamily: 'monospace',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // 4. Outward (width: 130, right-aligned)
-                SizedBox(
-                  width: 130,
-                  child: Text(
-                    outwardText,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: cat.totalOutward == 0
-                          ? FontWeight.w500
-                          : FontWeight.w800,
-                      color: cat.totalOutward == 0
-                          ? const Color(0xFF94A3B8)
-                          : const Color(0xFFDC2626),
-                      fontFamily: 'monospace',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // 5. Net Qty (width: 140, right-aligned)
-                SizedBox(
-                  width: 140,
-                  child: Text(
-                    netText,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: netQty.abs() < 0.00001
-                          ? const Color(0xFF94A3B8)
-                          : (isNegative
-                              ? const Color(0xFFDC2626)
-                              : const Color(0xFF0F172A)),
-                      fontFamily: 'monospace',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        if (_selectedFlow == TransactionFlowFilter.net) _buildNetQtyLegend(),
+        Expanded(
+          child: widget.selectedTab == 'Summary'
+              ? _buildSummaryCardListView(filteredCategories)
+              : _buildDetailedCardListView(filteredCategories),
         ),
-
-        // Nested Size Breakdown Rows when expanded
-        if (isExpanded) ...[
-          for (final size in displaySizes) ...[
-            Builder(
-              builder: (context) {
-                final double sizeNet = size.inward - size.outward;
-                final bool isSizeNegative = sizeNet < -0.0001;
-                final String sizeInwardText = size.inward.abs() < 0.0001
-                    ? '-'
-                    : '+${size.inward.toStringAsFixed(3)}';
-                final String sizeOutwardText = size.outward.abs() < 0.0001
-                    ? '-'
-                    : '-${size.outward.toStringAsFixed(3)}';
-                final String sizeNetText =
-                    sizeNet.abs() < 0.0001 ? '-' : sizeNet.toStringAsFixed(3);
-
-                return Container(
-                  height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
-                    border: Border(
-                      bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1.0),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      const SizedBox(
-                        width: 44,
-                        child: Text(
-                          '↳',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF94A3B8),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 4,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 20.0),
-                          child: Text(
-                            EnterpriseStockMovementTable.appendKgSuffix(
-                                cat.name, size.sizeLabel),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF334155),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      SizedBox(
-                        width: 130,
-                        child: Text(
-                          sizeInwardText,
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: size.inward > 0.0001
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: size.inward > 0.0001
-                                ? const Color(0xFF059669)
-                                : const Color(0xFF94A3B8),
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      SizedBox(
-                        width: 130,
-                        child: Text(
-                          sizeOutwardText,
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: size.outward > 0.0001
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: size.outward > 0.0001
-                                ? const Color(0xFFDC2626)
-                                : const Color(0xFF94A3B8),
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      SizedBox(
-                        width: 140,
-                        child: Text(
-                          sizeNetText,
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: sizeNet.abs() < 0.0001
-                                ? const Color(0xFF94A3B8)
-                                : (isSizeNegative
-                                    ? const Color(0xFFDC2626)
-                                    : const Color(0xFF0F172A)),
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ],
-        ],
+        _buildBottomActionBar(totalQty: totalQty),
       ],
     );
   }
 
-  Widget _buildDenseSummaryTableFooter({
-    required double grandInward,
-    required double grandOutward,
-    required double grandNet,
-  }) {
-    final bool isNegative = grandNet < 0;
-    final String inwardText = grandInward.abs() < 0.0001
-        ? '-'
-        : '+${grandInward.toStringAsFixed(3)}';
-    final String outwardText = grandOutward.abs() < 0.0001
-        ? '-'
-        : '-${grandOutward.toStringAsFixed(3)}';
-    final String netText = grandNet.abs() < 0.0001
-        ? '-'
-        : '${grandNet.toStringAsFixed(3)} MT';
-
-    return Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Color(0xFFE2E8F0), width: 1.0),
-        ),
-      ),
+  Widget _buildNetQtyLegend() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const SizedBox(
-            width: 44,
-            child: SizedBox.shrink(),
+          Container(
+            width: 7,
+            height: 7,
+            decoration: const BoxDecoration(
+              color: Color(0xFF16A34A),
+              shape: BoxShape.circle,
+            ),
           ),
-          const SizedBox(width: 12),
-          const Expanded(
-            flex: 4,
+          const SizedBox(width: 5),
+          const Flexible(
             child: Text(
-              'TOTAL',
-              textAlign: TextAlign.left,
+              'Green: Net Inward | Red: Net Outward',
+              key: Key('net_qty_color_legend'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11.5,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF0F172A),
-                letterSpacing: 0.5,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 130,
-            child: Text(
-              inwardText,
-              textAlign: TextAlign.right,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF059669),
-                fontFamily: 'monospace',
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 130,
-            child: Text(
-              outwardText,
-              textAlign: TextAlign.right,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFFDC2626),
-                fontFamily: 'monospace',
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 140,
-            child: Text(
-              netText,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                color: isNegative
-                    ? const Color(0xFFDC2626)
-                    : const Color(0xFF0F172A),
-                fontFamily: 'monospace',
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ───────────────────────────────────────────────────────────────────────────
-  // DESKTOP MASTER-DETAIL SPLIT VIEW (>= 1024px)
-  // ───────────────────────────────────────────────────────────────────────────
-  Widget _buildDesktopSplitView(List<_CategorySummaryData> categories) {
-    final activeCat = categories.firstWhere(
-      (c) => c.name == _selectedCategory,
-      orElse: () => categories.first,
-    );
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // ── Left Sidebar (270px fixed) ──
-          SizedBox(
-            width: 270,
-            child: Container(
-              color: const Color(0xFFFAFAFA),
-              child: Column(
-                children: [
-                  // Sidebar Header: "CATEGORIES" + Count Pill
-                  Container(
-                    height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      border: Border(
-                        bottom: BorderSide(
-                            color: Color(0xFFE2E8F0), width: 1.0),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'CATEGORIES',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF475569),
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            '${categories.length}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Category Scrollable List
-                  Expanded(
-                    child: ListView.builder(
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: categories.length,
-                      itemBuilder: (context, index) {
-                        final catData = categories[index];
-                        final isSelected = catData.name == activeCat.name;
-
-                        return _buildCategorySidebarRow(
-                          categoryData: catData,
-                          isSelected: isSelected,
-                          onTap: () {
-                            setState(
-                                () => _selectedCategory = catData.name);
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // ── Divider ──
-          const VerticalDivider(
-              width: 1, thickness: 1, color: Color(0xFFE2E8F0)),
-
-          // ── Right Data Pane (Expanded) ──
-          Expanded(
-            child: Container(
-              color: Colors.white,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Active Category Top Header Banner
-                  _buildRightPaneCategoryHeader(
-                    category: activeCat,
-                    onExportPdf: widget.onExportCategoryPdf != null
-                        ? () => widget.onExportCategoryPdf!(activeCat.name)
-                        : null,
-                    isDownloading:
-                        widget.categoryDownloading[activeCat.name] ==
-                            true,
-                  ),
-
-                  // Table Header
-                  _buildDenseTableHeader(),
-
-                  // Table Body
-                  Expanded(
-                    child: Builder(
-                      builder: (context) {
-                        final displaySizes =
-                            _filterSizesByFlow(activeCat.sizes);
-
-                        if (displaySizes.isEmpty) {
-                          return Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24.0),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF1F5F9),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                          color: const Color(0xFFE2E8F0)),
-                                    ),
-                                    child: const Icon(
-                                      Icons.inbox_outlined,
-                                      size: 28,
-                                      color: Color(0xFF94A3B8),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    'No stock movements recorded for ${activeCat.name} on this date.',
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }
-
-                        return ListView.builder(
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: displaySizes.length,
-                          itemBuilder: (context, index) {
-                            final row = displaySizes[index];
-                            final reindexedRow = widget.activeOnly
-                                ? row.copyWith(index: index + 1)
-                                : row;
-                            return _buildDenseTableRow(
-                              row: reindexedRow,
-                              isEven: index % 2 == 0,
-                              categoryName: activeCat.name,
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  ),
-
-                  // Table Footer (Totals)
-                  _buildDenseTableFooter(
-                    totalInward: activeCat.totalInward,
-                    totalOutward: activeCat.totalOutward,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Left Pane Category Tile
-  Widget _buildCategorySidebarRow({
-    required _CategorySummaryData categoryData,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    final double netMovement = categoryData.totalNet;
-    final bool hasMovement =
-        categoryData.totalInward != 0 || categoryData.totalOutward != 0;
-    final bool isNegative = netMovement < 0;
-
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFFEF2F2) : Colors.transparent,
-          border: Border(
-            left: BorderSide(
-              color: isSelected
-                  ? const Color(0xFFD32F2F)
-                  : Colors.transparent,
-              width: 3.5,
-            ),
-            bottom: const BorderSide(color: Color(0xFFF1F5F9), width: 1.0),
-          ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    categoryData.name.toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight:
-                          isSelected ? FontWeight.w800 : FontWeight.w700,
-                      color: isSelected
-                          ? const Color(0xFFD32F2F)
-                          : const Color(0xFF1E293B),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? const Color(0xFFFEE2E2)
-                          : const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      widget.activeOnly
-                          ? '${categoryData.activeSizesCount} active / ${categoryData.sizes.length} sizes'
-                          : '${categoryData.sizes.length} sizes',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: isSelected
-                            ? const Color(0xFFB91C1C)
-                            : const Color(0xFF64748B),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (hasMovement) ...[
-              const SizedBox(width: 8),
-              Text(
-                '${netMovement.toStringAsFixed(3)} MT',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: isNegative
-                      ? const Color(0xFFDC2626)
-                      : (isSelected
-                          ? const Color(0xFF0F172A)
-                          : const Color(0xFF475569)),
-                  fontFamily: 'monospace',
-                ),
-              ),
-            ],
-            const SizedBox(width: 4),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 16,
-              color: isSelected
-                  ? const Color(0xFFD32F2F)
-                  : const Color(0xFFCBD5E1),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // Right Pane Category Header
-  Widget _buildRightPaneCategoryHeader({
-    required _CategorySummaryData category,
-    required VoidCallback? onExportPdf,
-    required bool isDownloading,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.0),
-        ),
-      ),
-      child: Row(
-        children: [
-          // Category Title & Count
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(_getCategoryIcon(category.name),
-                    size: 14, color: const Color(0xFF475569)),
-                const SizedBox(width: 6),
-                Text(
-                  category.name.toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF0F172A),
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Text(
-              widget.activeOnly
-                  ? '${category.activeSizesCount} active / ${category.sizes.length} sizes'
-                  : '${category.sizes.length} sizes',
-              style: const TextStyle(
-                fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFF64748B),
               ),
             ),
           ),
-
-          // Summary breakdown strip alongside inline PDF button
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              reverse: true,
-              physics: const BouncingScrollPhysics(),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildPillSummaryItem(
-                      'In',
-                      '+${category.totalInward.toStringAsFixed(3)} MT',
-                      const Color(0xFF059669)),
-                  const SizedBox(width: 10),
-                  _buildPillSummaryItem(
-                      'Out',
-                      '-${category.totalOutward.toStringAsFixed(3)} MT',
-                      const Color(0xFFDC2626)),
-                  const SizedBox(width: 10),
-                  _buildPillSummaryItem(
-                      'Net',
-                      '${category.totalNet.abs() < 0.00001 ? "0.000" : category.totalNet.toStringAsFixed(3)} MT',
-                      category.totalNet < 0
-                          ? const Color(0xFFDC2626)
-                          : const Color(0xFF0F172A),
-                      isBold: true),
-
-                  // Inline red [PDF] Quick Action
-                  if (onExportPdf != null) ...[
-                    const SizedBox(width: 12),
-                    if (isDownloading)
-                      const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Color(0xFFD32F2F),
-                        ),
-                      )
-                    else
-                      Tooltip(
-                        message: 'Export ${category.name} Summary',
-                        child: InkWell(
-                          onTap: onExportPdf,
-                          borderRadius: BorderRadius.circular(6),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFEF2F2),
-                              borderRadius: BorderRadius.circular(6),
-                              border:
-                                  Border.all(color: const Color(0xFFFECACA)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.picture_as_pdf_outlined,
-                                    size: 14, color: Color(0xFFD32F2F)),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${category.name} PDF',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFFD32F2F),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ],
-              ),
+          const SizedBox(width: 5),
+          Container(
+            width: 7,
+            height: 7,
+            decoration: const BoxDecoration(
+              color: Color(0xFFDC2626),
+              shape: BoxShape.circle,
             ),
           ),
         ],
@@ -1508,366 +370,42 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
     );
   }
 
-  Widget _buildPillSummaryItem(String label, String value, Color color,
-      {bool isBold = false}) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          '$label: ',
+  Widget _buildEmptyFlowView() {
+    final String emptyMsg = _selectedFlow == TransactionFlowFilter.inward
+        ? 'No inward stock movements recorded on this date.'
+        : (_selectedFlow == TransactionFlowFilter.outward
+            ? 'No outward stock movements recorded on this date.'
+            : 'No stock movements recorded on this date.');
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Text(
+          emptyMsg,
+          textAlign: TextAlign.center,
           style: const TextStyle(
-            fontSize: 11,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
             color: Color(0xFF64748B),
           ),
         ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: isBold ? FontWeight.w800 : FontWeight.w700,
-            color: color,
-            fontFamily: 'monospace',
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ───────────────────────────────────────────────────────────────────────────
-  // HIGH-DENSITY TABLE GRID (36px–38px Row Heights)
-  // ───────────────────────────────────────────────────────────────────────────
-
-  Widget _buildDenseTableHeader() {
-    return Container(
-      height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFCBD5E1), width: 1.0),
-        ),
-      ),
-      child: const Row(
-        children: [
-          SizedBox(
-            width: 44,
-            child: Text(
-              '#',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF475569),
-              ),
-            ),
-          ),
-          SizedBox(width: 8),
-          Expanded(
-            flex: 4,
-            child: Text(
-              'SIZE & SECTION',
-              textAlign: TextAlign.left,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1E293B),
-                letterSpacing: 0.2,
-              ),
-            ),
-          ),
-          SizedBox(width: 12),
-          SizedBox(
-            width: 110,
-            child: Text(
-              'INWARD',
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF059669),
-              ),
-            ),
-          ),
-          SizedBox(width: 12),
-          SizedBox(
-            width: 110,
-            child: Text(
-              'OUTWARD',
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFFDC2626),
-              ),
-            ),
-          ),
-          SizedBox(width: 12),
-          SizedBox(
-            width: 120,
-            child: Text(
-              'NET QTY',
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDenseTableRow({
-    required _TodaySizeRowData row,
-    required bool isEven,
-    required String categoryName,
-  }) {
-    final double netQty = row.inward - row.outward;
-    final bool isNegative = netQty < -0.0001;
-    final displayLabel =
-        EnterpriseStockMovementTable.appendKgSuffix(categoryName, row.sizeLabel);
-
-    final String inwardText =
-        row.inward.abs() < 0.0001 ? '-' : '+${row.inward.toStringAsFixed(3)}';
-    final String outwardText =
-        row.outward.abs() < 0.0001 ? '-' : '-${row.outward.toStringAsFixed(3)}';
-    final String netQtyText =
-        netQty.abs() < 0.0001 ? '-' : netQty.toStringAsFixed(3);
-
-    return Container(
-      height: 38,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: isNegative
-            ? const Color(0xFFFEF2F2)
-            : (isEven ? Colors.white : const Color(0xFFF8FAFC)),
-        border: const Border(
-          bottom: BorderSide(color: Color(0xFFF1F5F9), width: 1.0),
-        ),
-      ),
-      child: Row(
-        children: [
-          // 1. Index # (width: 44, text-align: center)
-          SizedBox(
-            width: 44,
-            child: Text(
-              '${row.index}',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF94A3B8),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-
-          // 2. Size & Section (Expanded flex: 4, text-align: left, bold dark slate #1E293B)
-          Expanded(
-            flex: 4,
-            child: Text(
-              displayLabel,
-              textAlign: TextAlign.left,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: isNegative
-                    ? const Color(0xFFDC2626)
-                    : const Color(0xFF1E293B),
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: 12),
-
-          // 3. Inward (width: 110, text-align: right, emerald green #059669)
-          SizedBox(
-            width: 110,
-            child: Text(
-              inwardText,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-                color: row.inward == 0
-                    ? const Color(0xFF94A3B8)
-                    : const Color(0xFF059669),
-                fontFamily: 'monospace',
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-
-          // 4. Outward (width: 110, text-align: right, crimson red #DC2626)
-          SizedBox(
-            width: 110,
-            child: Text(
-              outwardText,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-                color: row.outward == 0
-                    ? const Color(0xFF94A3B8)
-                    : const Color(0xFFDC2626),
-                fontFamily: 'monospace',
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-
-          // 5. Net Qty (width: 120, text-align: right, bold dark slate #0F172A)
-          SizedBox(
-            width: 120,
-            child: Text(
-              netQtyText,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: isNegative
-                    ? const Color(0xFFDC2626)
-                    : const Color(0xFF0F172A),
-                fontFamily: 'monospace',
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDenseTableFooter({
-    required double totalInward,
-    required double totalOutward,
-  }) {
-    final double totalNet = totalInward - totalOutward;
-    final bool isNegative = totalNet < -0.0001;
-
-    final String inwardText = totalInward.abs() < 0.0001
-        ? '-'
-        : '+${totalInward.toStringAsFixed(3)}';
-    final String outwardText = totalOutward.abs() < 0.0001
-        ? '-'
-        : '-${totalOutward.toStringAsFixed(3)}';
-    final String netText = totalNet.abs() < 0.0001
-        ? '-'
-        : '${totalNet.toStringAsFixed(3)} MT';
-
-    return Container(
-      height: 38,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF1F5F9),
-        border: Border(
-          top: BorderSide(color: Color(0xFFCBD5E1), width: 1.0),
-        ),
-      ),
-      child: Row(
-        children: [
-          const SizedBox(width: 44),
-          const SizedBox(width: 8),
-          const Expanded(
-            flex: 4,
-            child: Text(
-              'TOTAL',
-              textAlign: TextAlign.left,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF0F172A),
-                letterSpacing: 0.5,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 110,
-            child: Text(
-              inwardText,
-              textAlign: TextAlign.right,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF059669),
-                fontFamily: 'monospace',
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 110,
-            child: Text(
-              outwardText,
-              textAlign: TextAlign.right,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFFDC2626),
-                fontFamily: 'monospace',
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 120,
-            child: Text(
-              netText,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w900,
-                color: isNegative
-                    ? const Color(0xFFDC2626)
-                    : const Color(0xFF0F172A),
-                fontFamily: 'monospace',
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
 
   // ───────────────────────────────────────────────────────────────────────────
-  // MOBILE (< 1024px) CARD-BASED SUMMARY VIEW
+  // UNIFIED CARD-BASED SUMMARY VIEW (All Viewports)
   // ───────────────────────────────────────────────────────────────────────────
-  Widget _buildMobileSummaryTableView(
-    List<_CategorySummaryData> categories, {
-    required double grandInward,
-    required double grandOutward,
-    required double grandNet,
-  }) {
+  Widget _buildSummaryCardListView(List<_CategorySummaryData> categories) {
     if (categories.isEmpty) {
-      final String emptyMsg = _selectedFlow == TransactionFlowFilter.inward
-          ? 'No inward stock movements recorded on this date.'
-          : (_selectedFlow == TransactionFlowFilter.outward
-              ? 'No outward stock movements recorded on this date.'
-              : 'No stock movements recorded on this date.');
-
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Text(
-            emptyMsg,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF64748B),
-            ),
-          ),
-        ),
-      );
+      return _buildEmptyFlowView();
     }
+
+    final bool isUnsignedFlow = _selectedFlow != TransactionFlowFilter.net;
 
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
       itemCount: categories.length,
       itemBuilder: (context, index) {
         final cat = categories[index];
@@ -1890,15 +428,7 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
-            onTap: () {
-              setState(() {
-                _selectedCategory = cat.name;
-                _expandedCategories.add(cat.name);
-              });
-              if (widget.onTabChanged != null) {
-                widget.onTabChanged!('Detailed');
-              }
-            },
+            onTap: () => widget.onTabChanged?.call('Detailed'),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
@@ -1923,7 +453,7 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      '${qty.toStringAsFixed(3)} MT',
+                      formatDisplayMT(qty, unsigned: isUnsignedFlow),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
@@ -1941,36 +471,18 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
   }
 
   // ───────────────────────────────────────────────────────────────────────────
-  // MOBILE (< 1024px) DETAILED ACCORDION VIEW
+  // UNIFIED CARD-BASED DETAILED VIEW (All Viewports)
   // ───────────────────────────────────────────────────────────────────────────
-  Widget _buildMobileDetailedAccordionView(
-      List<_CategorySummaryData> categories) {
+  Widget _buildDetailedCardListView(List<_CategorySummaryData> categories) {
     if (categories.isEmpty) {
-      final String emptyMsg = _selectedFlow == TransactionFlowFilter.inward
-          ? 'No inward stock movements recorded on this date.'
-          : (_selectedFlow == TransactionFlowFilter.outward
-              ? 'No outward stock movements recorded on this date.'
-              : 'No stock movements recorded on this date.');
-
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Text(
-            emptyMsg,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF64748B),
-            ),
-          ),
-        ),
-      );
+      return _buildEmptyFlowView();
     }
+
+    final bool isUnsignedFlow = _selectedFlow != TransactionFlowFilter.net;
 
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
       itemCount: categories.length,
       itemBuilder: (context, index) {
         final categoryData = categories[index];
@@ -2022,7 +534,7 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        '${qty.toStringAsFixed(3)} MT',
+                        formatDisplayMT(qty, unsigned: isUnsignedFlow),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
@@ -2055,7 +567,7 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
                           sizeColor = const Color(0xFFDC2626);
                           break;
                         case TransactionFlowFilter.net:
-                          sizeColor = sizeQty < -0.0001
+                          sizeColor = isNegativeDisplayMT(sizeQty)
                               ? const Color(0xFFDC2626)
                               : const Color(0xFF16A34A);
                           break;
@@ -2082,7 +594,7 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
                             ),
                             const SizedBox(width: 12),
                             Text(
-                              '${sizeQty.toStringAsFixed(3)} MT',
+                              formatDisplayMT(sizeQty, unsigned: isUnsignedFlow),
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
@@ -2104,11 +616,9 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
   }
 
   // ───────────────────────────────────────────────────────────────────────────
-  // MOBILE PINNED BOTTOM BAR (Total Qty Summary Indicator + Export PDF Button)
+  // PINNED BOTTOM BAR (Total Qty Summary Indicator + Export PDF Button)
   // ───────────────────────────────────────────────────────────────────────────
-  // MOBILE PINNED BOTTOM BAR (Total Qty Summary Indicator + Export PDF Button)
-  // ───────────────────────────────────────────────────────────────────────────
-  Widget _buildMobileBottomActionBar(double grandNet, {required double totalQty}) {
+  Widget _buildBottomActionBar({required double totalQty}) {
     final String flowTitle;
     final Color badgeBgColor;
     final Color badgeTextColor;
@@ -2116,22 +626,22 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
     switch (_selectedFlow) {
       case TransactionFlowFilter.inward:
         flowTitle = 'Total Inward Qty';
-        badgeBgColor = const Color(0xFFE8F5E9);
-        badgeTextColor = const Color(0xFF2E7D32);
+        badgeBgColor = const Color(0xFFDCFCE7);
+        badgeTextColor = const Color(0xFF16A34A);
         break;
       case TransactionFlowFilter.outward:
         flowTitle = 'Total Outward Qty';
-        badgeBgColor = const Color(0xFFFFEBEE);
-        badgeTextColor = const Color(0xFFC62828);
+        badgeBgColor = const Color(0xFFFEE2E2);
+        badgeTextColor = const Color(0xFFDC2626);
         break;
       case TransactionFlowFilter.net:
         flowTitle = 'Total Net Qty';
-        if (totalQty < -0.0001) {
-          badgeBgColor = const Color(0xFFFFEBEE);
-          badgeTextColor = const Color(0xFFC62828);
+        if (isNegativeDisplayMT(totalQty)) {
+          badgeBgColor = const Color(0xFFFEE2E2);
+          badgeTextColor = const Color(0xFFDC2626);
         } else {
-          badgeBgColor = const Color(0xFFE8F5E9);
-          badgeTextColor = const Color(0xFF2E7D32);
+          badgeBgColor = const Color(0xFFDCFCE7);
+          badgeTextColor = const Color(0xFF16A34A);
         }
         break;
     }
@@ -2140,6 +650,7 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
       barKey: const Key('today_total_qty_bottom_bar'),
       label: flowTitle,
       totalQty: totalQty,
+      unsignedQty: _selectedFlow != TransactionFlowFilter.net,
       onExportPdf: widget.onExportPdf,
       isPdfLoading: widget.isPdfLoading,
       badgeColor: badgeBgColor,

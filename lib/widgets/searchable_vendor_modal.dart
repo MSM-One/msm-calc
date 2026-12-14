@@ -1,8 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'vendor_search_autocomplete.dart';
+
+
+/// Extract the first alphabetic letter so quotes or symbols never appear in avatar.
+String getAvatarInitial(String name) {
+  final cleaned = cleanVendorName(name);
+  final match = RegExp(r'[A-Za-z]').firstMatch(cleaned);
+  return match != null ? match.group(0)!.toUpperCase() : 'V';
+}
 
 /// Senior Lead Enterprise Searchable Vendor Selector Modal.
-/// Provides a bottom sheet / adaptive modal dialog with live real-time search,
+/// Provides a focused Dialog on Desktop and bottom sheet on Mobile with live real-time search,
 /// pinned sticky search bar, "All Vendors" selection, smooth animations,
 /// sanitized vendor names, avatar initials, and keyboard overlap protection.
 class SearchableVendorModal extends StatefulWidget {
@@ -10,6 +19,7 @@ class SearchableVendorModal extends StatefulWidget {
   final String? selectedVendor;
   final String title;
   final String allOptionLabel;
+  final bool isDialog;
 
   const SearchableVendorModal({
     super.key,
@@ -17,9 +27,10 @@ class SearchableVendorModal extends StatefulWidget {
     this.selectedVendor,
     this.title = "Select Vendor",
     this.allOptionLabel = "All Vendors",
+    this.isDialog = false,
   });
 
-  /// Static helper to display the modal bottom sheet adaptively
+  /// Static helper to display the modal bottom sheet on mobile or focused dialog on desktop
   static Future<String?> show(
     BuildContext context, {
     required List<String> allVendors,
@@ -27,6 +38,31 @@ class SearchableVendorModal extends StatefulWidget {
     String title = "Select Vendor",
     String allOptionLabel = "All Vendors",
   }) {
+    final bool isDesktop = MediaQuery.of(context).size.width >= 1024;
+
+    if (isDesktop) {
+      return showDialog<String?>(
+        context: context,
+        barrierDismissible: true,
+        builder: (ctx) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(maxWidth: 520, maxHeight: 620),
+            child: SearchableVendorModal(
+              allVendors: allVendors,
+              selectedVendor: selectedVendor,
+              title: title,
+              allOptionLabel: allOptionLabel,
+              isDialog: true,
+            ),
+          ),
+        ),
+      );
+    }
+
     return showModalBottomSheet<String?>(
       context: context,
       isScrollControlled: true,
@@ -36,6 +72,7 @@ class SearchableVendorModal extends StatefulWidget {
         selectedVendor: selectedVendor,
         title: title,
         allOptionLabel: allOptionLabel,
+        isDialog: false,
       ),
     );
   }
@@ -52,23 +89,13 @@ class _SearchableVendorModalState extends State<SearchableVendorModal> {
   String _query = '';
   List<String> _uniqueVendors = [];
 
-  String cleanName(String raw) {
-    return raw.replaceAll(RegExp(r"^['\s\x22]+|['\s\x22]+$"), '').trim();
-  }
-
-  String getAvatarInitial(String name) {
-    final cleaned = cleanName(name);
-    final match = RegExp(r'[A-Za-z]').firstMatch(cleaned);
-    return match != null ? match.group(0)!.toUpperCase() : 'V';
-  }
-
   @override
   void initState() {
     super.initState();
     final Set<String> seen = {};
     final List<String> uniqueVendors = [];
     for (final v in widget.allVendors) {
-      final cleaned = cleanName(v);
+      final cleaned = cleanVendorName(v);
       if (cleaned.isNotEmpty && seen.add(cleaned.toUpperCase())) {
         uniqueVendors.add(cleaned.toUpperCase());
       }
@@ -98,21 +125,21 @@ class _SearchableVendorModalState extends State<SearchableVendorModal> {
       final List<Map<String, dynamic>> vendorsList =
           List<Map<String, dynamic>>.from(response);
 
-      if (mounted) {
-        final Set<String> seen = Set.from(_uniqueVendors);
-        bool hasNew = false;
+      // Strictly prioritize Supabase vendors if valid records exist, without merging fallback
+      if (vendorsList.isNotEmpty && mounted) {
+        final Set<String> seen = {};
+        final List<String> cleanList = [];
         for (final v in vendorsList) {
           final raw = (v['vendor_name'] ?? v['name'] ?? '').toString();
-          final cleaned = cleanName(raw);
+          final cleaned = cleanVendorName(raw);
           if (cleaned.isNotEmpty && seen.add(cleaned.toUpperCase())) {
-            _uniqueVendors.add(cleaned.toUpperCase());
-            hasNew = true;
+            cleanList.add(cleaned.toUpperCase());
           }
         }
-        if (hasNew) {
-          _uniqueVendors.sort();
-          setState(() {});
-        }
+        cleanList.sort();
+        setState(() {
+          _uniqueVendors = cleanList;
+        });
       }
     } catch (_) {}
   }
@@ -128,206 +155,281 @@ class _SearchableVendorModalState extends State<SearchableVendorModal> {
   Widget build(BuildContext context) {
     final double screenHeight = MediaQuery.of(context).size.height;
     final double bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    final query = _query.trim().toLowerCase();
+    final query = cleanVendorName(_query).toLowerCase();
 
     final filteredVendors = query.isEmpty
         ? _uniqueVendors
         : _uniqueVendors
-            .where((v) => cleanName(v).toLowerCase().contains(query))
+            .where((v) => cleanVendorName(v).toLowerCase().contains(query))
             .toList();
 
     final bool isAllSelected =
         widget.selectedVendor == null || widget.selectedVendor!.isEmpty;
 
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(bottom: bottomInset),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 580),
-            child: Container(
-              constraints: BoxConstraints(
-                maxHeight: screenHeight * 0.85,
-                minHeight: screenHeight * 0.40,
+    final modalContent = Container(
+      constraints: BoxConstraints(
+        maxHeight: widget.isDialog ? 620 : screenHeight * 0.85,
+        minHeight: widget.isDialog ? 380 : screenHeight * 0.40,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: widget.isDialog
+            ? BorderRadius.circular(24)
+            : const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black12,
+            blurRadius: 20,
+            offset: Offset(0, -4),
+          )
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Top drag pill (only for bottom sheet on mobile)
+          if (!widget.isDialog)
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 10, bottom: 4),
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 20,
-                    offset: Offset(0, -4),
-                  )
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Top drag pill
-                  Center(
-                    child: Container(
-                      margin: const EdgeInsets.only(top: 10, bottom: 4),
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
+            ),
 
-                  // Header Row
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 6, 12, 8),
+          // Header Row
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 12, 8),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: primaryRed.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.storefront_rounded,
+                    color: primaryRed,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        widget.title,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF111827),
+                        ),
+                      ),
+                      Text(
+                        "${filteredVendors.length} registered vendors",
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded,
+                      color: Color(0xFF6B7280)),
+                  onPressed: () => Navigator.of(context).pop(),
+                  splashRadius: 20,
+                ),
+              ],
+            ),
+          ),
+
+          // Pinned Search TextField
+          Padding(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3F4F6),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+              ),
+              child: TextField(
+                controller: _searchCtrl,
+                focusNode: _focusNode,
+                onChanged: (val) {
+                  setState(() {
+                    _query = val;
+                  });
+                },
+                style: const TextStyle(
+                    fontSize: 14, color: Color(0xFF111827)),
+                decoration: InputDecoration(
+                  hintText: "Search vendor name...",
+                  hintStyle: TextStyle(
+                      fontSize: 13, color: Colors.grey.shade500),
+                  prefixIcon: const Icon(Icons.search_rounded,
+                      color: primaryRed, size: 20),
+                  suffixIcon: _query.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear_rounded,
+                              size: 18, color: Color(0xFF9CA3AF)),
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            setState(() {
+                              _query = '';
+                            });
+                          },
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 12),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 4),
+
+          // "All Vendors" option pinned at top when search is empty or matches
+          if (_query.isEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 16, vertical: 2),
+              child: Material(
+                color: isAllSelected
+                    ? const Color(0xFFFEF2F2)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () {
+                    Navigator.of(context).pop(''); // '' represents All
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
                     child: Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(8),
+                          padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: primaryRed.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(10),
+                            color: isAllSelected
+                                ? primaryRed.withValues(alpha: 0.12)
+                                : Colors.grey.shade100,
+                            shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            Icons.storefront_rounded,
-                            color: primaryRed,
-                            size: 20,
+                          child: Icon(
+                            Icons.groups_outlined,
+                            size: 18,
+                            color: isAllSelected
+                                ? primaryRed
+                                : Colors.grey.shade700,
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                widget.title,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF111827),
-                                ),
-                              ),
-                              Text(
-                                "${filteredVendors.length} registered vendors",
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey.shade600,
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            "${widget.allOptionLabel} (Show All)",
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: isAllSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.w600,
+                              color: isAllSelected
+                                  ? primaryRed
+                                  : const Color(0xFF1F2937),
+                            ),
                           ),
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.close_rounded,
-                              color: Color(0xFF6B7280)),
-                          onPressed: () => Navigator.of(context).pop(),
-                          splashRadius: 20,
-                        ),
+                        if (isAllSelected)
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            color: primaryRed,
+                            size: 20,
+                          ),
                       ],
                     ),
                   ),
+                ),
+              ),
+            ),
+            const Divider(height: 8, indent: 16, endIndent: 16),
+          ],
 
-                  // Pinned Search TextField
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3F4F6),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE5E7EB)),
-                      ),
-                      child: TextField(
-                        controller: _searchCtrl,
-                        focusNode: _focusNode,
-                        onChanged: (val) {
-                          setState(() {
-                            _query = val;
-                          });
-                        },
-                        style: const TextStyle(
-                            fontSize: 14, color: Color(0xFF111827)),
-                        decoration: InputDecoration(
-                          hintText: "Search vendor name...",
-                          hintStyle: TextStyle(
-                              fontSize: 13, color: Colors.grey.shade500),
-                          prefixIcon: const Icon(Icons.search_rounded,
-                              color: primaryRed, size: 20),
-                          suffixIcon: _query.isNotEmpty
-                              ? IconButton(
-                                  icon: const Icon(Icons.clear_rounded,
-                                      size: 18, color: Color(0xFF9CA3AF)),
-                                  onPressed: () {
-                                    _searchCtrl.clear();
-                                    setState(() {
-                                      _query = '';
-                                    });
-                                  },
-                                )
-                              : null,
-                          border: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 12),
-                        ),
-                      ),
-                    ),
-                  ),
+          // Live filtered list of vendors
+          Expanded(
+            child: filteredVendors.isEmpty
+                ? _buildEmptyState()
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                    itemCount: filteredVendors.length,
+                    separatorBuilder: (_, __) => const Divider(
+                        height: 1, color: Color(0xFFF3F4F6)),
+                    itemBuilder: (context, index) {
+                      final vendor = filteredVendors[index];
+                      final isSelected = widget.selectedVendor != null &&
+                          cleanVendorName(widget.selectedVendor!)
+                                  .toUpperCase() ==
+                              cleanVendorName(vendor).toUpperCase();
 
-                  const SizedBox(height: 4),
-
-                  // "All Vendors" option pinned at top when search is empty or matches
-                  if (_query.isEmpty) ...[
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 2),
-                      child: Material(
-                        color: isAllSelected
+                      return Material(
+                        color: isSelected
                             ? const Color(0xFFFEF2F2)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(10),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(10),
                           onTap: () {
-                            Navigator.of(context).pop(''); // '' represents All
+                            Navigator.of(context).pop(vendor);
                           },
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 10),
+                                horizontal: 12, vertical: 11),
                             child: Row(
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.all(6),
-                                  decoration: BoxDecoration(
-                                    color: isAllSelected
-                                        ? primaryRed.withValues(alpha: 0.12)
-                                        : Colors.grey.shade100,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    Icons.groups_outlined,
-                                    size: 18,
-                                    color: isAllSelected
-                                        ? primaryRed
-                                        : Colors.grey.shade700,
+                                CircleAvatar(
+                                  radius: 15,
+                                  backgroundColor: isSelected
+                                      ? primaryRed
+                                          .withValues(alpha: 0.15)
+                                      : Colors.grey.shade100,
+                                  child: Text(
+                                    getAvatarInitial(vendor),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: isSelected
+                                          ? primaryRed
+                                          : Colors.grey.shade700,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
-                                    "${widget.allOptionLabel} (Show All)",
+                                    vendor,
                                     style: TextStyle(
                                       fontSize: 13.5,
-                                      fontWeight: isAllSelected
+                                      fontWeight: isSelected
                                           ? FontWeight.bold
-                                          : FontWeight.w600,
-                                      color: isAllSelected
+                                          : FontWeight.w500,
+                                      color: isSelected
                                           ? primaryRed
-                                          : const Color(0xFF1F2937),
+                                          : const Color(0xFF111827),
                                     ),
                                   ),
                                 ),
-                                if (isAllSelected)
+                                if (isSelected)
                                   const Icon(
                                     Icons.check_circle_rounded,
                                     color: primaryRed,
@@ -337,91 +439,30 @@ class _SearchableVendorModalState extends State<SearchableVendorModal> {
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                    const Divider(height: 8, indent: 16, endIndent: 16),
-                  ],
-
-                  // Live filtered list of vendors
-                  Expanded(
-                    child: filteredVendors.isEmpty
-                        ? _buildEmptyState()
-                        : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                            itemCount: filteredVendors.length,
-                            separatorBuilder: (_, __) => const Divider(
-                                height: 1, color: Color(0xFFF3F4F6)),
-                            itemBuilder: (context, index) {
-                              final vendor = filteredVendors[index];
-                              final isSelected = widget.selectedVendor != null &&
-                                  cleanName(widget.selectedVendor!)
-                                          .toUpperCase() ==
-                                      cleanName(vendor).toUpperCase();
-
-                              return Material(
-                                color: isSelected
-                                    ? const Color(0xFFFEF2F2)
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(10),
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(10),
-                                  onTap: () {
-                                    Navigator.of(context).pop(vendor);
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 11),
-                                    child: Row(
-                                      children: [
-                                        CircleAvatar(
-                                          radius: 15,
-                                          backgroundColor: isSelected
-                                              ? primaryRed
-                                                  .withValues(alpha: 0.15)
-                                              : Colors.grey.shade100,
-                                          child: Text(
-                                            getAvatarInitial(vendor),
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.bold,
-                                              color: isSelected
-                                                  ? primaryRed
-                                                  : Colors.grey.shade700,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Text(
-                                            vendor,
-                                            style: TextStyle(
-                                              fontSize: 13.5,
-                                              fontWeight: isSelected
-                                                  ? FontWeight.bold
-                                                  : FontWeight.w500,
-                                              color: isSelected
-                                                  ? primaryRed
-                                                  : const Color(0xFF111827),
-                                            ),
-                                          ),
-                                        ),
-                                        if (isSelected)
-                                          const Icon(
-                                            Icons.check_circle_rounded,
-                                            color: primaryRed,
-                                            size: 20,
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
+                      );
+                    },
                   ),
-                ],
-              ),
-            ),
+          ),
+        ],
+      ),
+    );
+
+    if (widget.isDialog) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: modalContent,
+        ),
+      );
+    }
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 580),
+            child: modalContent,
           ),
         ),
       ),

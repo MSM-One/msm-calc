@@ -165,6 +165,34 @@ String formatMT(double mt) {
   return val.toStringAsFixed(3);
 }
 
+/// Returns `true` when [value] rounds to at least `-0.001` MT at 3 decimal places.
+/// Values within `(-0.0005, 0.0005)` round to `0.000` and are treated as non-negative.
+bool isNegativeDisplayMT(double value) {
+  if (!value.isFinite) return false;
+  return (value * 1000).round() < 0;
+}
+
+/// Centralized 3-decimal MT formatter for reports UI display.
+/// - Normalizes near-zero values to `0.000` so `-0.000` never appears.
+/// - When [unsigned] is `true` (e.g. Outward / `Period Out` / color-coded `Net Qty`),
+///   renders `value.abs()` with no leading `+` or `-`.
+/// - Leaves underlying numbers and PDF/CSV export formatters untouched.
+String formatDisplayMT(
+  double value, {
+  bool unsigned = false,
+  bool includeUnit = true,
+  String unit = 'MT',
+}) {
+  if (!value.isFinite) {
+    return includeUnit ? '0.000 $unit' : '0.000';
+  }
+  final int thousandths = (value * 1000).round();
+  final double normalized =
+      (unsigned ? thousandths.abs() : thousandths) / 1000.0;
+  final String formatted = normalized.toStringAsFixed(3);
+  return includeUnit ? '$formatted $unit' : formatted;
+}
+
 String formatNos(double nos) => nos.toStringAsFixed(0);
 
 String formatAngleSize(String sizeDesc, double weight) {

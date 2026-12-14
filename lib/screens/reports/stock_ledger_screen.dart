@@ -23,11 +23,16 @@ double parseDouble(dynamic value) {
 }
 
 /// Centralized quantity formatting — exactly 3 decimal places.
-String _formatQty(dynamic val, {bool includeSuffix = false}) {
-  final double dVal = parseDouble(val);
-  final double absVal = dVal.abs() < 0.00001 ? 0.0 : dVal;
-  final String formatted = absVal.toStringAsFixed(3);
-  return includeSuffix ? "$formatted MT" : formatted;
+String _formatQty(
+  dynamic val, {
+  bool includeSuffix = false,
+  bool unsigned = false,
+}) {
+  return formatDisplayMT(
+    parseDouble(val),
+    unsigned: unsigned,
+    includeUnit: includeSuffix,
+  );
 }
 
 /// Helper to assign consistent category icons.
@@ -931,13 +936,13 @@ class _LedgerSizeRow extends StatelessWidget {
           SizedBox(
             width: 90,
             child: Text(
-              _formatQty(inwardVal),
+              _formatQty(inwardVal, unsigned: true),
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 11.5,
-                fontWeight: inwardVal > 0 ? FontWeight.w700 : FontWeight.normal,
-                color: inwardVal > 0
-                    ? const Color(0xFF15803D)
+                fontWeight: inwardVal.abs() > 0 ? FontWeight.w700 : FontWeight.normal,
+                color: inwardVal.abs() > 0
+                    ? const Color(0xFF16A34A)
                     : const Color(0xFF334155),
               ),
             ),
@@ -946,14 +951,14 @@ class _LedgerSizeRow extends StatelessWidget {
           SizedBox(
             width: 90,
             child: Text(
-              _formatQty(outwardVal),
+              _formatQty(outwardVal, unsigned: true),
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight:
-                    outwardVal > 0 ? FontWeight.w700 : FontWeight.normal,
-                color: outwardVal > 0
-                    ? const Color(0xFFB91C1C)
+                    outwardVal.abs() > 0 ? FontWeight.w700 : FontWeight.normal,
+                color: outwardVal.abs() > 0
+                    ? const Color(0xFFDC2626)
                     : const Color(0xFF334155),
               ),
             ),
@@ -1038,23 +1043,23 @@ class _LedgerSubtotalRow extends StatelessWidget {
           SizedBox(
             width: 90,
             child: Text(
-              _formatQty(totalInward),
+              _formatQty(totalInward, unsigned: true),
               textAlign: TextAlign.right,
               style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w900,
-                  color: Color(0xFF15803D)),
+                  color: Color(0xFF16A34A)),
             ),
           ),
           SizedBox(
             width: 90,
             child: Text(
-              _formatQty(totalOutward),
+              _formatQty(totalOutward, unsigned: true),
               textAlign: TextAlign.right,
               style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w900,
-                  color: Color(0xFFB91C1C)),
+                  color: Color(0xFFDC2626)),
             ),
           ),
           SizedBox(
@@ -1353,14 +1358,14 @@ class _EnterpriseStockLedgerTableState extends State<_EnterpriseStockLedgerTable
                 SizedBox(
                   width: 110,
                   child: _rightAlign(
-                      _formatQty(parseDouble(group.totalInward)),
+                      _formatQty(parseDouble(group.totalInward), unsigned: true),
                       color: const Color(0xFF16A34A)),
                 ),
                 const SizedBox(width: 12),
                 SizedBox(
                   width: 110,
                   child: _rightAlign(
-                      _formatQty(parseDouble(group.totalOutward)),
+                      _formatQty(parseDouble(group.totalOutward), unsigned: true),
                       color: const Color(0xFFDC2626)),
                 ),
                 const SizedBox(width: 12),
@@ -1475,12 +1480,14 @@ class _EnterpriseStockLedgerTableState extends State<_EnterpriseStockLedgerTable
                           const SizedBox(width: 12),
                           SizedBox(
                             width: 110,
-                            child: _rightAlign(_formatQty(sku.inwardQty)),
+                            child: _rightAlign(
+                                _formatQty(sku.inwardQty, unsigned: true)),
                           ),
                           const SizedBox(width: 12),
                           SizedBox(
                             width: 110,
-                            child: _rightAlign(_formatQty(sku.outwardQty)),
+                            child: _rightAlign(
+                                _formatQty(sku.outwardQty, unsigned: true)),
                           ),
                           const SizedBox(width: 12),
                           SizedBox(

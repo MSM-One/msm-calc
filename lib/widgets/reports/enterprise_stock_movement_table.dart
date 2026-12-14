@@ -363,8 +363,6 @@ class _EnterpriseStockMovementTableState
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    final bool isNegative = netTonnage < 0;
-
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -429,11 +427,11 @@ class _EnterpriseStockMovementTableState
             ),
             const SizedBox(width: 8),
             Text(
-              '${netTonnage.toStringAsFixed(3)} MT',
+              formatDisplayMT(netTonnage),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
-                color: isNegative
+                color: isNegativeDisplayMT(netTonnage)
                     ? const Color(0xFFDC2626)
                     : (isSelected
                         ? const Color(0xFF0F172A)
@@ -527,20 +525,20 @@ class _EnterpriseStockMovementTableState
 
           // Summary Metrics
           _buildPillSummaryItem(
-              'Opening', '${totalOpening.toStringAsFixed(3)} MT', const Color(0xFF475569)),
+              'Opening', formatDisplayMT(totalOpening), const Color(0xFF475569)),
           const SizedBox(width: 10),
           _buildPillSummaryItem(
-              'In', '+${totalInward.toStringAsFixed(3)} MT', const Color(0xFF059669)),
+              'In', formatDisplayMT(totalInward, unsigned: true), const Color(0xFF16A34A)),
           const SizedBox(width: 10),
           _buildPillSummaryItem(
-              'Out', '-${totalOutward.toStringAsFixed(3)} MT', const Color(0xFFDC2626)),
+              'Out', formatDisplayMT(totalOutward, unsigned: true), const Color(0xFFDC2626)),
           const SizedBox(width: 10),
           _buildPillSummaryItem(
               'Closing',
-              '${totalClosing.toStringAsFixed(3)} MT',
-              totalClosing < 0
+              formatDisplayMT(totalClosing),
+              isNegativeDisplayMT(totalClosing)
                   ? const Color(0xFFDC2626)
-                  : const Color(0xFF0F172A),
+                  : const Color(0xFF16A34A),
               isBold: true),
 
           // PDF Export
@@ -684,7 +682,7 @@ class _EnterpriseStockMovementTableState
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF059669),
+                color: Color(0xFF16A34A),
               ),
             ),
           ),
@@ -778,12 +776,14 @@ class _EnterpriseStockMovementTableState
           SizedBox(
             width: 110,
             child: Text(
-              row.opening == 0 ? '-' : row.opening.toStringAsFixed(3),
+              (row.opening * 1000).round() == 0
+                  ? '-'
+                  : formatDisplayMT(row.opening, includeUnit: false),
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: row.opening == 0
+                color: (row.opening * 1000).round() == 0
                     ? const Color(0xFF94A3B8)
                     : const Color(0xFF475569),
                 fontFamily: 'monospace',
@@ -796,14 +796,17 @@ class _EnterpriseStockMovementTableState
           SizedBox(
             width: 110,
             child: Text(
-              row.inward == 0 ? '-' : '+${row.inward.toStringAsFixed(3)}',
+              (row.inward.abs() * 1000).round() == 0
+                  ? '-'
+                  : formatDisplayMT(row.inward,
+                      unsigned: true, includeUnit: false),
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
-                color: row.inward == 0
+                color: (row.inward.abs() * 1000).round() == 0
                     ? const Color(0xFF94A3B8)
-                    : const Color(0xFF059669),
+                    : const Color(0xFF16A34A),
                 fontFamily: 'monospace',
               ),
             ),
@@ -814,12 +817,15 @@ class _EnterpriseStockMovementTableState
           SizedBox(
             width: 110,
             child: Text(
-              row.outward == 0 ? '-' : '-${row.outward.toStringAsFixed(3)}',
+              (row.outward.abs() * 1000).round() == 0
+                  ? '-'
+                  : formatDisplayMT(row.outward,
+                      unsigned: true, includeUnit: false),
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
-                color: row.outward == 0
+                color: (row.outward.abs() * 1000).round() == 0
                     ? const Color(0xFF94A3B8)
                     : const Color(0xFFDC2626),
                 fontFamily: 'monospace',
@@ -832,16 +838,16 @@ class _EnterpriseStockMovementTableState
           SizedBox(
             width: 120,
             child: Text(
-              '${row.closing.toStringAsFixed(3)} MT',
+              formatDisplayMT(row.closing),
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w900,
-                color: row.closing == 0
+                color: (row.closing * 1000).round() == 0
                     ? const Color(0xFF94A3B8)
-                    : (isNegative
+                    : (isNegativeDisplayMT(row.closing)
                         ? const Color(0xFFDC2626)
-                        : const Color(0xFF0F172A)),
+                        : const Color(0xFF16A34A)),
                 fontFamily: 'monospace',
               ),
             ),
@@ -887,7 +893,7 @@ class _EnterpriseStockMovementTableState
           SizedBox(
             width: 110,
             child: Text(
-              totalOpening.toStringAsFixed(3),
+              formatDisplayMT(totalOpening, includeUnit: false),
               textAlign: TextAlign.right,
               style: const TextStyle(
                 fontSize: 12,
@@ -901,12 +907,15 @@ class _EnterpriseStockMovementTableState
           SizedBox(
             width: 110,
             child: Text(
-              '+${totalInward.toStringAsFixed(3)}',
+              (totalInward.abs() * 1000).round() == 0
+                  ? '-'
+                  : formatDisplayMT(totalInward,
+                      unsigned: true, includeUnit: false),
               textAlign: TextAlign.right,
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w900,
-                color: Color(0xFF059669),
+                color: Color(0xFF16A34A),
                 fontFamily: 'monospace',
               ),
             ),
@@ -915,7 +924,10 @@ class _EnterpriseStockMovementTableState
           SizedBox(
             width: 110,
             child: Text(
-              '-${totalOutward.toStringAsFixed(3)}',
+              (totalOutward.abs() * 1000).round() == 0
+                  ? '-'
+                  : formatDisplayMT(totalOutward,
+                      unsigned: true, includeUnit: false),
               textAlign: TextAlign.right,
               style: const TextStyle(
                 fontSize: 12,
@@ -929,14 +941,14 @@ class _EnterpriseStockMovementTableState
           SizedBox(
             width: 120,
             child: Text(
-              '${totalClosing.toStringAsFixed(3)} MT',
+              formatDisplayMT(totalClosing),
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w900,
-                color: totalClosing < 0
+                color: isNegativeDisplayMT(totalClosing)
                     ? const Color(0xFFDC2626)
-                    : const Color(0xFF0F172A),
+                    : const Color(0xFF16A34A),
                 fontFamily: 'monospace',
               ),
             ),
@@ -1027,13 +1039,13 @@ class _EnterpriseStockMovementTableState
                       ),
                       const Spacer(),
                       Text(
-                        '${totalClosing.toStringAsFixed(3)} MT',
+                        formatDisplayMT(totalClosing),
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w900,
-                          color: totalClosing < 0
+                          color: isNegativeDisplayMT(totalClosing)
                               ? const Color(0xFFDC2626)
-                              : const Color(0xFF0F172A),
+                              : const Color(0xFF16A34A),
                           fontFamily: 'monospace',
                         ),
                       ),

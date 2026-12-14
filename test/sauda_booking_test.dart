@@ -285,5 +285,69 @@ void main() {
           tester.getTopLeft(find.text('Freight Charge (₹ / MT)'));
       expect(mobileFreightPos.dy, greaterThan(mobileShippingPos.dy));
     });
+
+    testWidgets(
+        'Removes default prefill of logged-in user name and supports smart auto-sync and re-sync',
+        (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({
+        'sauda_firm': 'Tata Steel Ltd',
+        'sauda_billing_name': 'Vivek salve',
+        'sauda_consignee_name': 'Vivek salve',
+      });
+
+      final inventoryProvider = InventoryProvider();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<InventoryProvider>.value(
+              value: inventoryProvider,
+            ),
+          ],
+          child: const MaterialApp(
+            home: SaudaBookingScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. "Vivek salve" should NOT be prefilled in Billing Name or Consignee Name
+      expect(find.text('Vivek salve'), findsNothing);
+
+      // Auto-sync was active and firm was 'Tata Steel Ltd'
+      expect(find.text('Tata Steel Ltd'), findsAtLeastNWidgets(2));
+
+      // 2. User overrides Billing Name
+      final billingFinder = find.byWidgetPredicate((widget) =>
+          widget is TextField &&
+          widget.decoration?.labelText == 'Billing Name');
+      expect(billingFinder, findsOneWidget);
+
+      await tester.enterText(billingFinder, 'Custom Billing Corp');
+      await tester.pumpAndSettle();
+
+      // Overridden -> Icons.sync should appear in suffix
+      expect(find.byIcon(Icons.sync), findsAtLeastNWidgets(1));
+
+      // 3. User alters Dealer Name -> Billing Name should NOT change, Consignee Name SHOULD change
+      final firmFinder = find.byWidgetPredicate((widget) =>
+          widget is TextField &&
+          widget.decoration?.labelText == 'Dealer / Firm Name');
+      expect(firmFinder, findsOneWidget);
+
+      await tester.enterText(firmFinder, 'Jindal Steel');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Custom Billing Corp'), findsOneWidget);
+      expect(find.text('Jindal Steel'), findsAtLeastNWidgets(2)); // firm + consignee
+
+      // 4. Click Re-sync icon button on Billing Name -> should sync back to 'Jindal Steel'
+      final syncBtn = find.widgetWithIcon(IconButton, Icons.sync).first;
+      await tester.tap(syncBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Custom Billing Corp'), findsNothing);
+      expect(find.text('Jindal Steel'), findsAtLeastNWidgets(3)); // firm + billing + consignee
+    });
   });
 }

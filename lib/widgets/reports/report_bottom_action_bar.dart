@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../utils/formatters.dart';
 
 /// Standardized Persistent Bottom Summary & Action Bar for MSM Reports.
 ///
@@ -9,6 +10,7 @@ import 'package:flutter/material.dart';
 class ReportBottomActionBar extends StatelessWidget {
   final String label;
   final double totalQty;
+  final bool unsignedQty;
   final VoidCallback? onExportPdf;
   final bool isPdfLoading;
   final Color? badgeColor;
@@ -22,6 +24,7 @@ class ReportBottomActionBar extends StatelessWidget {
     super.key,
     required this.label,
     required this.totalQty,
+    this.unsignedQty = false,
     required this.onExportPdf,
     this.isPdfLoading = false,
     this.badgeColor,
@@ -34,11 +37,11 @@ class ReportBottomActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isPositiveOrZero = totalQty >= 0;
+    final bool isNegative = isNegativeDisplayMT(totalQty);
     final Color effectiveBadgeBg = badgeColor ??
-        (isPositiveOrZero ? const Color(0xFFE8F5E9) : const Color(0xFFFFEBEE));
+        (!isNegative ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2));
     final Color effectiveBadgeText = badgeTextColor ??
-        (isPositiveOrZero ? const Color(0xFF2E7D32) : const Color(0xFFC62828));
+        (!isNegative ? const Color(0xFF16A34A) : const Color(0xFFDC2626));
 
     return Container(
       key: barKey ?? const Key('report_bottom_action_bar'),
@@ -86,7 +89,11 @@ class ReportBottomActionBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    '${totalQty.toStringAsFixed(3)} $unit',
+                    formatDisplayMT(
+                      totalQty,
+                      unsigned: unsignedQty,
+                      unit: unit,
+                    ),
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,

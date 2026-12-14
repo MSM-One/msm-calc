@@ -228,6 +228,10 @@ class ReportsRepository {
               row['party_name']?.toString() ?? row['vendor_name']?.toString(),
           invoiceNo: row['invoice_no']?.toString(),
           lorryNo: row['lorry_no']?.toString(),
+          handMT: (row['hand_mt'] as num?)?.toDouble() ??
+              double.tryParse(row['hand_mt']?.toString() ?? ''),
+          craneMT: (row['crane_mt'] as num?)?.toDouble() ??
+              double.tryParse(row['crane_mt']?.toString() ?? ''),
           user: row['user_name']?.toString() ?? row['user']?.toString(),
           isReversed: row['is_reversed'] == true,
         );

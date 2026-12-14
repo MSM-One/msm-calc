@@ -38,6 +38,7 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
   late TextEditingController _freightCtrl;
   late TextEditingController _remarkCtrl;
   late TextEditingController _regionCtrl;
+  late FocusNode _vendorFocusNode;
 
   String _freightType = 'PER_MT'; // 'PER_MT' or 'FIXED'
 
@@ -72,6 +73,7 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
     _freightCtrl = TextEditingController();
     _remarkCtrl = TextEditingController();
     _regionCtrl = TextEditingController();
+    _vendorFocusNode = FocusNode();
     _dateCtrl.text = DateFormat('dd/MM/yyyy').format(_selectedDate);
 
     // --- Navigation Guard: Admin or Log Vendor Purchase Permission ---
@@ -99,6 +101,7 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
     _freightCtrl.dispose();
     _remarkCtrl.dispose();
     _regionCtrl.dispose();
+    _vendorFocusNode.dispose();
     super.dispose();
   }
 
@@ -118,25 +121,33 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
         debugPrint("[VendorPurchase] Supabase fetch error: $e");
       }
 
-      final txns = await SheetService.fetchTransactions(limit: 50);
       final Set<String> seen = {};
       final List<Map<String, dynamic>> allVendors = [];
 
-      for (final v in vendorsList) {
-        final name = (v['vendor_name'] ?? v['name'] ?? '').toString().trim().toUpperCase();
-        if (name.isNotEmpty && seen.add(name)) {
-          allVendors.add(v);
+      if (vendorsList.isNotEmpty) {
+        // Strictly use Supabase vendors when records exist
+        for (final v in vendorsList) {
+          final raw = (v['vendor_name'] ?? v['name'] ?? '').toString();
+          final name = cleanVendorName(raw).toUpperCase();
+          if (name.isNotEmpty && seen.add(name)) {
+            allVendors.add({
+              ...v,
+              'vendor_name': name,
+            });
+          }
         }
-      }
-
-      for (final t in txns) {
-        final raw = t['partyName']?.toString() ?? t['party_name']?.toString() ?? "";
-        final trimmed = raw.trim().toUpperCase();
-        if (trimmed.isNotEmpty && seen.add(trimmed)) {
-          allVendors.add({
-            'vendor_name': trimmed,
-            'region': t['region'] ?? '',
-          });
+      } else {
+        // Fallback only if Supabase returned 0 records (offline/tests)
+        final txns = await SheetService.fetchTransactions(limit: 50);
+        for (final t in txns) {
+          final raw = t['partyName']?.toString() ?? t['party_name']?.toString() ?? "";
+          final name = cleanVendorName(raw).toUpperCase();
+          if (name.isNotEmpty && seen.add(name)) {
+            allVendors.add({
+              'vendor_name': name,
+              'region': t['region'] ?? '',
+            });
+          }
         }
       }
 
@@ -553,15 +564,20 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
                           final bool isNarrow = constraints.maxWidth < 500;
                           final vendorInput = VendorSearchAutocomplete(
                             controller: _vendorCtrl,
+                            focusNode: _vendorFocusNode,
                             existingVendors: _vendors,
                             onVendorSelected: (val) {
-                              _vendorCtrl.text = val;
                               for (final v in _vendors) {
                                 if (v is Map) {
-                                  final name = (v['vendor_name'] ?? v['name'] ?? '').toString().trim().toUpperCase();
+                                  final name = cleanVendorName(
+                                          (v['vendor_name'] ?? v['name'] ?? '')
+                                              .toString())
+                                      .toUpperCase();
                                   if (name == val.trim().toUpperCase()) {
                                     final reg = v['region']?.toString().trim();
-                                    if (reg != null && reg.isNotEmpty && _regionCtrl.text.trim().isEmpty) {
+                                    if (reg != null &&
+                                        reg.isNotEmpty &&
+                                        _regionCtrl.text.trim().isEmpty) {
                                       _regionCtrl.text = reg.toUpperCase();
                                     }
                                     break;

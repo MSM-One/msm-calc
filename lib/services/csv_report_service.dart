@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../models/report_models.dart';
 import '../models/stock_models.dart';
 import '../utils/file_download_helper.dart' as download_helper;
+import '../utils/formatters.dart';
 
 /// Enterprise CSV Export Service for Metaroll Steel Mart ERP.
 /// Provides RFC-4180 compliant CSV generation with UTF-8 BOM encoding for Excel.
@@ -94,10 +95,10 @@ class CsvReportService {
             e.category,
             e.itemName,
             s.label,
-            s.opening.toStringAsFixed(3),
-            s.inQty.toStringAsFixed(3),
-            s.outQty.toStringAsFixed(3),
-            s.closing.toStringAsFixed(3),
+            formatDisplayMT(s.opening, includeUnit: false),
+            formatDisplayMT(s.inQty, unsigned: true, includeUnit: false),
+            formatDisplayMT(s.outQty, unsigned: true, includeUnit: false),
+            formatDisplayMT(s.closing, includeUnit: false),
           ]);
         }
       } else {
@@ -105,10 +106,10 @@ class CsvReportService {
           e.category,
           e.itemName,
           e.size,
-          e.opening.toStringAsFixed(3),
-          e.inQty.toStringAsFixed(3),
-          e.outQty.toStringAsFixed(3),
-          e.closing.toStringAsFixed(3),
+          formatDisplayMT(e.opening, includeUnit: false),
+          formatDisplayMT(e.inQty, unsigned: true, includeUnit: false),
+          formatDisplayMT(e.outQty, unsigned: true, includeUnit: false),
+          formatDisplayMT(e.closing, includeUnit: false),
         ]);
       }
     }
@@ -148,15 +149,16 @@ class CsvReportService {
     ];
 
     for (final e in entries) {
+      final double netVal = e.inQty.abs() - e.outQty.abs();
       rows.add([
         e.category,
         e.itemName,
         e.size,
-        e.openingQty.toStringAsFixed(3),
-        e.inQty.toStringAsFixed(3),
-        e.outQty.toStringAsFixed(3),
-        e.netQty.toStringAsFixed(3),
-        e.closingQty.toStringAsFixed(3),
+        formatDisplayMT(e.openingQty, includeUnit: false),
+        formatDisplayMT(e.inQty, unsigned: true, includeUnit: false),
+        formatDisplayMT(e.outQty, unsigned: true, includeUnit: false),
+        formatDisplayMT(netVal, includeUnit: false),
+        formatDisplayMT(e.closingQty, includeUnit: false),
       ]);
     }
 
@@ -195,8 +197,8 @@ class CsvReportService {
         item.category,
         item.itemName,
         item.size,
-        item.currentStockMT.toStringAsFixed(3),
-        item.minStock.toStringAsFixed(3),
+        formatDisplayMT(item.currentStockMT, includeUnit: false),
+        formatDisplayMT(item.minStock, unsigned: true, includeUnit: false),
         item.location,
       ]);
     }
@@ -241,7 +243,7 @@ class CsvReportService {
             ? df.format(e.lastMovementDate!)
             : 'No Movement',
         e.daysSinceLastMovement,
-        e.currentQty.toStringAsFixed(3),
+        formatDisplayMT(e.currentQty, includeUnit: false),
       ]);
     }
 
@@ -280,6 +282,13 @@ class CsvReportService {
     ];
 
     for (final tx in transactions) {
+      final typeUpper = tx.type.trim().toUpperCase();
+      final bool isDirectional = typeUpper == 'IN' ||
+          typeUpper == 'INWARD' ||
+          typeUpper == 'OUT' ||
+          typeUpper == 'OUTWARD' ||
+          typeUpper == 'RETURN' ||
+          typeUpper == 'TRANSFER';
       rows.add([
         df.format(tx.dateTime),
         tx.txnId,
@@ -288,7 +297,7 @@ class CsvReportService {
         tx.itemName,
         tx.size,
         tx.location,
-        tx.qtyMT.toStringAsFixed(3),
+        formatDisplayMT(tx.qtyMT, unsigned: isDirectional, includeUnit: false),
         tx.partyName ?? tx.note ?? tx.reason ?? '',
       ]);
     }

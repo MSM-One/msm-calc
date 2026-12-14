@@ -1,10 +1,20 @@
 import 'package:flutter/material.dart';
 
+/// Clean and normalize vendor names: strip leading/trailing quotes/whitespace
+/// and collapse multiple spaces.
+String cleanVendorName(String raw) {
+  return raw
+      .replaceAll(RegExp(r"^['\x22\s]+|['\x22\s]+$"), '') // strip quotes/spaces
+      .replaceAll(RegExp(r'\s+'), ' ') // normalize multi-spaces like 'N  R' to single
+      .trim();
+}
+
 /// Reusable Real-time Vendor Search & Autocomplete Dropdown component.
 /// Displays existing vendor matches with case-insensitive fuzzy substring search,
 /// or an option to create a new vendor when no exact match exists.
 class VendorSearchAutocomplete extends StatefulWidget {
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final List<dynamic> existingVendors;
   final ValueChanged<String>? onVendorSelected;
   final String labelText;
@@ -13,6 +23,7 @@ class VendorSearchAutocomplete extends StatefulWidget {
   const VendorSearchAutocomplete({
     super.key,
     required this.controller,
+    this.focusNode,
     required this.existingVendors,
     this.onVendorSelected,
     this.labelText = "Vendor Name",
@@ -25,17 +36,13 @@ class VendorSearchAutocomplete extends StatefulWidget {
 }
 
 class _VendorSearchAutocompleteState extends State<VendorSearchAutocomplete> {
-  late final FocusNode _focusNode;
-
-  @override
-  void initState() {
-    super.initState();
-    _focusNode = FocusNode();
-  }
+  FocusNode? _internalFocusNode;
+  FocusNode get _effectiveFocusNode =>
+      widget.focusNode ?? (_internalFocusNode ??= FocusNode());
 
   @override
   void dispose() {
-    _focusNode.dispose();
+    _internalFocusNode?.dispose();
     super.dispose();
   }
 
@@ -43,7 +50,7 @@ class _VendorSearchAutocompleteState extends State<VendorSearchAutocomplete> {
   Widget build(BuildContext context) {
     const Color primaryRed = Color(0xFFD71920);
 
-    // Extract non-empty vendor names & sort alphabetically
+    // Extract non-empty vendor names, sanitize, & sort alphabetically
     final Set<String> seen = {};
     final List<String> vendorsList = [];
     for (final v in widget.existingVendors) {
@@ -54,34 +61,34 @@ class _VendorSearchAutocompleteState extends State<VendorSearchAutocomplete> {
                 v['party_name'] ??
                 v['party'] ??
                 '')
-            .toString()
-            .trim();
+            .toString();
       } else if (v != null) {
-        name = v.toString().trim();
+        name = v.toString();
       }
-      if (name.isNotEmpty && seen.add(name.toUpperCase())) {
-        vendorsList.add(name.toUpperCase());
+      final cleaned = cleanVendorName(name);
+      if (cleaned.isNotEmpty && seen.add(cleaned.toUpperCase())) {
+        vendorsList.add(cleaned.toUpperCase());
       }
     }
     vendorsList.sort();
 
     return RawAutocomplete<String>(
       textEditingController: widget.controller,
-      focusNode: _focusNode,
+      focusNode: _effectiveFocusNode,
       optionsBuilder: (TextEditingValue textEditingValue) {
         final query = textEditingValue.text;
-        final q = query.trim().toLowerCase();
+        final q = cleanVendorName(query).toLowerCase();
         if (q.isEmpty) {
           return vendorsList;
         }
 
         // Case-Insensitive Substring Match against all vendor records
         final matches = vendorsList.where((v) {
-          return v.toLowerCase().contains(q);
+          return cleanVendorName(v).toLowerCase().contains(q);
         }).toList();
 
         final hasExactMatch = vendorsList.any(
-          (v) => v.toLowerCase() == q,
+          (v) => cleanVendorName(v).toLowerCase() == q,
         );
 
         if (!hasExactMatch && query.trim().isNotEmpty) {
@@ -91,19 +98,17 @@ class _VendorSearchAutocompleteState extends State<VendorSearchAutocomplete> {
         return matches;
       },
       onSelected: (String selection) {
-        if (selection.startsWith("+ Add new vendor '") &&
-            selection.endsWith("'")) {
-          final newName = selection
-              .substring("+ Add new vendor '".length, selection.length - 1)
-              .trim()
-              .toUpperCase();
-          widget.controller.text = newName;
-          widget.onVendorSelected?.call(newName);
-        } else {
-          final norm = selection.trim().toUpperCase();
-          widget.controller.text = norm;
-          widget.onVendorSelected?.call(norm);
+        String chosen = selection;
+        if (chosen.startsWith("+ Add new vendor '") &&
+            chosen.endsWith("'")) {
+          chosen = chosen.substring(
+              "+ Add new vendor '".length, chosen.length - 1);
         }
+        final norm = cleanVendorName(chosen).toUpperCase();
+        widget.controller.text = norm;
+        widget.controller.selection =
+            TextSelection.collapsed(offset: norm.length);
+        widget.onVendorSelected?.call(norm);
       },
       fieldViewBuilder:
           (context, textEditingController, focusNode, onFieldSubmitted) {
@@ -115,22 +120,32 @@ class _VendorSearchAutocompleteState extends State<VendorSearchAutocomplete> {
             labelText: widget.labelText,
             border: const OutlineInputBorder(),
             prefixIcon: const Icon(Icons.business_rounded, size: 20),
-            suffixIcon: textEditingController.text.isNotEmpty
-                ? IconButton(
-                    icon: const Icon(Icons.clear, size: 18),
-                    onPressed: () {
-                      textEditingController.clear();
-                      widget.onVendorSelected?.call('');
-                    },
-                  )
-                : null,
+            suffixIcon: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: textEditingController,
+              builder: (context, val, _) {
+                return val.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, size: 18),
+                        onPressed: () {
+                          textEditingController.clear();
+                          widget.onVendorSelected?.call('');
+                        },
+                      )
+                    : const SizedBox.shrink();
+              },
+            ),
           ),
           onChanged: (val) {
-            widget.onVendorSelected?.call(val);
+            // Keep cursor at end if it ever gets misplaced, without resetting or calling setState
+            if (textEditingController.selection.baseOffset < 0) {
+              textEditingController.selection =
+                  TextSelection.collapsed(offset: val.length);
+            }
           },
           onFieldSubmitted: (val) {
             onFieldSubmitted();
-            widget.onVendorSelected?.call(val);
+            final cleaned = cleanVendorName(val).toUpperCase();
+            widget.onVendorSelected?.call(cleaned);
           },
         );
       },

@@ -18,8 +18,8 @@ class ReportSubTabItem {
 }
 
 /// Compact SegmentedControl / FilterBar for switching between sub-reports:
-/// ['Today\'s Summary', 'Stock Movement', 'Stock Ledger', 'Low Stock', 'Non-Moving']
-class ReportsSubTabBar extends StatelessWidget {
+/// ['Today\'s Summary', 'Stock Movement', 'Stock Ledger', 'Low Stock', 'Non-Moving', 'Loading & Labour']
+class ReportsSubTabBar extends StatefulWidget {
   final String activeTabId;
   final ValueChanged<String> onTabSelected;
   final List<ReportSubTabItem> tabs;
@@ -50,6 +50,11 @@ class ReportsSubTabBar extends StatelessWidget {
       label: 'Non-Moving',
       icon: Icons.hourglass_empty_rounded,
     ),
+    ReportSubTabItem(
+      id: 'loading',
+      label: 'Loading & Labour',
+      icon: Icons.engineering_rounded,
+    ),
   ];
 
   const ReportsSubTabBar({
@@ -60,28 +65,63 @@ class ReportsSubTabBar extends StatelessWidget {
   });
 
   @override
+  State<ReportsSubTabBar> createState() => _ReportsSubTabBarState();
+}
+
+class _ReportsSubTabBarState extends State<ReportsSubTabBar> {
+  final Map<String, GlobalKey> _tabKeys = {};
+
+  GlobalKey _keyFor(String id) =>
+      _tabKeys.putIfAbsent(id, () => GlobalKey(debugLabel: 'sub_tab_$id'));
+
+  @override
+  void didUpdateWidget(covariant ReportsSubTabBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.activeTabId != widget.activeTabId) {
+      _scrollTabIntoView(widget.activeTabId);
+    }
+  }
+
+  void _scrollTabIntoView(String tabId) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = _tabKeys[tabId]?.currentContext;
+      if (ctx != null && Scrollable.maybeOf(ctx) != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
       decoration: BoxDecoration(
         color: const Color(0xFFF1F5F9), // Slate 100
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFE2E8F0)), // Slate 200
       ),
-      padding: const EdgeInsets.all(4),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: tabs.map((tab) {
-            final bool isSelected = activeTabId == tab.id;
-            return _TabButton(
-              item: tab,
-              isSelected: isSelected,
-              onTap: () => onTabSelected(tab.id),
-            );
-          }).toList(),
-        ),
+      padding: const EdgeInsets.all(6),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        alignment: WrapAlignment.start,
+        children: widget.tabs.map((tab) {
+          final bool isSelected = widget.activeTabId == tab.id;
+          return _TabButton(
+            key: _keyFor(tab.id),
+            item: tab,
+            isSelected: isSelected,
+            onTap: () {
+              widget.onTabSelected(tab.id);
+              _scrollTabIntoView(tab.id);
+            },
+          );
+        }).toList(),
       ),
     );
   }
@@ -93,6 +133,7 @@ class _TabButton extends StatefulWidget {
   final VoidCallback onTap;
 
   const _TabButton({
+    super.key,
     required this.item,
     required this.isSelected,
     required this.onTap,
@@ -117,7 +158,6 @@ class _TabButtonState extends State<_TabButton> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         curve: Curves.easeInOut,
-        margin: const EdgeInsets.symmetric(horizontal: 2),
         decoration: BoxDecoration(
           color: isSelected
               ? brandRed
@@ -156,7 +196,7 @@ class _TabButtonState extends State<_TabButton> {
             onTap: widget.onTap,
             borderRadius: BorderRadius.circular(9),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -170,18 +210,23 @@ class _TabButtonState extends State<_TabButton> {
                             : const Color(0xFF475569)), // Slate 600
                   ),
                   const SizedBox(width: 7),
-                  Text(
-                    widget.item.label,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight:
-                          isSelected ? FontWeight.w800 : FontWeight.w600,
-                      color: isSelected
-                          ? Colors.white
-                          : (_isHovered
-                              ? const Color(0xFF0F172A)
-                              : const Color(0xFF334155)), // Slate 700
-                      letterSpacing: 0.1,
+                  Flexible(
+                    child: Text(
+                      widget.item.label,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight:
+                            isSelected ? FontWeight.w800 : FontWeight.w600,
+                        color: isSelected
+                            ? Colors.white
+                            : (_isHovered
+                                ? const Color(0xFF0F172A)
+                                : const Color(0xFF334155)), // Slate 700
+                        letterSpacing: 0.1,
+                      ),
                     ),
                   ),
                   if (widget.item.badgeCount != null &&
