@@ -157,11 +157,12 @@ void main() {
 
       expect(find.text('Stock Distribution'), findsOneWidget);
       expect(find.text('· Location Allocation Ratio'), findsOneWidget);
-      expect(find.text('Total: 558.900 MT'), findsOneWidget);
+      expect(find.text('Net: 558.900 MT'), findsOneWidget);
       expect(find.text('Yard Stock'), findsOneWidget);
       expect(find.text('100.0% · 558.900 MT'), findsOneWidget);
       expect(find.text('Factory Stock'), findsOneWidget);
-      expect(find.text('0.0% · 0.000 MT'), findsOneWidget);
+      expect(find.text('—'), findsOneWidget);
+      expect(find.text('Factory (—)'), findsOneWidget);
     });
   });
 

@@ -1,12 +1,119 @@
 import 'package:flutter/material.dart';
 import '../../constants/enterprise_design_tokens.dart';
 
+/// Pure calculation result for location stock allocation ratios.
+class LocationAllocationResult {
+  final List<double?> percentages;
+  final double netMt;
+  final double positiveTotalMt;
+  final double negativeTotalMt;
+
+  const LocationAllocationResult({
+    required this.percentages,
+    required this.netMt,
+    required this.positiveTotalMt,
+    required this.negativeTotalMt,
+  });
+
+  double? get yardPct => percentages.isNotEmpty ? percentages[0] : null;
+  double? get factoryPct => percentages.length > 1 ? percentages[1] : null;
+}
+
+class _RemainderEntry {
+  final int index;
+  final double remainder;
+  final double qty;
+
+  const _RemainderEntry({
+    required this.index,
+    required this.remainder,
+    required this.qty,
+  });
+}
+
+/// Computes allocation percentages strictly over the sum of positive location
+/// stock. Locations with qty <= 0 receive `null`.
+///
+/// Uses largest-remainder 1-decimal rounding (in tenths of a percent) so
+/// positive percentages sum cleanly to `100.0` whenever positive stock exists.
+LocationAllocationResult computeLocationAllocation({
+  required double yardStockMt,
+  required double factoryStockMt,
+}) =>
+    computeLocationAllocations([yardStockMt, factoryStockMt]);
+
+LocationAllocationResult computeLocationAllocations(List<double> quantities) {
+  final double positiveTotal = quantities.fold<double>(
+    0.0,
+    (sum, qty) => qty > 0 ? sum + qty : sum,
+  );
+  final double negativeTotal = quantities.fold<double>(
+    0.0,
+    (sum, qty) => qty < 0 ? sum + qty : sum,
+  );
+  final double net = quantities.fold<double>(0.0, (sum, qty) => sum + qty);
+
+  if (positiveTotal <= 0) {
+    return LocationAllocationResult(
+      percentages: List<double?>.filled(quantities.length, null),
+      netMt: net,
+      positiveTotalMt: 0.0,
+      negativeTotalMt: negativeTotal,
+    );
+  }
+
+  final List<int?> tenths = List<int?>.filled(quantities.length, null);
+  final List<_RemainderEntry> positiveEntries = <_RemainderEntry>[];
+  int allocatedTenths = 0;
+
+  for (int i = 0; i < quantities.length; i++) {
+    final double qty = quantities[i];
+    if (qty <= 0) continue;
+
+    final double exactTenths = (qty / positiveTotal) * 1000.0;
+    final int floored = exactTenths.floor();
+    tenths[i] = floored;
+    allocatedTenths += floored;
+    positiveEntries.add(
+      _RemainderEntry(
+        index: i,
+        remainder: exactTenths - floored,
+        qty: qty,
+      ),
+    );
+  }
+
+  int remainingTenths = 1000 - allocatedTenths;
+  positiveEntries.sort((a, b) {
+    final int cmp = b.remainder.compareTo(a.remainder);
+    if (cmp != 0) return cmp;
+    final int qtyCmp = b.qty.compareTo(a.qty);
+    if (qtyCmp != 0) return qtyCmp;
+    return a.index.compareTo(b.index);
+  });
+
+  for (int i = 0; i < positiveEntries.length && remainingTenths > 0; i++) {
+    final int idx = positiveEntries[i].index;
+    tenths[idx] = (tenths[idx] ?? 0) + 1;
+    remainingTenths--;
+  }
+
+  return LocationAllocationResult(
+    percentages: tenths
+        .map<double?>((t) => t == null ? null : t / 10.0)
+        .toList(growable: false),
+    netMt: net,
+    positiveTotalMt: positiveTotal,
+    negativeTotalMt: negativeTotal,
+  );
+}
+
 /// Stock Distribution & Location Allocation Ratio Card for MSM Command Center.
 /// Features:
-/// - Header: "LOCATION ALLOCATION & RATIO" + Total Metric Chip ("687.235 MT NET")
-/// - Dual Ratio Panels: Yard Stock (Steel Navy) and Factory Stock (Charcoal Slate)
-/// - Segmented multi-tone progress bar with high contrast
-/// - Clean legend underneath with precise percentages
+/// - Header: "LOCATION ALLOCATION & RATIO" + Net Metric Chip
+/// - Dual Ratio Panels: Yard Stock and Factory Stock
+/// - Segmented multi-tone progress bar over positive locations
+/// - Legend underneath with tabular percentages or Negative/zero states
 class UnifiedStockDistributionCard extends StatelessWidget {
   final double yardStockMT;
   final double factoryStockMT;
@@ -27,16 +134,42 @@ class UnifiedStockDistributionCard extends StatelessWidget {
     this.onFactoryTap,
   });
 
+  String _formatMt(double value) {
+    final double normalized = value.abs() < 0.0005 ? 0.0 : value;
+    return normalized.toStringAsFixed(3);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final double safeTotal = totalStockMT > 0 ? totalStockMT : 0.0001;
-    final double yardPct =
-        totalStockMT > 0 ? (yardStockMT / safeTotal).clamp(0.0, 1.0) : 0.0;
-    final double factoryPct =
-        totalStockMT > 0 ? (factoryStockMT / safeTotal).clamp(0.0, 1.0) : 0.0;
+    final LocationAllocationResult allocation = computeLocationAllocation(
+      yardStockMt: yardStockMT,
+      factoryStockMt: factoryStockMT,
+    );
+    final double? yardPct = allocation.yardPct;
+    final double? factoryPct = allocation.factoryPct;
 
-    final double yardPctDisplay = yardPct * 100;
-    final double factoryPctDisplay = factoryPct * 100;
+    final bool yardNegative = yardStockMT < 0;
+    final bool factoryNegative = factoryStockMT < 0;
+    final bool hasNegative = yardNegative || factoryNegative;
+    final String? negativeWarningText = !hasNegative
+        ? null
+        : yardNegative && factoryNegative
+            ? 'Yard and Factory stock is negative. Check unrecorded inward or transfers.'
+            : yardNegative
+                ? 'Yard stock is negative. Check unrecorded inward or transfers.'
+                : 'Factory stock is negative. Check unrecorded inward or transfers.';
+    final VoidCallback? negativeWarningTap = !hasNegative
+        ? null
+        : yardNegative && !factoryNegative
+            ? onYardTap
+            : factoryNegative && !yardNegative
+                ? onFactoryTap
+                : (onYardTap ?? onFactoryTap);
+
+    final String netTooltip =
+        'Positive: ${_formatMt(allocation.positiveTotalMt)} MT\n'
+        'Negative: ${_formatMt(allocation.negativeTotalMt)} MT\n'
+        'Net: ${_formatMt(totalStockMT)} MT';
 
     return Container(
       decoration: BoxDecoration(
@@ -50,7 +183,7 @@ class UnifiedStockDistributionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // ── Top Accent Bar ──
+          // Top Accent Bar
           Container(
             height: 3.0,
             width: double.infinity,
@@ -70,7 +203,7 @@ class UnifiedStockDistributionCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Header Row: Pie chart icon + "Stock Distribution · Location Allocation Ratio", right badge "Total: X.XXX MT"
+                // Header Row: Pie chart icon + "Stock Distribution · Location Allocation Ratio", right badge "Net: X.XXX MT"
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -129,22 +262,26 @@ class UnifiedStockDistributionCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                            color: const Color(0xFFCBD5E1), width: 1),
-                      ),
-                      child: Text(
-                        'Total: ${totalStockMT.toStringAsFixed(3)} MT',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
-                          fontFamily: 'monospace',
+                    Tooltip(
+                      message: netTooltip,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                              color: const Color(0xFFCBD5E1), width: 1),
+                        ),
+                        child: Text(
+                          'Net: ${_formatMt(totalStockMT)} MT',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0F172A),
+                            fontFamily: 'monospace',
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                     ),
@@ -161,7 +298,7 @@ class UnifiedStockDistributionCard extends StatelessWidget {
                       name: 'Yard Stock',
                       icon: Icons.warehouse_outlined,
                       weightMT: yardStockMT,
-                      percentage: yardPctDisplay,
+                      percentage: yardPct,
                       accentBarColor: const Color(0xFFCC2127),
                       iconColor: const Color(0xFFCC2127),
                       iconBgColor: const Color(0xFFFEF3F2),
@@ -173,7 +310,7 @@ class UnifiedStockDistributionCard extends StatelessWidget {
                       name: 'Factory Stock',
                       icon: Icons.factory_outlined,
                       weightMT: factoryStockMT,
-                      percentage: factoryPctDisplay,
+                      percentage: factoryPct,
                       accentBarColor: const Color(0xFF64748B),
                       iconColor: const Color(0xFF475467),
                       iconBgColor: const Color(0xFFF1F5F9),
@@ -202,95 +339,127 @@ class UnifiedStockDistributionCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
 
-                // Rounded Segmented Dual-Color Progress Bar
+                // Rounded Segmented Dual-Color Progress Bar (positive segments only)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: Container(
                     height: 8,
                     width: double.infinity,
-                    color: const Color(0xFFF1F5F9),
+                    color: const Color(0xFFE2E8F0),
                     child: Row(
                       children: [
-                        if (yardPct > 0)
-                          Flexible(
-                            flex: (yardPct * 1000).toInt().clamp(1, 1000),
-                            child: Container(
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFCC2127),
-                              ),
-                            ),
-                          ),
-                        if (factoryPct > 0)
-                          Flexible(
-                            flex: (factoryPct * 1000).toInt().clamp(1, 1000),
-                            child: Container(
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF64748B),
-                              ),
-                            ),
-                          ),
-                        if (yardPct == 0 && factoryPct == 0)
+                        if (allocation.positiveTotalMt <= 0)
                           Expanded(
                             child: Container(
                               color: const Color(0xFFE2E8F0),
                             ),
-                          ),
+                          )
+                        else ...[
+                          if (yardStockMT > 0)
+                            Flexible(
+                              flex:
+                                  ((yardPct ?? 0) * 10).round().clamp(1, 1000),
+                              child: Container(
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFCC2127),
+                                ),
+                              ),
+                            ),
+                          if (factoryStockMT > 0)
+                            Flexible(
+                              flex: ((factoryPct ?? 0) * 10)
+                                  .round()
+                                  .clamp(1, 1000),
+                              child: Container(
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                        ],
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(height: 10),
 
-                // Clean Technical Legend Underneath with circular dots
+                // Clean Technical Legend Underneath
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFCC2127),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Yard (${yardPctDisplay.toStringAsFixed(1)}%)',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF475467),
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ],
+                    Flexible(
+                      child: _buildLegendEntry(
+                        locationName: 'Yard',
+                        weightMt: yardStockMT,
+                        percentage: yardPct,
+                        positiveColor: const Color(0xFFCC2127),
+                      ),
                     ),
-                    Row(
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF64748B),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Factory (${factoryPctDisplay.toStringAsFixed(1)}%)',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF475467),
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ],
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: _buildLegendEntry(
+                        locationName: 'Factory',
+                        weightMt: factoryStockMT,
+                        percentage: factoryPct,
+                        positiveColor: const Color(0xFF64748B),
+                      ),
                     ),
                   ],
                 ),
+
+                if (negativeWarningText != null) ...[
+                  const SizedBox(height: 10),
+                  Material(
+                    color: const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(8),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: negativeWarningTap,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: const Color(0xFFFDE68A),
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.warning_amber_rounded,
+                              size: 15,
+                              color: Color(0xFFB45309),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                negativeWarningText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFFB45309),
+                                ),
+                              ),
+                            ),
+                            if (negativeWarningTap != null) ...[
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                size: 16,
+                                color: Color(0xFFB45309),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -299,17 +468,124 @@ class UnifiedStockDistributionCard extends StatelessWidget {
     );
   }
 
+  Widget _buildLegendEntry({
+    required String locationName,
+    required double weightMt,
+    required double? percentage,
+    required Color positiveColor,
+  }) {
+    final bool isNegative = weightMt < 0;
+    final bool isZero = weightMt == 0 || (!isNegative && percentage == null);
+    final Color dotColor = isNegative
+        ? const Color(0xFFDC2626)
+        : isZero
+            ? const Color(0xFFCBD5E1)
+            : positiveColor;
+    final Color textColor = isNegative
+        ? const Color(0xFFDC2626)
+        : isZero
+            ? const Color(0xFF94A3B8)
+            : const Color(0xFF475467);
+    final String label = isNegative
+        ? '$locationName (Negative)'
+        : isZero
+            ? '$locationName (—)'
+            : '$locationName (${percentage!.toStringAsFixed(1)}%)';
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: dotColor,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: textColor,
+              fontFamily: 'monospace',
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildLocationPanel({
     required String name,
     required IconData icon,
     required double weightMT,
-    required double percentage,
+    required double? percentage,
     required Color accentBarColor,
     required Color iconColor,
     required Color iconBgColor,
     required Color iconBorderColor,
     VoidCallback? onTap,
   }) {
+    final bool isNegative = weightMT < 0;
+    final bool isZero = !isNegative && (weightMT == 0 || percentage == null);
+
+    Widget valueWidget;
+    if (isNegative) {
+      valueWidget = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.warning_amber_rounded,
+            size: 15,
+            color: Color(0xFFB45309),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            'Negative · ${weightMT.toStringAsFixed(3)} MT',
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFFDC2626),
+              letterSpacing: -0.4,
+              fontFamily: 'monospace',
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      );
+    } else if (isZero || percentage == null) {
+      valueWidget = const Text(
+        '—',
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w800,
+          color: Color(0xFF94A3B8),
+          letterSpacing: -0.4,
+          fontFamily: 'monospace',
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
+      );
+    } else {
+      valueWidget = Text(
+        '${percentage.toStringAsFixed(1)}% · ${weightMT.toStringAsFixed(3)} MT',
+        style: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w800,
+          color: EnterpriseColors.darkNavy,
+          letterSpacing: -0.4,
+          fontFamily: 'monospace',
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
+      );
+    }
+
     return _InteractivePanel(
       onTap: onTap,
       accentBarColor: accentBarColor,
@@ -340,16 +616,7 @@ class UnifiedStockDistributionCard extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    '${percentage.toStringAsFixed(1)}% · ${weightMT.toStringAsFixed(3)} MT',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: EnterpriseColors.darkNavy,
-                      letterSpacing: -0.4,
-                      fontFamily: 'monospace',
-                    ),
-                  ),
+                  child: valueWidget,
                 ),
               ],
             ),
