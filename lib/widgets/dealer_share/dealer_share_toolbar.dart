@@ -205,9 +205,11 @@ class DealerShareToolbar extends StatelessWidget {
       child: Row(
         mainAxisSize: isFullWidth ? MainAxisSize.max : MainAxisSize.min,
         children: [
-          _buildPillTile('YARD', 'Yard Stock', Icons.warehouse_rounded, isFullWidth),
+          _buildPillTile(
+              'YARD', 'Yard Stock', Icons.warehouse_rounded, isFullWidth),
           const SizedBox(width: 2),
-          _buildPillTile('FACTORY', 'Factory Stock', Icons.factory_rounded, isFullWidth),
+          _buildPillTile(
+              'FACTORY', 'Factory Stock', Icons.factory_rounded, isFullWidth),
           const SizedBox(width: 2),
           _buildPillTile('ALL', 'All', Icons.public_rounded, isFullWidth),
         ],
@@ -215,7 +217,8 @@ class DealerShareToolbar extends StatelessWidget {
     );
   }
 
-  Widget _buildPillTile(String code, String label, IconData icon, bool isFullWidth) {
+  Widget _buildPillTile(
+      String code, String label, IconData icon, bool isFullWidth) {
     final bool isSelected = activeLocation.toUpperCase() == code;
 
     final tile = Material(
@@ -246,7 +249,9 @@ class DealerShareToolbar extends StatelessWidget {
               Icon(
                 icon,
                 size: 13,
-                color: isSelected ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+                color: isSelected
+                    ? const Color(0xFFDC2626)
+                    : const Color(0xFF64748B),
               ),
               const SizedBox(width: 5),
               Text(
@@ -254,7 +259,9 @@ class DealerShareToolbar extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                  color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+                  color: isSelected
+                      ? const Color(0xFF0F172A)
+                      : const Color(0xFF64748B),
                 ),
               ),
             ],
@@ -280,21 +287,27 @@ class DealerShareToolbar extends StatelessWidget {
       ),
       child: TextField(
         controller: searchController,
-        style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F172A), fontWeight: FontWeight.w500),
+        style: const TextStyle(
+            fontSize: 12.5,
+            color: Color(0xFF0F172A),
+            fontWeight: FontWeight.w500),
         decoration: InputDecoration(
           isDense: true,
           hintText: 'Search category or size (e.g. 70x35)...',
           hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-          prefixIcon: const Icon(Icons.search_rounded, size: 16, color: Color(0xFF94A3B8)),
+          prefixIcon: const Icon(Icons.search_rounded,
+              size: 16, color: Color(0xFF94A3B8)),
           suffixIcon: searchQuery.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.cancel_rounded, size: 14, color: Color(0xFF94A3B8)),
+                  icon: const Icon(Icons.cancel_rounded,
+                      size: 14, color: Color(0xFF94A3B8)),
                   onPressed: onClearSearch,
                   splashRadius: 12,
                 )
               : null,
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
+          contentPadding:
+              const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
         ),
         onChanged: onSearchChanged,
       ),
@@ -310,19 +323,26 @@ class DealerShareToolbar extends StatelessWidget {
         height: 38,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          color: isAllSelected ? const Color(0xFFFEF2F2) : const Color(0xFFF8FAFC),
+          color:
+              isAllSelected ? const Color(0xFFFEF2F2) : const Color(0xFFF8FAFC),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isAllSelected ? const Color(0xFFFCA5A5) : const Color(0xFFE2E8F0),
+            color: isAllSelected
+                ? const Color(0xFFFCA5A5)
+                : const Color(0xFFE2E8F0),
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              isAllSelected ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+              isAllSelected
+                  ? Icons.check_box_rounded
+                  : Icons.check_box_outline_blank_rounded,
               size: 15,
-              color: isAllSelected ? const Color(0xFFDC2626) : const Color(0xFF64748B),
+              color: isAllSelected
+                  ? const Color(0xFFDC2626)
+                  : const Color(0xFF64748B),
             ),
             const SizedBox(width: 6),
             Text(
@@ -330,7 +350,9 @@ class DealerShareToolbar extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
-                color: isAllSelected ? const Color(0xFFDC2626) : const Color(0xFF475569),
+                color: isAllSelected
+                    ? const Color(0xFFDC2626)
+                    : const Color(0xFF475569),
               ),
             ),
             if (!compact) ...[
@@ -338,7 +360,9 @@ class DealerShareToolbar extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isAllSelected ? const Color(0xFFDC2626) : const Color(0xFFE2E8F0),
+                  color: isAllSelected
+                      ? const Color(0xFFDC2626)
+                      : const Color(0xFFE2E8F0),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -346,7 +370,8 @@ class DealerShareToolbar extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
-                    color: isAllSelected ? Colors.white : const Color(0xFF475569),
+                    color:
+                        isAllSelected ? Colors.white : const Color(0xFF475569),
                   ),
                 ),
               ),

@@ -32,7 +32,9 @@ void main() {
   });
 
   group('Sample Rate Formula Calculations', () {
-    test('calculates net rate with Base, SD, Loading Charge, NC Discount, and GST', () {
+    test(
+        'calculates net rate with Base, SD, Loading Charge, NC Discount, and GST',
+        () {
       const double basic = 50000.0;
       const double sd = 500.0;
       const double loading = 255.0;
@@ -56,7 +58,9 @@ void main() {
   });
 
   group('Sample Rate Isolated Benchmark Scope & Dynamic Matching', () {
-    test('InventoryProvider loads 6 core categories with updated benchmark sizes and dynamic matching', () async {
+    test(
+        'InventoryProvider loads 6 core categories with updated benchmark sizes and dynamic matching',
+        () async {
       final invProvider = InventoryProvider();
 
       // Mock catalog data in DataRepository sheetDataNotifier & itemSizesNotifier
@@ -110,14 +114,16 @@ void main() {
       final categories = invProvider.sampleRateCategories;
 
       // Restrict strictly to the 6 core structural categories
-      expect(categories.keys, equals([
-        'MS Pipe',
-        'MS Angle',
-        'MS Channel',
-        'Sqr Bar',
-        'Round Bar',
-        'Flats',
-      ]));
+      expect(
+          categories.keys,
+          equals([
+            'MS Pipe',
+            'MS Angle',
+            'MS Channel',
+            'Sqr Bar',
+            'Round Bar',
+            'Flats',
+          ]));
 
       // 1. MS PIPE: 18 Benchmark sizes
       expect(categories['MS Pipe']!.length, equals(18));
@@ -133,46 +139,55 @@ void main() {
 
       // 2. MS ANGLE: 8 Benchmark sizes
       expect(categories['MS Angle']!.length, equals(8));
-      expect(categories['MS Angle']!.map((s) => s.label).toList(), equals([
-        '25x3',
-        '25x5',
-        '32x3',
-        '35x5',
-        '40x4',
-        '40x5',
-        '50x5',
-        '65x5',
-      ]));
+      expect(
+          categories['MS Angle']!.map((s) => s.label).toList(),
+          equals([
+            '25x3',
+            '25x5',
+            '32x3',
+            '35x5',
+            '40x4',
+            '40x5',
+            '50x5',
+            '65x5',
+          ]));
 
       // 3. MS CHANNEL: 3 Benchmark sizes
       expect(categories['MS Channel']!.length, equals(3));
-      expect(categories['MS Channel']!.map((s) => s.label).toList(), equals([
-        '70x35 (3"X1.5")',
-        '75x40 (3"X1.5")',
-        '100x50 (4"x 2")',
-      ]));
+      expect(
+          categories['MS Channel']!.map((s) => s.label).toList(),
+          equals([
+            '70x35 (3"X1.5")',
+            '75x40 (3"X1.5")',
+            '100x50 (4"x 2")',
+          ]));
 
       // 4. SQR BAR: 2 Benchmark sizes
       expect(categories['Sqr Bar']!.length, equals(2));
-      expect(categories['Sqr Bar']!.map((s) => s.label).toList(), equals(['8MM', '10MM']));
+      expect(categories['Sqr Bar']!.map((s) => s.label).toList(),
+          equals(['8MM', '10MM']));
 
       // 5. ROUND BAR: 3 Benchmark sizes
       expect(categories['Round Bar']!.length, equals(3));
-      expect(categories['Round Bar']!.map((s) => s.label).toList(), equals(['10MM', '12MM', '16MM']));
+      expect(categories['Round Bar']!.map((s) => s.label).toList(),
+          equals(['10MM', '12MM', '16MM']));
 
       // 6. FLATS: 4 Benchmark sizes
       expect(categories['Flats']!.length, equals(4));
-      expect(categories['Flats']!.map((s) => s.label).toList(), equals([
-        'F 25x3',
-        'F 40x3',
-        'F 40x5',
-        'F 50x5',
-      ]));
+      expect(
+          categories['Flats']!.map((s) => s.label).toList(),
+          equals([
+            'F 25x3',
+            'F 40x3',
+            'F 40x5',
+            'F 50x5',
+          ]));
     });
   });
 
   group('SampleRateCalcScreen Widget Tests', () {
-    testWidgets('renders desktop layout with 6 core categories only and hides excluded categories',
+    testWidgets(
+        'renders desktop layout with 6 core categories only and hides excluded categories',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1.0;
@@ -336,7 +351,8 @@ void main() {
       expect(find.text('F 50x5'), findsOneWidget);
     });
 
-    testWidgets('renders mobile layout on narrow viewport with single share button in AppBar and no FAB',
+    testWidgets(
+        'renders mobile layout on narrow viewport with single share button in AppBar and no FAB',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -369,7 +385,8 @@ void main() {
       expect(find.text('NET COMPUTED RATE'), findsOneWidget);
     });
 
-    testWidgets('supports dynamic + Add Size modal, - Remove removal mode, and Reset Defaults',
+    testWidgets(
+        'supports dynamic + Add Size modal, - Remove removal mode, and Reset Defaults',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1.0;
@@ -502,7 +519,8 @@ void main() {
       expect(find.text('Reset'), findsNothing);
     });
 
-    test('SharedPreferences persistence survives simulated page refresh', () async {
+    test('SharedPreferences persistence survives simulated page refresh',
+        () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
 
@@ -517,7 +535,8 @@ void main() {
       expect(prefs.containsKey('sample_rate_active_sizes_ms_pipe'), isTrue);
 
       // Re-fetch categories as would happen on page reload
-      final categories = await SampleRateService.fetchSampleRateCategories(force: true);
+      final categories =
+          await SampleRateService.fetchSampleRateCategories(force: true);
       final msPipes = categories['MS Pipe']!;
 
       expect(msPipes.length, equals(3));
@@ -531,11 +550,13 @@ void main() {
       expect(prefs.containsKey('sample_rate_active_sizes_ms_pipe'), isFalse);
 
       // Re-fetch returns baseline 18 sizes
-      final resetCategories = await SampleRateService.fetchSampleRateCategories(force: true);
+      final resetCategories =
+          await SampleRateService.fetchSampleRateCategories(force: true);
       expect(resetCategories['MS Pipe']!.length, equals(18));
     });
 
-    testWidgets('mobile layout contains ExpansionTile for basic rates and horizontal scrolling categories',
+    testWidgets(
+        'mobile layout contains ExpansionTile for basic rates and horizontal scrolling categories',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -583,8 +604,11 @@ void main() {
     });
   });
 
-  group('All 18 MS Pipe Benchmark Specifications & Item Sizes Verification', () {
-    test('contains exact verified weights and SD values for all 18 MS Pipe benchmarks', () {
+  group('All 18 MS Pipe Benchmark Specifications & Item Sizes Verification',
+      () {
+    test(
+        'contains exact verified weights and SD values for all 18 MS Pipe benchmarks',
+        () {
       final specs = SampleRateService.benchmarkSpecifications['MS Pipe']!;
       expect(specs.length, equals(18));
 
@@ -597,7 +621,12 @@ void main() {
         {'id': 21, 'label': '2" 50x50(2.0)', 'weight': 18.0, 'sd': 3500},
         {'id': 25, 'label': '2.5" 60x60(2.0)', 'weight': 22.0, 'sd': 4000},
         {'id': 28, 'label': '3" 72x72(2.0)', 'weight': 27.0, 'sd': 4500},
-        {'id': 32, 'label': '1.5"x 0.75" 40x20 (1.6)', 'weight': 9.0, 'sd': 5000},
+        {
+          'id': 32,
+          'label': '1.5"x 0.75" 40x20 (1.6)',
+          'weight': 9.0,
+          'sd': 5000
+        },
         {'id': 37, 'label': '2"x1" 50x25 (2.0)', 'weight': 13.0, 'sd': 3500},
         {'id': 48, 'label': '3"x1" 75x25 (2.0)', 'weight': 17.0, 'sd': 4500},
         {'id': 52, 'label': '3"x1.5" 80x40 (2.0)', 'weight': 22.0, 'sd': 4000},
@@ -612,14 +641,20 @@ void main() {
       for (int i = 0; i < 18; i++) {
         final spec = specs[i];
         final expected = expectedBenchmarks[i];
-        expect(spec.id, equals(expected['id']), reason: "ID mismatch at index $i");
-        expect(spec.label, equals(expected['label']), reason: "Label mismatch at index $i");
-        expect(spec.defaultWeight, equals(expected['weight']), reason: "Weight mismatch at index $i for ${spec.label}");
-        expect(spec.defaultSd, equals(expected['sd']), reason: "SD mismatch at index $i for ${spec.label}");
+        expect(spec.id, equals(expected['id']),
+            reason: "ID mismatch at index $i");
+        expect(spec.label, equals(expected['label']),
+            reason: "Label mismatch at index $i");
+        expect(spec.defaultWeight, equals(expected['weight']),
+            reason: "Weight mismatch at index $i for ${spec.label}");
+        expect(spec.defaultSd, equals(expected['sd']),
+            reason: "SD mismatch at index $i for ${spec.label}");
       }
     });
 
-    test('dynamically matches item_sizes records with 100% precision and ignores mismatched gauge items', () async {
+    test(
+        'dynamically matches item_sizes records with 100% precision and ignores mismatched gauge items',
+        () async {
       // Mock item_sizes containing both 1.2 and 1.6 items
       DataRepository.itemSizesNotifier.value = [
         {
@@ -652,10 +687,12 @@ void main() {
         },
       ];
 
-      final categories = await SampleRateService.fetchSampleRateCategories(force: true);
+      final categories =
+          await SampleRateService.fetchSampleRateCategories(force: true);
       final msPipes = categories['MS Pipe']!;
 
-      final pipe19x19 = msPipes.firstWhere((s) => s.label == '0.75" 19x19(1.6)');
+      final pipe19x19 =
+          msPipes.firstWhere((s) => s.label == '0.75" 19x19(1.6)');
       expect(pipe19x19.weight, equals(5.0)); // Must be 5.0kg, NOT 4.0kg
       expect(pipe19x19.sd, equals(6500)); // Must be +6500, NOT +7500
 
@@ -666,7 +703,9 @@ void main() {
   });
 
   group('Add Item & Size Workflow & Persistence', () {
-    test('InventoryProvider.addNewItemSize adds size to active category with isSampleRateActive = true', () async {
+    test(
+        'InventoryProvider.addNewItemSize adds size to active category with isSampleRateActive = true',
+        () async {
       SharedPreferences.setMockInitialValues({});
       final inv = InventoryProvider();
       await inv.fetchSampleRateData(force: true);
@@ -686,14 +725,23 @@ void main() {
       expect(addedSize.isSampleRateActive, isTrue);
 
       final flatsList = inv.sampleRateCategories['Flats']!;
-      expect(flatsList.any((s) => s.label == 'F 65x6' && s.isSampleRateActive == true), isTrue);
+      expect(
+          flatsList
+              .any((s) => s.label == 'F 65x6' && s.isSampleRateActive == true),
+          isTrue);
 
       // Verify cached in DataRepository itemSizesNotifier with is_sample_rate_active = true
       final cached = DataRepository.itemSizesNotifier.value;
-      expect(cached.any((s) => (s['size_label'] == 'F 65x6' || s['label'] == 'F 65x6') && s['is_sample_rate_active'] == true), isTrue);
+      expect(
+          cached.any((s) =>
+              (s['size_label'] == 'F 65x6' || s['label'] == 'F 65x6') &&
+              s['is_sample_rate_active'] == true),
+          isTrue);
     });
 
-    test('InventoryProvider.addNewItemSize creates new category and persists across reload', () async {
+    test(
+        'InventoryProvider.addNewItemSize creates new category and persists across reload',
+        () async {
       SharedPreferences.setMockInitialValues({});
       final inv = InventoryProvider();
       await inv.fetchSampleRateData(force: true);
@@ -709,20 +757,25 @@ void main() {
 
       expect(inv.sampleRateCategories.containsKey('BEAMS'), isTrue);
       expect(inv.sampleRateCategories['BEAMS']!.length, equals(1));
-      expect(inv.sampleRateCategories['BEAMS']!.first.label, equals('100x50 56kg'));
-      expect(inv.sampleRateCategories['BEAMS']!.first.isSampleRateActive, isTrue);
+      expect(inv.sampleRateCategories['BEAMS']!.first.label,
+          equals('100x50 56kg'));
+      expect(
+          inv.sampleRateCategories['BEAMS']!.first.isSampleRateActive, isTrue);
 
       // Verify custom categories list saved
       final customCats = await SampleRateService.loadCustomCategories();
       expect(customCats, contains('BEAMS'));
 
       // Simulate app restart / reload
-      final reloadedCategories = await SampleRateService.fetchSampleRateCategories(force: true);
+      final reloadedCategories =
+          await SampleRateService.fetchSampleRateCategories(force: true);
       expect(reloadedCategories.containsKey('BEAMS'), isTrue);
-      expect(reloadedCategories['BEAMS']!.any((s) => s.label == '100x50 56kg'), isTrue);
+      expect(reloadedCategories['BEAMS']!.any((s) => s.label == '100x50 56kg'),
+          isTrue);
     });
 
-    testWidgets('Header row contains + New Item button and opens dialog', (tester) async {
+    testWidgets('Header row contains + New Item button and opens dialog',
+        (tester) async {
       tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -759,9 +812,14 @@ void main() {
       expect(find.text('Save Size'), findsOneWidget);
 
       // Fill in form: Size label, weight, SD
-      await tester.enterText(find.widgetWithText(TextFormField, 'e.g. F 65x6, 2.5" 60x60(3.2), 12MM'), 'F 65x6');
-      await tester.enterText(find.widgetWithText(TextFormField, 'e.g. 18.5'), '18.5');
-      await tester.enterText(find.widgetWithText(TextFormField, '0 for Base'), '0');
+      await tester.enterText(
+          find.widgetWithText(
+              TextFormField, 'e.g. F 65x6, 2.5" 60x60(3.2), 12MM'),
+          'F 65x6');
+      await tester.enterText(
+          find.widgetWithText(TextFormField, 'e.g. 18.5'), '18.5');
+      await tester.enterText(
+          find.widgetWithText(TextFormField, '0 for Base'), '0');
 
       // Submit
       await tester.tap(find.text('Save Size'));
@@ -773,7 +831,9 @@ void main() {
   });
 
   group('Database Materials Dropdown & Dynamic Size Previews', () {
-    test('SampleRateService.fetchAllDatabaseMaterials returns sorted materials from cache and master list', () async {
+    test(
+        'SampleRateService.fetchAllDatabaseMaterials returns sorted materials from cache and master list',
+        () async {
       DataRepository.sheetDataNotifier.value = {
         'items': [
           {'id': 101, 'name': 'HR PIPE'},
@@ -790,28 +850,41 @@ void main() {
       expect(names, contains('HR PIPE'));
     });
 
-    test('SampleRateService.fetchSizesForMaterial extracts sizes from sheetData and itemSizes', () async {
+    test(
+        'SampleRateService.fetchSizesForMaterial extracts sizes from sheetData and itemSizes',
+        () async {
       DataRepository.sheetDataNotifier.value = {
         'items': [
           {
             'id': 102,
             'name': 'BEAMS',
             'sizes': [
-              {'size_label': 'ISMB 100', 'unit_weight_kg': 11.5, 'size_difference': 500},
-              {'size_label': 'ISMB 150', 'unit_weight_kg': 15.0, 'size_difference': 0},
+              {
+                'size_label': 'ISMB 100',
+                'unit_weight_kg': 11.5,
+                'size_difference': 500
+              },
+              {
+                'size_label': 'ISMB 150',
+                'unit_weight_kg': 15.0,
+                'size_difference': 0
+              },
             ]
           }
         ]
       };
 
-      final sizes = await SampleRateService.fetchSizesForMaterial(categoryName: 'BEAMS');
+      final sizes =
+          await SampleRateService.fetchSizesForMaterial(categoryName: 'BEAMS');
       expect(sizes.length, equals(2));
       expect(sizes.first.label, equals('ISMB 100'));
       expect(sizes.first.weight, equals(11.5));
       expect(sizes.first.sd, equals(500));
     });
 
-    test('InventoryProvider.addMultipleSizesToCategory adds bulk sizes and persists', () async {
+    test(
+        'InventoryProvider.addMultipleSizesToCategory adds bulk sizes and persists',
+        () async {
       SharedPreferences.setMockInitialValues({});
       final inv = InventoryProvider();
       await inv.fetchSampleRateData(force: true);
@@ -821,18 +894,22 @@ void main() {
         SampleRateSize('ISMB 150', 0, 15.0, isCustom: true),
       ];
 
-      await inv.addMultipleSizesToCategory('BEAMS', sizesToAdd, isNewCategory: true);
+      await inv.addMultipleSizesToCategory('BEAMS', sizesToAdd,
+          isNewCategory: true);
 
       expect(inv.sampleRateCategories.containsKey('BEAMS'), isTrue);
       expect(inv.sampleRateCategories['BEAMS']!.length, equals(2));
-      expect(inv.sampleRateCategories['BEAMS']!.map((s) => s.label).toList(), equals(['ISMB 100', 'ISMB 150']));
+      expect(inv.sampleRateCategories['BEAMS']!.map((s) => s.label).toList(),
+          equals(['ISMB 100', 'ISMB 150']));
 
       // Verify custom categories persisted
       final customCats = await SampleRateService.loadCustomCategories();
       expect(customCats, contains('BEAMS'));
     });
 
-    testWidgets('New Category tab displays database materials dropdown and size chips', (tester) async {
+    testWidgets(
+        'New Category tab displays database materials dropdown and size chips',
+        (tester) async {
       tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -844,8 +921,16 @@ void main() {
             'id': 102,
             'name': 'BEAMS',
             'sizes': [
-              {'size_label': 'ISMB 100', 'unit_weight_kg': 11.5, 'size_difference': 500},
-              {'size_label': 'ISMB 150', 'unit_weight_kg': 15.0, 'size_difference': 0},
+              {
+                'size_label': 'ISMB 100',
+                'unit_weight_kg': 11.5,
+                'size_difference': 500
+              },
+              {
+                'size_label': 'ISMB 150',
+                'unit_weight_kg': 15.0,
+                'size_difference': 0
+              },
             ]
           }
         ]
@@ -882,7 +967,9 @@ void main() {
   });
 
   group('Category and Size Symmetrical Removal Workflow', () {
-    test('SampleRateService.isCoreCategory accurately identifies core vs custom categories', () {
+    test(
+        'SampleRateService.isCoreCategory accurately identifies core vs custom categories',
+        () {
       expect(SampleRateService.isCoreCategory('MS Pipe'), isTrue);
       expect(SampleRateService.isCoreCategory('MS Angle'), isTrue);
       expect(SampleRateService.isCoreCategory('MS Channel'), isTrue);
@@ -896,7 +983,9 @@ void main() {
       expect(SampleRateService.isCoreCategory('Custom Category'), isFalse);
     });
 
-    test('InventoryProvider.removeCustomCategory deletes custom category but protects core categories', () async {
+    test(
+        'InventoryProvider.removeCustomCategory deletes custom category but protects core categories',
+        () async {
       SharedPreferences.setMockInitialValues({});
       final inv = InventoryProvider();
       await inv.fetchSampleRateData(force: true);
@@ -925,7 +1014,8 @@ void main() {
       expect(customCats.contains('GATE CHANNEL'), isFalse);
     });
 
-    testWidgets('Custom category tab displays (x) badge in removal mode and shows confirmation on tap',
+    testWidgets(
+        'Custom category tab displays (x) badge in removal mode and shows confirmation on tap',
         (tester) async {
       tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1.0;
@@ -973,7 +1063,8 @@ void main() {
 
       // Verify confirmation dialog appears
       expect(find.text('Remove Category?'), findsOneWidget);
-      expect(find.textContaining("Are you sure you want to remove 'BEAMS'"), findsOneWidget);
+      expect(find.textContaining("Are you sure you want to remove 'BEAMS'"),
+          findsOneWidget);
       expect(find.text('Remove Tab'), findsOneWidget);
 
       // Confirm removal
@@ -984,14 +1075,22 @@ void main() {
       expect(find.text('BEAMS'), findsNothing);
     });
 
-    test('InventoryProvider.resetAllCategoriesToDefaults clears custom categories and custom sizes', () async {
+    test(
+        'InventoryProvider.resetAllCategoriesToDefaults clears custom categories and custom sizes',
+        () async {
       SharedPreferences.setMockInitialValues({});
       final inv = InventoryProvider();
       await inv.fetchSampleRateData(force: true);
 
       // Add a custom size to MS Pipe and a custom category
-      await inv.addNewItemSize(category: 'MS Pipe', sizeLabel: 'Custom 99x99', weight: 10, sd: 0);
-      await inv.addNewItemSize(category: 'HR PIPE', sizeLabel: '50x50', weight: 10, sd: 0, isNewCategory: true);
+      await inv.addNewItemSize(
+          category: 'MS Pipe', sizeLabel: 'Custom 99x99', weight: 10, sd: 0);
+      await inv.addNewItemSize(
+          category: 'HR PIPE',
+          sizeLabel: '50x50',
+          weight: 10,
+          sd: 0,
+          isNewCategory: true);
 
       expect(inv.sampleRateCategories.containsKey('HR PIPE'), isTrue);
       expect(inv.isCategoryModified('MS Pipe'), isTrue);
@@ -1006,7 +1105,9 @@ void main() {
   });
 
   group('Dynamic Base Rate Input & Interactive Header Base Rate Setting', () {
-    testWidgets('Rate Settings panel dynamically renders basic input for custom categories on desktop', (tester) async {
+    testWidgets(
+        'Rate Settings panel dynamically renders basic input for custom categories on desktop',
+        (tester) async {
       tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -1038,7 +1139,9 @@ void main() {
       expect(find.text('GATE CHANNEL Basic'), findsOneWidget);
     });
 
-    testWidgets('Interactive header chip opens Set Base Rate dialog and updates rate and calculations', (tester) async {
+    testWidgets(
+        'Interactive header chip opens Set Base Rate dialog and updates rate and calculations',
+        (tester) async {
       tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -1092,7 +1195,9 @@ void main() {
       expect(find.text('₹64,021'), findsOneWidget);
     });
 
-    testWidgets('Apply Pipe Rate to All also broadcasts base rate to dynamic custom categories', (tester) async {
+    testWidgets(
+        'Apply Pipe Rate to All also broadcasts base rate to dynamic custom categories',
+        (tester) async {
       tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -1132,7 +1237,9 @@ void main() {
   });
 
   group('Sample Rate Persistence & Re-fetch Restoration', () {
-    test('Removing a benchmark size drops count to 17, persists to database state, and survives re-fetches', () async {
+    test(
+        'Removing a benchmark size drops count to 17, persists to database state, and survives re-fetches',
+        () async {
       SharedPreferences.setMockInitialValues({});
       final inv = InventoryProvider();
       await inv.fetchSampleRateData(force: true);
@@ -1147,17 +1254,23 @@ void main() {
 
       // In-memory list drops to 17
       expect(inv.sampleRateCategories['MS Pipe']!.length, equals(17));
-      expect(inv.sampleRateCategories['MS Pipe']!.any((s) => s.label == '0.75" 19x19(1.6)'), isFalse);
+      expect(
+          inv.sampleRateCategories['MS Pipe']!
+              .any((s) => s.label == '0.75" 19x19(1.6)'),
+          isFalse);
       expect(inv.isCategoryModified('MS Pipe'), isTrue);
 
       // Reset to defaults restores all 18 sizes
       await inv.resetCategoryToDefaults('MS Pipe');
       expect(inv.sampleRateCategories['MS Pipe']!.length, equals(18));
-      expect(inv.sampleRateCategories['MS Pipe']!.first.label, equals('0.75" 19x19(1.6)'));
+      expect(inv.sampleRateCategories['MS Pipe']!.first.label,
+          equals('0.75" 19x19(1.6)'));
       expect(inv.isCategoryModified('MS Pipe'), isFalse);
     });
 
-    test('Loads active sizes from database cache when is_sample_rate_active is true', () async {
+    test(
+        'Loads active sizes from database cache when is_sample_rate_active is true',
+        () async {
       // Mock itemSizesNotifier with specific active sizes
       DataRepository.itemSizesNotifier.value = [
         {
@@ -1186,14 +1299,18 @@ void main() {
         },
       ];
 
-      final categories = await SampleRateService.fetchSampleRateCategories(force: true);
+      final categories =
+          await SampleRateService.fetchSampleRateCategories(force: true);
       expect(categories['MS Pipe']!.length, equals(2));
       expect(categories['MS Pipe']![0].label, equals('0.75" 19x19(1.6)'));
       expect(categories['MS Pipe']![1].label, equals('1" 25x25(1.6)'));
-      expect(categories['MS Pipe']!.any((s) => s.label == '1" 25x25(2.0)'), isFalse);
+      expect(categories['MS Pipe']!.any((s) => s.label == '1" 25x25(2.0)'),
+          isFalse);
     });
 
-    test('Restores active sizes when legacy SharedPreferences contains saved sizes', () async {
+    test(
+        'Restores active sizes when legacy SharedPreferences contains saved sizes',
+        () async {
       DataRepository.itemSizesNotifier.value = [];
       final prefs = await SharedPreferences.getInstance();
       // Set saved active sizes with 2 labels only
@@ -1203,7 +1320,8 @@ void main() {
         '2" 50x50(2.0)',
       ]);
 
-      final categories = await SampleRateService.fetchSampleRateCategories(force: true);
+      final categories =
+          await SampleRateService.fetchSampleRateCategories(force: true);
       expect(categories['MS Pipe']!.length, equals(2));
       expect(categories['MS Pipe']![0].label, equals('1" 25x25(1.6)'));
       expect(categories['MS Pipe']![0].sd, equals(4500));

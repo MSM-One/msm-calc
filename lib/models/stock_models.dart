@@ -79,15 +79,16 @@ class StockItem {
     final rawMinStock = json['min_stock'] ?? json['minStock'] ?? 5.0;
 
     return StockItem(
-      itemSizeId:
-          rawSizeId is int ? rawSizeId : int.tryParse(rawSizeId?.toString() ?? ''),
+      itemSizeId: rawSizeId is int
+          ? rawSizeId
+          : int.tryParse(rawSizeId?.toString() ?? ''),
       materialId:
           rawMatId is int ? rawMatId : int.tryParse(rawMatId?.toString() ?? ''),
       itemName: (json['item_name'] ?? json['itemName'] ?? '').toString(),
       categoryName:
           (json['category_name'] ?? json['category'] ?? '').toString(),
-      sizeLabel:
-          (json['size_label'] ?? json['size'] ?? json['label'] ?? '').toString(),
+      sizeLabel: (json['size_label'] ?? json['size'] ?? json['label'] ?? '')
+          .toString(),
       unitWeightKg: (rawWeight is num)
           ? rawWeight
           : num.tryParse(rawWeight?.toString() ?? ''),
@@ -180,8 +181,9 @@ class ItemVariant {
     final rawCat =
         map['category']?.toString() ?? map['category_name']?.toString() ?? '';
     final rawSizeId = map['item_size_id'] ?? map['size_id'] ?? map['id'];
-    final itemSizeId =
-        rawSizeId is int ? rawSizeId : int.tryParse(rawSizeId?.toString() ?? '');
+    final itemSizeId = rawSizeId is int
+        ? rawSizeId
+        : int.tryParse(rawSizeId?.toString() ?? '');
     final rawWeight = map['unit_weight_kg'] ??
         map['unitWeightKg'] ??
         map['weight'] ??
@@ -196,7 +198,8 @@ class ItemVariant {
       category: rawCat.isNotEmpty ? rawCat : itemName,
       size: map['size_label']?.toString() ?? map['size']?.toString() ?? '',
       unitWeightKg: unitWeightKg,
-      currentStockMT: parseDouble(map['net_stock_mt'] ?? map['current_stock_mt']),
+      currentStockMT:
+          parseDouble(map['net_stock_mt'] ?? map['current_stock_mt']),
       yardTotal: parseDouble(map['yard_total']),
       factoryTotal: parseDouble(map['factory_total']),
       location: map['location']?.toString() ?? 'ALL',
@@ -271,9 +274,12 @@ class SampleRateSize {
     final rawId = map['id'];
     final rawMatId = map['material_id'] ?? map['materialId'];
     final rawSd = map['size_difference'] ?? map['sd'] ?? map['diffRate'];
-    final rawWeight = map['unit_weight_kg'] ?? map['weight'] ?? map['std_weight'];
+    final rawWeight =
+        map['unit_weight_kg'] ?? map['weight'] ?? map['std_weight'];
     return SampleRateSize(
-      (map['size_label'] ?? map['label'] ?? map['size'] ?? '').toString().trim(),
+      (map['size_label'] ?? map['label'] ?? map['size'] ?? '')
+          .toString()
+          .trim(),
       rawSd is num ? rawSd : (num.tryParse(rawSd?.toString() ?? '0') ?? 0),
       rawWeight is num
           ? rawWeight
@@ -521,7 +527,6 @@ class StockTransaction {
   }
 
   factory StockTransaction.fromJson(Map<String, dynamic> json) {
-
     // Stable ID for manual entries: If no ID exists, create one from content
     final itemName = (json['itemName'] ??
                 json['Item Name'] ??
@@ -530,7 +535,11 @@ class StockTransaction {
                 json['item_name'])
             ?.toString() ??
         "Unknown";
-    final size = (json['size'] ?? json['Size'] ?? json['Spec'] ?? json['SIZE'] ?? json['size_label'])
+    final size = (json['size'] ??
+                json['Size'] ??
+                json['Spec'] ??
+                json['SIZE'] ??
+                json['size_label'])
             ?.toString() ??
         "Standard";
     final qty = (json['qtyMT'] ??
@@ -572,10 +581,16 @@ class StockTransaction {
                   json['Item'])
               ?.toString() ??
           "Unknown",
-      size: (json['size'] ?? json['size_label'] ?? json['Size'] ?? json['Spec'] ?? json['SIZE'])
+      size: (json['size'] ??
+                  json['size_label'] ??
+                  json['Size'] ??
+                  json['Spec'] ??
+                  json['SIZE'])
               ?.toString() ??
           "Standard",
-      type: (json['type'] ?? json['txn_type'] ?? json['Type'] ?? json['TYPE'])?.toString() ?? "IN",
+      type: (json['type'] ?? json['txn_type'] ?? json['Type'] ?? json['TYPE'])
+              ?.toString() ??
+          "IN",
       qtyMT: _safeDouble(json['qtyMT'] ??
           json['qty_mt'] ??
           json['Qty (MT)'] ??
@@ -629,9 +644,7 @@ class StockTransaction {
               json['Party'] ??
               json['PARTY'])
           ?.toString(),
-      contactNo: (json['contact_no'] ??
-              json['contactNo'] ??
-              json['Contact No'])
+      contactNo: (json['contact_no'] ?? json['contactNo'] ?? json['Contact No'])
           ?.toString(),
       batchId: (json['batch_id'] ??
               json['batchId'] ??

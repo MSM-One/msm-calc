@@ -1042,12 +1042,14 @@ class PdfReportService {
                   : (e.category.isNotEmpty ? e.category : 'Other');
               final String categoryGroup =
                   DataRepository.canonicalizeCategory(rawCat);
-              summaryMap.putIfAbsent(categoryGroup, () => {
-                'open': 0.0,
-                'in': 0.0,
-                'out': 0.0,
-                'closing': 0.0,
-              });
+              summaryMap.putIfAbsent(
+                  categoryGroup,
+                  () => {
+                        'open': 0.0,
+                        'in': 0.0,
+                        'out': 0.0,
+                        'closing': 0.0,
+                      });
               summaryMap[categoryGroup]!['open'] =
                   (summaryMap[categoryGroup]!['open'] ?? 0.0) + e.openingQty;
               summaryMap[categoryGroup]!['in'] =
@@ -1119,13 +1121,11 @@ class PdfReportService {
                               align: pw.TextAlign.center),
                           buildSummaryCell(item.key.toUpperCase(),
                               align: pw.TextAlign.left),
-                          buildSummaryCell(
-                              _fmtUnsignedCell(inVal),
+                          buildSummaryCell(_fmtUnsignedCell(inVal),
                               align: pw.TextAlign.right,
                               isBold: hasIn,
                               color: hasIn ? inwardGreen : mutedSlate),
-                          buildSummaryCell(
-                              _fmtUnsignedCell(outVal),
+                          buildSummaryCell(_fmtUnsignedCell(outVal),
                               align: pw.TextAlign.right,
                               isBold: hasOut,
                               color: hasOut ? outwardRed : mutedSlate),
@@ -1244,8 +1244,7 @@ class PdfReportService {
                               color: PdfColor.fromHex('#E2E8F0'), width: 0.5),
                         ),
                         child: pw.Row(
-                          mainAxisAlignment:
-                              pw.MainAxisAlignment.spaceBetween,
+                          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                           children: [
                             pw.Text(
                               '${cat.toUpperCase()} - No Transactions Today',
@@ -1392,7 +1391,8 @@ class PdfReportService {
                             : '-',
                         align: pw.TextAlign.right,
                         isBold: hasRowActivity,
-                        color: hasRowActivity ? _netPdfColor(netVal) : mutedSlate,
+                        color:
+                            hasRowActivity ? _netPdfColor(netVal) : mutedSlate,
                       ),
                     ],
                   ),
@@ -1452,10 +1452,10 @@ class PdfReportService {
                       ),
                       columnWidths: const {
                         0: pw.FixedColumnWidth(25), // #
-                        1: pw.FlexColumnWidth(4),   // SIZE & SECTION
-                        2: pw.FlexColumnWidth(2),   // INWARD (MT)
-                        3: pw.FlexColumnWidth(2),   // OUTWARD (MT)
-                        4: pw.FlexColumnWidth(2),   // NET QTY (MT)
+                        1: pw.FlexColumnWidth(4), // SIZE & SECTION
+                        2: pw.FlexColumnWidth(2), // INWARD (MT)
+                        3: pw.FlexColumnWidth(2), // OUTWARD (MT)
+                        4: pw.FlexColumnWidth(2), // NET QTY (MT)
                       },
                       children: tableRows,
                     ),
@@ -1751,8 +1751,12 @@ class PdfReportService {
               final qtyComp = qtyA.compareTo(qtyB);
               if (qtyComp != 0) return qtyComp;
 
-              final sizeA = (a['size_label'] ?? a['size_description'] ?? a['size'] ?? '').toString();
-              final sizeB = (b['size_label'] ?? b['size_description'] ?? b['size'] ?? '').toString();
+              final sizeA =
+                  (a['size_label'] ?? a['size_description'] ?? a['size'] ?? '')
+                      .toString();
+              final sizeB =
+                  (b['size_label'] ?? b['size_description'] ?? b['size'] ?? '')
+                      .toString();
               return SortingUtils.compareSizes(sizeA, sizeB);
             });
 
@@ -1767,27 +1771,43 @@ class PdfReportService {
                 children: [
                   pw.Container(
                     alignment: pw.Alignment.center,
-                    padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                    padding: const pw.EdgeInsets.symmetric(
+                        vertical: 4, horizontal: 4),
                     child: pw.Text('#',
-                        style: pw.TextStyle(color: PdfColors.white, fontWeight: pw.FontWeight.bold, fontSize: 8)),
+                        style: pw.TextStyle(
+                            color: PdfColors.white,
+                            fontWeight: pw.FontWeight.bold,
+                            fontSize: 8)),
                   ),
                   pw.Container(
                     alignment: pw.Alignment.centerLeft,
-                    padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                    padding: const pw.EdgeInsets.symmetric(
+                        vertical: 4, horizontal: 6),
                     child: pw.Text('Size Description',
-                        style: pw.TextStyle(color: PdfColors.white, fontWeight: pw.FontWeight.bold, fontSize: 8)),
+                        style: pw.TextStyle(
+                            color: PdfColors.white,
+                            fontWeight: pw.FontWeight.bold,
+                            fontSize: 8)),
                   ),
                   pw.Container(
                     alignment: pw.Alignment.centerRight,
-                    padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                    padding: const pw.EdgeInsets.symmetric(
+                        vertical: 4, horizontal: 6),
                     child: pw.Text('Current Stock (MT)',
-                        style: pw.TextStyle(color: PdfColors.white, fontWeight: pw.FontWeight.bold, fontSize: 8)),
+                        style: pw.TextStyle(
+                            color: PdfColors.white,
+                            fontWeight: pw.FontWeight.bold,
+                            fontSize: 8)),
                   ),
                   pw.Container(
                     alignment: pw.Alignment.center,
-                    padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                    padding: const pw.EdgeInsets.symmetric(
+                        vertical: 4, horizontal: 4),
                     child: pw.Text('Status',
-                        style: pw.TextStyle(color: PdfColors.white, fontWeight: pw.FontWeight.bold, fontSize: 8)),
+                        style: pw.TextStyle(
+                            color: PdfColors.white,
+                            fontWeight: pw.FontWeight.bold,
+                            fontSize: 8)),
                   ),
                 ],
               ),
@@ -1812,9 +1832,15 @@ class PdfReportService {
                   ? PdfColor.fromHex('#DC2626')
                   : PdfColor.fromHex('#D97706');
 
-              final rawSize = (item['size_label'] ?? item['size_description'] ?? item['size'] ?? '').toString();
-              final itemName = (item['item_name'] ?? item['itemName'] ?? cat).toString();
-              double weight = double.tryParse(item['weight']?.toString() ?? '0') ?? 0.0;
+              final rawSize = (item['size_label'] ??
+                      item['size_description'] ??
+                      item['size'] ??
+                      '')
+                  .toString();
+              final itemName =
+                  (item['item_name'] ?? item['itemName'] ?? cat).toString();
+              double weight =
+                  double.tryParse(item['weight']?.toString() ?? '0') ?? 0.0;
               if (weight == 0) weight = lookupSizeWeight(rawSize);
               if (weight == 0) weight = _extractUnitWeight(rawSize);
               final formattedSize = _pSizeLabel(itemName, rawSize, weight);
@@ -1828,30 +1854,43 @@ class PdfReportService {
                   children: [
                     pw.Container(
                       alignment: pw.Alignment.center,
-                      padding: const pw.EdgeInsets.symmetric(vertical: 3, horizontal: 4),
+                      padding: const pw.EdgeInsets.symmetric(
+                          vertical: 3, horizontal: 4),
                       child: pw.Text('$rowIdx',
-                          style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+                          style: const pw.TextStyle(
+                              fontSize: 8, color: PdfColors.grey700)),
                     ),
                     pw.Container(
                       alignment: pw.Alignment.centerLeft,
-                      padding: const pw.EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+                      padding: const pw.EdgeInsets.symmetric(
+                          vertical: 3, horizontal: 6),
                       child: pw.Text('$itemName - $formattedSize',
-                          style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.black)),
+                          style: pw.TextStyle(
+                              fontSize: 8,
+                              fontWeight: pw.FontWeight.bold,
+                              color: PdfColors.black)),
                     ),
                     pw.Container(
                       alignment: pw.Alignment.centerRight,
-                      padding: const pw.EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+                      padding: const pw.EdgeInsets.symmetric(
+                          vertical: 3, horizontal: 6),
                       child: pw.Text(qty.toStringAsFixed(3),
                           style: pw.TextStyle(
                               fontSize: 8,
                               fontWeight: pw.FontWeight.bold,
-                              color: (isDeficit || isZero) ? PdfColor.fromHex('#DC2626') : PdfColors.black)),
+                              color: (isDeficit || isZero)
+                                  ? PdfColor.fromHex('#DC2626')
+                                  : PdfColors.black)),
                     ),
                     pw.Container(
                       alignment: pw.Alignment.center,
-                      padding: const pw.EdgeInsets.symmetric(vertical: 3, horizontal: 4),
+                      padding: const pw.EdgeInsets.symmetric(
+                          vertical: 3, horizontal: 4),
                       child: pw.Text(status,
-                          style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: statusColor)),
+                          style: pw.TextStyle(
+                              fontSize: 8,
+                              fontWeight: pw.FontWeight.bold,
+                              color: statusColor)),
                     ),
                   ],
                 ),
@@ -1865,7 +1904,8 @@ class PdfReportService {
                   crossAxisAlignment: pw.CrossAxisAlignment.stretch,
                   children: [
                     pw.Container(
-                      padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                      padding: const pw.EdgeInsets.symmetric(
+                          vertical: 4, horizontal: 6),
                       decoration: pw.BoxDecoration(color: PdfColors.grey200),
                       child: pw.Text(
                         cat.toUpperCase(),
@@ -1878,7 +1918,8 @@ class PdfReportService {
                     ),
                     pw.SizedBox(height: 4),
                     pw.Table(
-                      border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
+                      border: pw.TableBorder.all(
+                          color: PdfColors.grey300, width: 0.5),
                       columnWidths: {
                         0: const pw.FixedColumnWidth(28),
                         1: const pw.FlexColumnWidth(4),
@@ -1888,18 +1929,22 @@ class PdfReportService {
                       children: rows,
                     ),
                     pw.Container(
-                      padding: const pw.EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+                      padding: const pw.EdgeInsets.symmetric(
+                          vertical: 3, horizontal: 6),
                       decoration: pw.BoxDecoration(
                         color: PdfColors.grey100,
-                        border: pw.Border.all(color: PdfColors.grey300, width: 0.5),
+                        border:
+                            pw.Border.all(color: PdfColors.grey300, width: 0.5),
                       ),
                       child: pw.Row(
                         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                         children: [
                           pw.Text('TOTAL $cat',
-                              style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 8)),
+                              style: pw.TextStyle(
+                                  fontWeight: pw.FontWeight.bold, fontSize: 8)),
                           pw.Text('${catTotal.toStringAsFixed(3)} MT',
-                              style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 8)),
+                              style: pw.TextStyle(
+                                  fontWeight: pw.FontWeight.bold, fontSize: 8)),
                         ],
                       ),
                     ),
@@ -2500,8 +2545,7 @@ class PdfReportService {
       grouped.putIfAbsent(cat, () => []);
       grouped[cat]!.add(e);
     }
-    final categories = grouped.keys.toList()
-      ..sort(ItemOrderUtil.compare);
+    final categories = grouped.keys.toList()..sort(ItemOrderUtil.compare);
 
     doc.addPage(
       pw.MultiPage(
@@ -2546,7 +2590,8 @@ class PdfReportService {
                     itemName: existing.itemName,
                     category: existing.category,
                     size: existing.size,
-                    currentStockMT: existing.currentStockMT + item.currentStockMT,
+                    currentStockMT:
+                        existing.currentStockMT + item.currentStockMT,
                     minStock: existing.minStock,
                     location: existing.location == item.location
                         ? existing.location
@@ -2585,27 +2630,43 @@ class PdfReportService {
                   children: [
                     pw.Container(
                       alignment: pw.Alignment.center,
-                      padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                      padding: const pw.EdgeInsets.symmetric(
+                          vertical: 4, horizontal: 4),
                       child: pw.Text('#',
-                          style: pw.TextStyle(color: PdfColors.white, fontWeight: pw.FontWeight.bold, fontSize: 8)),
+                          style: pw.TextStyle(
+                              color: PdfColors.white,
+                              fontWeight: pw.FontWeight.bold,
+                              fontSize: 8)),
                     ),
                     pw.Container(
                       alignment: pw.Alignment.centerLeft,
-                      padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                      padding: const pw.EdgeInsets.symmetric(
+                          vertical: 4, horizontal: 6),
                       child: pw.Text('Size Description',
-                          style: pw.TextStyle(color: PdfColors.white, fontWeight: pw.FontWeight.bold, fontSize: 8)),
+                          style: pw.TextStyle(
+                              color: PdfColors.white,
+                              fontWeight: pw.FontWeight.bold,
+                              fontSize: 8)),
                     ),
                     pw.Container(
                       alignment: pw.Alignment.centerRight,
-                      padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                      padding: const pw.EdgeInsets.symmetric(
+                          vertical: 4, horizontal: 6),
                       child: pw.Text('Current Stock (MT)',
-                          style: pw.TextStyle(color: PdfColors.white, fontWeight: pw.FontWeight.bold, fontSize: 8)),
+                          style: pw.TextStyle(
+                              color: PdfColors.white,
+                              fontWeight: pw.FontWeight.bold,
+                              fontSize: 8)),
                     ),
                     pw.Container(
                       alignment: pw.Alignment.center,
-                      padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                      padding: const pw.EdgeInsets.symmetric(
+                          vertical: 4, horizontal: 4),
                       child: pw.Text('Status',
-                          style: pw.TextStyle(color: PdfColors.white, fontWeight: pw.FontWeight.bold, fontSize: 8)),
+                          style: pw.TextStyle(
+                              color: PdfColors.white,
+                              fontWeight: pw.FontWeight.bold,
+                              fontSize: 8)),
                     ),
                   ],
                 ),
@@ -2620,7 +2681,8 @@ class PdfReportService {
                     _pSizeLabel(e.itemName, e.size, unitWeight);
 
                 final bool isDeficit = e.currentStockMT < -0.0001;
-                final bool isZero = !isDeficit && e.currentStockMT.abs() <= 0.0001;
+                final bool isZero =
+                    !isDeficit && e.currentStockMT.abs() <= 0.0001;
                 final String status = isDeficit
                     ? 'DEFICIT'
                     : (isZero ? 'OUT OF STOCK' : 'LOW STOCK');
@@ -2637,30 +2699,43 @@ class PdfReportService {
                     children: [
                       pw.Container(
                         alignment: pw.Alignment.center,
-                        padding: const pw.EdgeInsets.symmetric(vertical: 3, horizontal: 4),
+                        padding: const pw.EdgeInsets.symmetric(
+                            vertical: 3, horizontal: 4),
                         child: pw.Text('$rowIdx',
-                            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+                            style: const pw.TextStyle(
+                                fontSize: 8, color: PdfColors.grey700)),
                       ),
                       pw.Container(
                         alignment: pw.Alignment.centerLeft,
-                        padding: const pw.EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+                        padding: const pw.EdgeInsets.symmetric(
+                            vertical: 3, horizontal: 6),
                         child: pw.Text('${e.itemName} - $formattedSize',
-                            style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.black)),
+                            style: pw.TextStyle(
+                                fontSize: 8,
+                                fontWeight: pw.FontWeight.bold,
+                                color: PdfColors.black)),
                       ),
                       pw.Container(
                         alignment: pw.Alignment.centerRight,
-                        padding: const pw.EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+                        padding: const pw.EdgeInsets.symmetric(
+                            vertical: 3, horizontal: 6),
                         child: pw.Text(e.currentStockMT.toStringAsFixed(3),
                             style: pw.TextStyle(
                                 fontSize: 8,
                                 fontWeight: pw.FontWeight.bold,
-                                color: (isDeficit || isZero) ? PdfColor.fromHex('#DC2626') : PdfColors.black)),
+                                color: (isDeficit || isZero)
+                                    ? PdfColor.fromHex('#DC2626')
+                                    : PdfColors.black)),
                       ),
                       pw.Container(
                         alignment: pw.Alignment.center,
-                        padding: const pw.EdgeInsets.symmetric(vertical: 3, horizontal: 4),
+                        padding: const pw.EdgeInsets.symmetric(
+                            vertical: 3, horizontal: 4),
                         child: pw.Text(status,
-                            style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: statusColor)),
+                            style: pw.TextStyle(
+                                fontSize: 8,
+                                fontWeight: pw.FontWeight.bold,
+                                color: statusColor)),
                       ),
                     ],
                   ),
@@ -2674,7 +2749,8 @@ class PdfReportService {
                     crossAxisAlignment: pw.CrossAxisAlignment.stretch,
                     children: [
                       pw.Container(
-                        padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                        padding: const pw.EdgeInsets.symmetric(
+                            vertical: 4, horizontal: 6),
                         decoration: pw.BoxDecoration(color: PdfColors.grey200),
                         child: pw.Text(
                           cat.toUpperCase(),
@@ -2687,7 +2763,8 @@ class PdfReportService {
                       ),
                       pw.SizedBox(height: 4),
                       pw.Table(
-                        border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
+                        border: pw.TableBorder.all(
+                            color: PdfColors.grey300, width: 0.5),
                         columnWidths: {
                           0: const pw.FixedColumnWidth(28),
                           1: const pw.FlexColumnWidth(4),
@@ -2697,18 +2774,24 @@ class PdfReportService {
                         children: rows,
                       ),
                       pw.Container(
-                        padding: const pw.EdgeInsets.symmetric(vertical: 3, horizontal: 6),
+                        padding: const pw.EdgeInsets.symmetric(
+                            vertical: 3, horizontal: 6),
                         decoration: pw.BoxDecoration(
                           color: PdfColors.grey100,
-                          border: pw.Border.all(color: PdfColors.grey300, width: 0.5),
+                          border: pw.Border.all(
+                              color: PdfColors.grey300, width: 0.5),
                         ),
                         child: pw.Row(
                           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                           children: [
                             pw.Text('TOTAL $cat',
-                                style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 8)),
+                                style: pw.TextStyle(
+                                    fontWeight: pw.FontWeight.bold,
+                                    fontSize: 8)),
                             pw.Text('${catTotal.toStringAsFixed(3)} MT',
-                                style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 8)),
+                                style: pw.TextStyle(
+                                    fontWeight: pw.FontWeight.bold,
+                                    fontSize: 8)),
                           ],
                         ),
                       ),
@@ -4059,7 +4142,8 @@ class PdfReportService {
           selectedLocation: 'ALL',
         );
       } catch (e) {
-        debugPrint('[generateStockLedgerReport] Error fetching opening map: $e');
+        debugPrint(
+            '[generateStockLedgerReport] Error fetching opening map: $e');
       }
     }
 
@@ -4106,11 +4190,14 @@ class PdfReportService {
       for (var variantKey in variantMap.keys) {
         final variantTxs = variantMap[variantKey]!
           ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
-        
-        final double initialVariantOpen = skuOpeningMap[variantKey]?['opening'] is num
+
+        final double initialVariantOpen = skuOpeningMap[variantKey]?['opening']
+                is num
             ? (skuOpeningMap[variantKey]!['opening'] as num).toDouble()
-            : (double.tryParse(skuOpeningMap[variantKey]?['opening']?.toString() ?? '') ?? 0.0);
-        
+            : (double.tryParse(
+                    skuOpeningMap[variantKey]?['opening']?.toString() ?? '') ??
+                0.0);
+
         double runningStock = initialVariantOpen;
         catTotalOpen += initialVariantOpen;
 
@@ -4211,7 +4298,8 @@ class PdfReportService {
                         : PdfColors.grey700),
                 _buildKpiCard('TOTAL INWARD STOCK',
                     formatDisplayMT(globalTotalIn, unsigned: true), softGreen),
-                _buildKpiCard('TOTAL OUTWARD STOCK',
+                _buildKpiCard(
+                    'TOTAL OUTWARD STOCK',
                     formatDisplayMT(globalTotalOut, unsigned: true),
                     softCrimson),
                 _buildKpiCard(
@@ -4494,9 +4582,8 @@ class PdfReportService {
         ]);
       }
     } else {
-      final String dirLabel = normMove == 'inward'
-          ? 'IN'
-          : (normMove == 'outward' ? 'OUT' : 'ALL');
+      final String dirLabel =
+          normMove == 'inward' ? 'IN' : (normMove == 'outward' ? 'OUT' : 'ALL');
       for (final mat in result.byMaterial) {
         if (mat.handMt > 0.0001) {
           tableData.add([
@@ -4549,7 +4636,8 @@ class PdfReportService {
       fmtRs(result.combined.totalCharge),
     ]);
 
-    final int grandRowIdx = tableData.length; // +1 header row = tableData.length
+    final int grandRowIdx =
+        tableData.length; // +1 header row = tableData.length
 
     doc.addPage(
       pw.MultiPage(
@@ -4564,8 +4652,7 @@ class PdfReportService {
                   const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: pw.BoxDecoration(
                 color: PdfColor.fromHex('#F8FAFC'),
-                borderRadius:
-                    const pw.BorderRadius.all(pw.Radius.circular(4)),
+                borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
                 border: pw.Border.all(
                     color: PdfColor.fromHex('#CBD5E1'), width: 0.5),
               ),
@@ -4599,8 +4686,7 @@ class PdfReportService {
               padding: const pw.EdgeInsets.all(10),
               decoration: pw.BoxDecoration(
                 color: PdfColor.fromHex('#F1F5F9'),
-                borderRadius:
-                    const pw.BorderRadius.all(pw.Radius.circular(4)),
+                borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
                 border: pw.Border.all(
                     color: PdfColor.fromHex('#94A3B8'), width: 0.6),
               ),

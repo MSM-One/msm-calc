@@ -69,7 +69,8 @@ void main() {
     });
 
     test('resolves against cached profile map if available', () {
-      DataRepository.userProfileLookupMap['4266395b-b99b-435d-a05e-f5ba138e68db'] =
+      DataRepository
+              .userProfileLookupMap['4266395b-b99b-435d-a05e-f5ba138e68db'] =
           'Ramesh (Supervisor)';
 
       final tx = StockTransaction(
@@ -86,7 +87,9 @@ void main() {
       expect(tx.displayUserName, 'Ramesh (Supervisor)');
     });
 
-    test('StockTransaction.fromJson correctly parses alternative created_by fields', () {
+    test(
+        'StockTransaction.fromJson correctly parses alternative created_by fields',
+        () {
       final json1 = {
         'txn_id': 'TXN_JSON_1',
         'dateTime': '2026-09-09T09:00:00Z',
@@ -118,9 +121,11 @@ void main() {
   });
 
   group('User Attribution Tag UI Placement Tests', () {
-    testWidgets('renders user attribution tag with person icon and clean name on transaction card',
+    testWidgets(
+        'renders user attribution tag with person icon and clean name on transaction card',
         (WidgetTester tester) async {
-      DataRepository.userProfileLookupMap['j2833945@gmail.com'] = 'Admin (Vivek)';
+      DataRepository.userProfileLookupMap['j2833945@gmail.com'] =
+          'Admin (Vivek)';
       final tx = StockTransaction(
         txnId: 'TXN_UI_1',
         dateTime: DateTime(2026, 9, 9, 15, 30),
@@ -140,7 +145,8 @@ void main() {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  Icon(Icons.location_on_outlined, size: 12, color: Colors.grey.shade600),
+                  Icon(Icons.location_on_outlined,
+                      size: 12, color: Colors.grey.shade600),
                   const SizedBox(width: 2),
                   Text(
                     '${tx.location} • ${tx.formattedTime}',
@@ -148,16 +154,19 @@ void main() {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: Colors.blueGrey.shade50,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: Colors.blueGrey.shade200, width: 0.5),
+                      border: Border.all(
+                          color: Colors.blueGrey.shade200, width: 0.5),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.person_outline, size: 11, color: Colors.blueGrey.shade700),
+                        Icon(Icons.person_outline,
+                            size: 11, color: Colors.blueGrey.shade700),
                         const SizedBox(width: 3),
                         Text(
                           tx.displayUserName,

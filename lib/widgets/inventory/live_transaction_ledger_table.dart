@@ -30,7 +30,8 @@ class LiveTransactionLedgerTable extends StatefulWidget {
       _LiveTransactionLedgerTableState();
 }
 
-class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable> {
+class _LiveTransactionLedgerTableState
+    extends State<LiveTransactionLedgerTable> {
   final DateFormat _timeFormat = DateFormat('dd/MM hh:mm a');
   final TextEditingController _searchCtrl = TextEditingController();
 
@@ -119,16 +120,24 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
               dateTime: dt,
               itemName: (row['item_name'] ?? '').toString(),
               size: (row['size'] ?? row['size_label'] ?? '').toString(),
-              type: (row['type'] ?? row['txn_type'] ?? 'IN').toString().toUpperCase(),
+              type: (row['type'] ?? row['txn_type'] ?? 'IN')
+                  .toString()
+                  .toUpperCase(),
               qtyMT: (row['qty_mt'] as num?)?.toDouble() ?? 0.0,
               location: (row['location'] ?? 'YARD').toString().toUpperCase(),
               toLocation: row['to_location']?.toString().toUpperCase(),
               invoiceNo: (row['invoice_no'] ?? row['bill_no'] ?? '').toString(),
               lorryNo: (row['lorry_no'] ?? '').toString(),
-              transportCo: (row['transport_co'] ?? row['transport_name'] ?? '').toString(),
+              transportCo: (row['transport_co'] ?? row['transport_name'] ?? '')
+                  .toString(),
               driverName: (row['driver_name'] ?? '').toString(),
               driverPhone: (row['driver_phone'] ?? '').toString(),
-              partyName: (row['party_name'] ?? row['party'] ?? row['vendor_name'] ?? row['customer_name'] ?? '').toString(),
+              partyName: (row['party_name'] ??
+                      row['party'] ??
+                      row['vendor_name'] ??
+                      row['customer_name'] ??
+                      '')
+                  .toString(),
               note: (row['note'] ?? '').toString(),
               user: (row['user_name'] ?? row['user'] ?? '').toString(),
               isReversed: row['is_reversed'] == true,
@@ -202,18 +211,21 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
           children: [
             Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626)),
             SizedBox(width: 8),
-            Text('Reverse Transaction?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text('Reverse Transaction?',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
         ),
         content: Text(
           'Are you sure you want to reverse transaction #${tx.txnId}?\n'
           'This will cancel ${tx.qtyMT.toStringAsFixed(3)} MT of ${tx.itemName} (${tx.size}) and restore the stock ledger.',
-          style: const TextStyle(fontSize: 13, height: 1.4, color: Color(0xFF334155)),
+          style: const TextStyle(
+              fontSize: 13, height: 1.4, color: Color(0xFF334155)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel', style: TextStyle(color: Color(0xFF64748B))),
+            child: const Text('Cancel',
+                style: TextStyle(color: Color(0xFF64748B))),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -221,7 +233,8 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
               backgroundColor: const Color(0xFFDC2626),
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
             ),
             child: const Text('Confirm Reversal'),
           ),
@@ -233,8 +246,7 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
       try {
         await SupabaseService.client
             .from('transactions')
-            .update({'is_reversed': true})
-            .eq('txn_id', tx.txnId);
+            .update({'is_reversed': true}).eq('txn_id', tx.txnId);
 
         await DataRepository.getERPStockAsync(null, forceRefresh: true);
         notifyStockDataChanged();
@@ -283,7 +295,8 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
               // ── TABLE CONTENT ──
               Expanded(
                 child: _isLoading && _transactions.isEmpty
-                    ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                    ? const Center(
+                        child: CircularProgressIndicator(strokeWidth: 2))
                     : filtered.isEmpty
                         ? _buildEmptyState()
                         : isDesktop
@@ -311,7 +324,8 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
               const Expanded(
                 child: Row(
                   children: [
-                    Icon(Icons.receipt_long_rounded, size: 18, color: Color(0xFF0F172A)),
+                    Icon(Icons.receipt_long_rounded,
+                        size: 18, color: Color(0xFF0F172A)),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -365,12 +379,15 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
                   child: VerticalDivider(
                       width: 8, thickness: 1, color: Color(0xFFCBD5E1)),
                 ),
-                _buildLocationFilterPill('ALL', 'All Loc', Icons.domain_outlined),
-                _buildLocationFilterPill('YARD', 'Yard', Icons.warehouse_outlined),
+                _buildLocationFilterPill(
+                    'ALL', 'All Loc', Icons.domain_outlined),
+                _buildLocationFilterPill(
+                    'YARD', 'Yard', Icons.warehouse_outlined),
                 _buildLocationFilterPill(
                     'FACTORY', 'Factory', Icons.factory_outlined),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 180, maxWidth: 260),
+                  constraints:
+                      const BoxConstraints(minWidth: 180, maxWidth: 260),
                   child: SizedBox(
                     height: 32,
                     child: _buildSearchTextField(),
@@ -409,11 +426,14 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      _buildLocationFilterPill('ALL', 'All Locations', Icons.domain_outlined),
+                      _buildLocationFilterPill(
+                          'ALL', 'All Locations', Icons.domain_outlined),
                       const SizedBox(width: 6),
-                      _buildLocationFilterPill('YARD', 'Yard', Icons.warehouse_outlined),
+                      _buildLocationFilterPill(
+                          'YARD', 'Yard', Icons.warehouse_outlined),
                       const SizedBox(width: 6),
-                      _buildLocationFilterPill('FACTORY', 'Factory', Icons.factory_outlined),
+                      _buildLocationFilterPill(
+                          'FACTORY', 'Factory', Icons.factory_outlined),
                     ],
                   ),
                 ),
@@ -432,10 +452,12 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
       decoration: InputDecoration(
         hintText: 'Search item, size, user, vehicle, party...',
         hintStyle: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
-        prefixIcon: const Icon(Icons.search_rounded, size: 14, color: Color(0xFF64748B)),
+        prefixIcon: const Icon(Icons.search_rounded,
+            size: 14, color: Color(0xFF64748B)),
         suffixIcon: _searchQuery.isNotEmpty
             ? IconButton(
-                icon: const Icon(Icons.clear_rounded, size: 14, color: Color(0xFF64748B)),
+                icon: const Icon(Icons.clear_rounded,
+                    size: 14, color: Color(0xFF64748B)),
                 splashRadius: 12,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
@@ -476,7 +498,8 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
           color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: isSelected ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0),
+            color:
+                isSelected ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0),
           ),
         ),
         child: Text(
@@ -503,7 +526,8 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
           color: isSelected ? const Color(0xFFD32F2F) : const Color(0xFFF8FAFC),
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: isSelected ? const Color(0xFFD32F2F) : const Color(0xFFE2E8F0),
+            color:
+                isSelected ? const Color(0xFFD32F2F) : const Color(0xFFE2E8F0),
           ),
         ),
         child: Row(
@@ -542,13 +566,49 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
           columnSpacing: 14,
           headingRowColor: WidgetStateProperty.all(const Color(0xFFF8FAFC)),
           columns: const [
-            DataColumn(label: Text('TIME', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF64748B)))),
-            DataColumn(label: Text('TYPE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF64748B)))),
-            DataColumn(label: Text('ITEM & SIZE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF64748B)))),
-            DataColumn(numeric: true, label: Text('WEIGHT (MT)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF64748B)))),
-            DataColumn(label: Text('LOCATION', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF64748B)))),
-            DataColumn(label: Text('VEHICLE / REF', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF64748B)))),
-            DataColumn(label: Text('ACTIONS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF64748B)))),
+            DataColumn(
+                label: Text('TIME',
+                    style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF64748B)))),
+            DataColumn(
+                label: Text('TYPE',
+                    style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF64748B)))),
+            DataColumn(
+                label: Text('ITEM & SIZE',
+                    style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF64748B)))),
+            DataColumn(
+                numeric: true,
+                label: Text('WEIGHT (MT)',
+                    style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF64748B)))),
+            DataColumn(
+                label: Text('LOCATION',
+                    style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF64748B)))),
+            DataColumn(
+                label: Text('VEHICLE / REF',
+                    style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF64748B)))),
+            DataColumn(
+                label: Text('ACTIONS',
+                    style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF64748B)))),
           ],
           rows: list.asMap().entries.map((entry) {
             final int index = entry.key;
@@ -558,7 +618,8 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
             return DataRow(
               color: WidgetStateProperty.resolveWith<Color>((states) {
                 if (tx.isReversed) return const Color(0xFFFEF2F2);
-                if (states.contains(WidgetState.hovered)) return const Color(0xFFF1F5F9);
+                if (states.contains(WidgetState.hovered))
+                  return const Color(0xFFF1F5F9);
                 return isZebra ? const Color(0xFFF8FAFC) : Colors.white;
               }),
               cells: [
@@ -572,23 +633,29 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
                         _timeFormat.format(tx.dateTime),
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: tx.isReversed ? const Color(0xFF94A3B8) : const Color(0xFF475569),
-                          decoration: tx.isReversed ? TextDecoration.lineThrough : null,
+                          color: tx.isReversed
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF475569),
+                          decoration:
+                              tx.isReversed ? TextDecoration.lineThrough : null,
                         ),
                       ),
                       if (tx.displayUserName.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 1),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF1F5F9),
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: const Color(0xFFCBD5E1), width: 0.5),
+                            border: Border.all(
+                                color: const Color(0xFFCBD5E1), width: 0.5),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.person_outline, size: 9.5, color: Color(0xFF64748B)),
+                              const Icon(Icons.person_outline,
+                                  size: 9.5, color: Color(0xFF64748B)),
                               const SizedBox(width: 2.5),
                               ConstrainedBox(
                                 constraints: const BoxConstraints(maxWidth: 85),
@@ -623,13 +690,17 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: tx.isReversed ? const Color(0xFF94A3B8) : const Color(0xFF0F172A),
-                          decoration: tx.isReversed ? TextDecoration.lineThrough : null,
+                          color: tx.isReversed
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF0F172A),
+                          decoration:
+                              tx.isReversed ? TextDecoration.lineThrough : null,
                         ),
                       ),
                       Text(
                         formatSizeDisplay(tx.itemName, tx.size),
-                        style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                        style: const TextStyle(
+                            fontSize: 10.5, color: Color(0xFF64748B)),
                       ),
                     ],
                   ),
@@ -646,7 +717,8 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
                           : tx.type == 'IN'
                               ? const Color(0xFF059669)
                               : const Color(0xFF0F172A),
-                      decoration: tx.isReversed ? TextDecoration.lineThrough : null,
+                      decoration:
+                          tx.isReversed ? TextDecoration.lineThrough : null,
                     ),
                   ),
                 ),
@@ -656,7 +728,10 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
                     tx.type == 'TRANSFER'
                         ? '${tx.location} ➔ ${tx.toLocation ?? '—'}'
                         : tx.location,
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+                    style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF334155)),
                   ),
                 ),
                 // Vehicle / Ref
@@ -668,10 +743,17 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
                       Text(
                         (tx.lorryNo != null && tx.lorryNo!.trim().isNotEmpty)
                             ? tx.lorryNo!.trim()
-                            : ((tx.partyName != null && tx.partyName!.trim().isNotEmpty)
+                            : ((tx.partyName != null &&
+                                    tx.partyName!.trim().isNotEmpty)
                                 ? tx.partyName!.trim()
-                                : ((tx.invoiceNo != null && tx.invoiceNo!.trim().isNotEmpty) ? tx.invoiceNo!.trim() : '—')),
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+                                : ((tx.invoiceNo != null &&
+                                        tx.invoiceNo!.trim().isNotEmpty)
+                                    ? tx.invoiceNo!.trim()
+                                    : '—')),
+                        style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F172A)),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -681,7 +763,10 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
                           tx.lorryNo!.trim().isNotEmpty)
                         Text(
                           tx.partyName!.trim(),
-                          style: const TextStyle(fontSize: 10, color: Color(0xFF475569), fontWeight: FontWeight.w500),
+                          style: const TextStyle(
+                              fontSize: 10,
+                              color: Color(0xFF475569),
+                              fontWeight: FontWeight.w500),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         )
@@ -691,7 +776,8 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
                           tx.lorryNo!.trim().isNotEmpty)
                         Text(
                           'Ref: ${tx.invoiceNo!.trim()}',
-                          style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                          style: const TextStyle(
+                              fontSize: 10, color: Color(0xFF64748B)),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -705,15 +791,18 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
                     children: [
                       // Print Gate Pass Slip
                       IconButton(
-                        icon: const Icon(Icons.print_outlined, size: 16, color: Color(0xFF475569)),
+                        icon: const Icon(Icons.print_outlined,
+                            size: 16, color: Color(0xFF475569)),
                         tooltip: 'Print Gate Pass Slip',
                         splashRadius: 16,
-                        onPressed: () => TransactionSlipService.printSlip(context, tx),
+                        onPressed: () =>
+                            TransactionSlipService.printSlip(context, tx),
                       ),
                       // Reverse Transaction (if not already reversed)
                       if (!tx.isReversed)
                         IconButton(
-                          icon: const Icon(Icons.undo_rounded, size: 16, color: Color(0xFFDC2626)),
+                          icon: const Icon(Icons.undo_rounded,
+                              size: 16, color: Color(0xFFDC2626)),
                           tooltip: 'Reverse Transaction',
                           splashRadius: 16,
                           onPressed: () => _promptReversal(tx),
@@ -748,7 +837,8 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
           refParts.add(party);
         } else if (invoice.isNotEmpty && invoice != vehicle) {
           refParts.add('Ref: $invoice');
-        } else if (tx.transportCo != null && tx.transportCo!.trim().isNotEmpty) {
+        } else if (tx.transportCo != null &&
+            tx.transportCo!.trim().isNotEmpty) {
           refParts.add(tx.transportCo!.trim());
         }
         final refText = refParts.join(' • ');
@@ -756,10 +846,14 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
         return Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: tx.isReversed ? const Color(0xFFFEF2F2) : const Color(0xFFF8FAFC),
+            color: tx.isReversed
+                ? const Color(0xFFFEF2F2)
+                : const Color(0xFFF8FAFC),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: tx.isReversed ? const Color(0xFFFECACA) : const Color(0xFFE2E8F0),
+              color: tx.isReversed
+                  ? const Color(0xFFFECACA)
+                  : const Color(0xFFE2E8F0),
             ),
           ),
           child: Column(
@@ -774,7 +868,9 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: tx.isReversed ? const Color(0xFF94A3B8) : const Color(0xFF0F172A),
+                      color: tx.isReversed
+                          ? const Color(0xFF94A3B8)
+                          : const Color(0xFF0F172A),
                     ),
                   ),
                 ],
@@ -793,7 +889,8 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
                 const SizedBox(height: 5),
                 Row(
                   children: [
-                    const Icon(Icons.local_shipping_outlined, size: 13, color: Color(0xFF475569)),
+                    const Icon(Icons.local_shipping_outlined,
+                        size: 13, color: Color(0xFF475569)),
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
@@ -823,25 +920,30 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.location_on_outlined, size: 12, color: Colors.grey.shade600),
+                            Icon(Icons.location_on_outlined,
+                                size: 12, color: Colors.grey.shade600),
                             const SizedBox(width: 2),
                             Text(
                               '${tx.location}${tx.toLocation != null ? ' ➔ ${tx.toLocation}' : ''} • ${_timeFormat.format(tx.dateTime)}',
-                              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                              style: TextStyle(
+                                  fontSize: 11, color: Colors.grey.shade600),
                             ),
                           ],
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
                             color: Colors.blueGrey.shade50,
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: Colors.blueGrey.shade200, width: 0.5),
+                            border: Border.all(
+                                color: Colors.blueGrey.shade200, width: 0.5),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.person_outline, size: 11, color: Colors.blueGrey.shade700),
+                              Icon(Icons.person_outline,
+                                  size: 11, color: Colors.blueGrey.shade700),
                               const SizedBox(width: 3),
                               Text(
                                 tx.displayUserName,
@@ -864,12 +966,14 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
                         icon: const Icon(Icons.print_outlined, size: 16),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
-                        onPressed: () => TransactionSlipService.printSlip(context, tx),
+                        onPressed: () =>
+                            TransactionSlipService.printSlip(context, tx),
                       ),
                       if (!tx.isReversed) ...[
                         const SizedBox(width: 10),
                         IconButton(
-                          icon: const Icon(Icons.undo_rounded, size: 16, color: Color(0xFFDC2626)),
+                          icon: const Icon(Icons.undo_rounded,
+                              size: 16, color: Color(0xFFDC2626)),
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
                           onPressed: () => _promptReversal(tx),
@@ -957,7 +1061,8 @@ class _LiveTransactionLedgerTableState extends State<LiveTransactionLedgerTable>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.inventory_2_outlined, size: 36, color: Colors.grey.shade400),
+          Icon(Icons.inventory_2_outlined,
+              size: 36, color: Colors.grey.shade400),
           const SizedBox(height: 8),
           const Text(
             'No matching transactions found',

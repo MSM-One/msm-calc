@@ -32,8 +32,8 @@ import '../constants/enterprise_design_tokens.dart';
 import '../services/auth_service.dart';
 import '../services/access_guard.dart';
 import '../core/app_permissions.dart';
-import '../services/app_update_service.dart';
 import '../widgets/app_version_badge.dart';
+import '../widgets/check_for_updates_tile.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -81,13 +81,6 @@ class _DashboardScreenState extends State<DashboardScreen>
       const Duration(seconds: 30),
       (_) => _refreshCurrentUserData(),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future.delayed(const Duration(milliseconds: 500), () {
-        if (mounted) {
-          AppUpdateService.checkForUpdates(context);
-        }
-      });
-    });
   }
 
   @override
@@ -670,9 +663,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             MaterialPageRoute(
               builder: (_) => ScreenGate(
                 canAccess: (s) =>
-                    s.isAdmin ||
-                    s.role == StockRole.ADMIN ||
-                    s.canAccessUsers,
+                    s.isAdmin || s.role == StockRole.ADMIN || s.canAccessUsers,
                 screenName: 'Users',
                 child: const ManageUsersScreen(),
               ),
@@ -688,9 +679,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             MaterialPageRoute(
               builder: (_) => ScreenGate(
                 canAccess: (s) =>
-                    s.isAdmin ||
-                    s.role == StockRole.ADMIN ||
-                    !isSalesOnly,
+                    s.isAdmin || s.role == StockRole.ADMIN || !isSalesOnly,
                 screenName: 'Sales Document Center',
                 child: const SalesDocumentCenterScreen(),
               ),
@@ -714,7 +703,6 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
     ];
 
-
     return Scaffold(
       backgroundColor: const Color(0xFFF7F9FC),
       body: RefreshIndicator(
@@ -727,14 +715,13 @@ class _DashboardScreenState extends State<DashboardScreen>
             children: [
               _buildMobileHeader(),
               Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 18, vertical: 20),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
                 child: GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: mobileCards.length,
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     crossAxisSpacing: 14,
                     mainAxisSpacing: 14,
@@ -916,8 +903,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
           child: Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -1364,316 +1350,325 @@ class _ProfileBottomSheetContentState
         right: 24,
         top: 12,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Drag Handle
-          Center(
-            child: Container(
-              width: 44,
-              height: 5,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Header Row with Title & Close Icon
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const SizedBox(width: 36),
-              const Text(
-                "Profile Settings",
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: textDarkColor,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.close_rounded,
-                      size: 18, color: textMutedColor),
-                ),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-
-          // Stylized Avatar & Camera Badge
-          Stack(
-            alignment: Alignment.bottomRight,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    colors: [crimsonColor, darkCrimson],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-                child: Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: widget.photoUrl != null
-                      ? CircleAvatar(
-                          radius: 40,
-                          backgroundImage: NetworkImage(widget.photoUrl!),
-                        )
-                      : CircleAvatar(
-                          radius: 40,
-                          backgroundColor: crimsonColor.withValues(alpha: 0.1),
-                          child: Text(
-                            widget.initialName.isNotEmpty
-                                ? widget.initialName[0].toUpperCase()
-                                : "U",
-                            style: const TextStyle(
-                              color: crimsonColor,
-                              fontSize: 30,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                ),
-              ),
-              // Camera / Edit Badge
-              Container(
-                padding: const EdgeInsets.all(7),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Drag Handle
+            Center(
+              child: Container(
+                width: 44,
+                height: 5,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [crimsonColor, darkCrimson],
-                  ),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2.5),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x30000000),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.camera_alt_rounded,
-                  color: Colors.white,
-                  size: 14,
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(3),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            widget.initialName.isNotEmpty ? widget.initialName : "User Profile",
-            style: const TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.bold,
-              color: textDarkColor,
-              letterSpacing: -0.3,
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            widget.email,
-            style: const TextStyle(
-              fontSize: 13,
-              color: textMutedColor,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 10),
+            const SizedBox(height: 16),
 
-          // Active Status Pill
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+            // Header Row with Title & Close Icon
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const SizedBox(width: 36),
+                const Text(
+                  "Profile Settings",
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: textDarkColor,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.close_rounded,
+                        size: 18, color: textMutedColor),
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              ],
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+            const SizedBox(height: 20),
+
+            // Stylized Avatar & Camera Badge
+            Stack(
+              alignment: Alignment.bottomRight,
               children: [
                 Container(
-                  width: 7,
-                  height: 7,
+                  padding: const EdgeInsets.all(3),
                   decoration: const BoxDecoration(
-                    color: Color(0xFF10B981),
                     shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [crimsonColor, darkCrimson],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: widget.photoUrl != null
+                        ? CircleAvatar(
+                            radius: 40,
+                            backgroundImage: NetworkImage(widget.photoUrl!),
+                          )
+                        : CircleAvatar(
+                            radius: 40,
+                            backgroundColor:
+                                crimsonColor.withValues(alpha: 0.1),
+                            child: Text(
+                              widget.initialName.isNotEmpty
+                                  ? widget.initialName[0].toUpperCase()
+                                  : "U",
+                              style: const TextStyle(
+                                color: crimsonColor,
+                                fontSize: 30,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
                   ),
                 ),
-                const SizedBox(width: 6),
-                const Text(
-                  "Metaroll SteelMart User",
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF475569),
+                // Camera / Edit Badge
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [crimsonColor, darkCrimson],
+                    ),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2.5),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x30000000),
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.camera_alt_rounded,
+                    color: Colors.white,
+                    size: 14,
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            Text(
+              widget.initialName.isNotEmpty
+                  ? widget.initialName
+                  : "User Profile",
+              style: const TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+                color: textDarkColor,
+                letterSpacing: -0.3,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              widget.email,
+              style: const TextStyle(
+                fontSize: 13,
+                color: textMutedColor,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 10),
 
-          // Inputs Section
-          TextField(
-            controller: _nameController,
-            style: const TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
-              color: textDarkColor,
-            ),
-            decoration: InputDecoration(
-              labelText: "Display Name",
-              labelStyle: const TextStyle(color: textMutedColor, fontSize: 13),
-              hintText: "Enter your full name",
-              prefixIcon: const Icon(Icons.person_outline_rounded,
-                  color: Color(0xFF64748B), size: 20),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: crimsonColor, width: 2),
-              ),
-              filled: true,
-              fillColor: const Color(0xFFF8FAFC),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _phoneController,
-            style: const TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
-              color: textDarkColor,
-            ),
-            decoration: InputDecoration(
-              labelText: "Phone Number",
-              labelStyle: const TextStyle(color: textMutedColor, fontSize: 13),
-              hintText: "+91 98765 43210",
-              prefixIcon: const Icon(Icons.phone_outlined,
-                  color: Color(0xFF64748B), size: 20),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: crimsonColor, width: 2),
-              ),
-              filled: true,
-              fillColor: const Color(0xFFF8FAFC),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            ),
-            keyboardType: TextInputType.phone,
-          ),
-          const SizedBox(height: 24),
-
-          // Save Changes button
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: Container(
+            // Active Status Pill
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                gradient: const LinearGradient(
-                  colors: [crimsonColor, darkCrimson],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x3DEF1C24),
-                    blurRadius: 12,
-                    offset: Offset(0, 5),
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF10B981),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Text(
+                    "Metaroll SteelMart User",
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF475569),
+                    ),
                   ),
                 ],
               ),
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
+            ),
+            const SizedBox(height: 24),
+
+            // Inputs Section
+            TextField(
+              controller: _nameController,
+              style: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
+                color: textDarkColor,
+              ),
+              decoration: InputDecoration(
+                labelText: "Display Name",
+                labelStyle:
+                    const TextStyle(color: textMutedColor, fontSize: 13),
+                hintText: "Enter your full name",
+                prefixIcon: const Icon(Icons.person_outline_rounded,
+                    color: Color(0xFF64748B), size: 20),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: crimsonColor, width: 2),
+                ),
+                filled: true,
+                fillColor: const Color(0xFFF8FAFC),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _phoneController,
+              style: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
+                color: textDarkColor,
+              ),
+              decoration: InputDecoration(
+                labelText: "Phone Number",
+                labelStyle:
+                    const TextStyle(color: textMutedColor, fontSize: 13),
+                hintText: "+91 98765 43210",
+                prefixIcon: const Icon(Icons.phone_outlined,
+                    color: Color(0xFF64748B), size: 20),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: crimsonColor, width: 2),
+                ),
+                filled: true,
+                fillColor: const Color(0xFFF8FAFC),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              ),
+              keyboardType: TextInputType.phone,
+            ),
+            const SizedBox(height: 24),
+
+            // Save Changes button
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: const LinearGradient(
+                    colors: [crimsonColor, darkCrimson],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x3DEF1C24),
+                      blurRadius: 12,
+                      offset: Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  onPressed: () => widget.onSave(
+                      _nameController.text, _phoneController.text),
+                  icon: const Icon(Icons.check_circle_rounded,
+                      color: Colors.white, size: 20),
+                  label: const Text(
+                    "Save Changes",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15.5,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Modern Logout button
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFEF2F2),
+                  side: const BorderSide(color: Color(0xFFFECACA), width: 1),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
+                  foregroundColor: const Color(0xFFDC2626),
                 ),
-                onPressed: () =>
-                    widget.onSave(_nameController.text, _phoneController.text),
-                icon: const Icon(Icons.check_circle_rounded,
-                    color: Colors.white, size: 20),
+                onPressed: widget.onLogout,
+                icon: const Icon(Icons.logout_rounded, size: 18),
                 label: const Text(
-                  "Save Changes",
+                  "Sign Out",
                   style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15.5,
-                    letterSpacing: 0.2,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: Color(0xFFDC2626),
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-
-          // Modern Logout button
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                backgroundColor: const Color(0xFFFEF2F2),
-                side: const BorderSide(color: Color(0xFFFECACA), width: 1),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                foregroundColor: const Color(0xFFDC2626),
-              ),
-              onPressed: widget.onLogout,
-              icon: const Icon(Icons.logout_rounded, size: 18),
-              label: const Text(
-                "Sign Out",
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: Color(0xFFDC2626),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          const AppVersionBadge(showBuildNumber: true),
-          const SizedBox(height: 4),
-        ],
+            const SizedBox(height: 12),
+            const CheckForUpdatesTile(),
+            const SizedBox(height: 8),
+            const AppVersionBadge(showBuildNumber: true),
+            const SizedBox(height: 4),
+          ],
+        ),
       ),
     );
   }

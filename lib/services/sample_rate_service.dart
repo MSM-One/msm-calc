@@ -275,49 +275,105 @@ class SampleRateService {
         label: "25x3",
         defaultWeight: 6.2,
         defaultSd: 3000,
-        matchKeys: ["25X3", "1\" 25X3", "25 X 3", "25*3", "ISA 25X3", "25X25X3"],
+        matchKeys: [
+          "25X3",
+          "1\" 25X3",
+          "25 X 3",
+          "25*3",
+          "ISA 25X3",
+          "25X25X3"
+        ],
       ),
       SampleRateSpec(
         label: "25x5",
         defaultWeight: 10.0,
         defaultSd: 3000,
-        matchKeys: ["25X5", "1\" 25X5", "25 X 5", "25*5", "ISA 25X5", "25X25X5"],
+        matchKeys: [
+          "25X5",
+          "1\" 25X5",
+          "25 X 5",
+          "25*5",
+          "ISA 25X5",
+          "25X25X5"
+        ],
       ),
       SampleRateSpec(
         label: "32x3",
         defaultWeight: 8.5,
         defaultSd: 2500,
-        matchKeys: ["32X3", "1.25\" 32X3", "32 X 3", "32*3", "ISA 32X3", "32X32X3"],
+        matchKeys: [
+          "32X3",
+          "1.25\" 32X3",
+          "32 X 3",
+          "32*3",
+          "ISA 32X3",
+          "32X32X3"
+        ],
       ),
       SampleRateSpec(
         label: "35x5",
         defaultWeight: 14.5,
         defaultSd: 2000,
-        matchKeys: ["35X5", "1.25\" 35X5", "35 X 5", "35*5", "ISA 35X5", "35X35X5"],
+        matchKeys: [
+          "35X5",
+          "1.25\" 35X5",
+          "35 X 5",
+          "35*5",
+          "ISA 35X5",
+          "35X35X5"
+        ],
       ),
       SampleRateSpec(
         label: "40x4",
         defaultWeight: 14.5,
         defaultSd: 1500,
-        matchKeys: ["40X4", "1.5\" 40X4", "40 X 4", "40*4", "ISA 40X4", "40X40X4"],
+        matchKeys: [
+          "40X4",
+          "1.5\" 40X4",
+          "40 X 4",
+          "40*4",
+          "ISA 40X4",
+          "40X40X4"
+        ],
       ),
       SampleRateSpec(
         label: "40x5",
         defaultWeight: 18.0,
         defaultSd: 1000,
-        matchKeys: ["40X5", "1.5\" 40X5", "40 X 5", "40*5", "ISA 40X5", "40X40X5"],
+        matchKeys: [
+          "40X5",
+          "1.5\" 40X5",
+          "40 X 5",
+          "40*5",
+          "ISA 40X5",
+          "40X40X5"
+        ],
       ),
       SampleRateSpec(
         label: "50x5",
         defaultWeight: 21.5,
         defaultSd: 0,
-        matchKeys: ["50X5", "2\" 50X5", "50 X 5", "50*5", "ISA 50X5", "50X50X5"],
+        matchKeys: [
+          "50X5",
+          "2\" 50X5",
+          "50 X 5",
+          "50*5",
+          "ISA 50X5",
+          "50X50X5"
+        ],
       ),
       SampleRateSpec(
         label: "65x5",
         defaultWeight: 30.0,
         defaultSd: 0,
-        matchKeys: ["65X5", "2.5\" 65X5", "65 X 5", "65*5", "ISA 65X5", "65X65X5"],
+        matchKeys: [
+          "65X5",
+          "2.5\" 65X5",
+          "65 X 5",
+          "65*5",
+          "ISA 65X5",
+          "65X65X5"
+        ],
       ),
     ],
     "MS Channel": [
@@ -325,19 +381,40 @@ class SampleRateService {
         label: "70x35 (3\"X1.5\")",
         defaultWeight: 22.0,
         defaultSd: 2500,
-        matchKeys: ["70X35", "C 70X35", "70X35 (3\"X1.5\")", "70 X 35", "MC 70X35", "ISMC 70X35"],
+        matchKeys: [
+          "70X35",
+          "C 70X35",
+          "70X35 (3\"X1.5\")",
+          "70 X 35",
+          "MC 70X35",
+          "ISMC 70X35"
+        ],
       ),
       SampleRateSpec(
         label: "75x40 (3\"X1.5\")",
         defaultWeight: 36.0,
         defaultSd: 1500,
-        matchKeys: ["75X40", "C 75X40", "75X40 (3\"X1.5\")", "75 X 40", "MC 75X40", "ISMC 75X40"],
+        matchKeys: [
+          "75X40",
+          "C 75X40",
+          "75X40 (3\"X1.5\")",
+          "75 X 40",
+          "MC 75X40",
+          "ISMC 75X40"
+        ],
       ),
       SampleRateSpec(
         label: "100x50 (4\"x 2\")",
         defaultWeight: 56.0,
         defaultSd: 0,
-        matchKeys: ["100X50", "C 100X50", "100X50 (4\"X2\")", "100 X 50", "MC 100X50", "ISMC 100X50"],
+        matchKeys: [
+          "100X50",
+          "C 100X50",
+          "100X50 (4\"X2\")",
+          "100 X 50",
+          "MC 100X50",
+          "ISMC 100X50"
+        ],
       ),
     ],
     "Sqr Bar": [
@@ -457,7 +534,8 @@ class SampleRateService {
             .update({'is_sample_rate_active': isActive})
             .eq('id', sizeId)
             .select();
-        debugPrint('[SampleRateService] SUPABASE UPDATE SUCCESS (by id $sizeId): $res');
+        debugPrint(
+            '[SampleRateService] SUPABASE UPDATE SUCCESS (by id $sizeId): $res');
       } else if (sizeLabel != null && sizeLabel.trim().isNotEmpty) {
         var query = SupabaseService.client
             .from('item_sizes')
@@ -466,7 +544,8 @@ class SampleRateService {
           query = query.eq('material_id', materialId);
         }
         final res = await query.eq('size_label', sizeLabel.trim()).select();
-        debugPrint('[SampleRateService] SUPABASE UPDATE SUCCESS (by label $sizeLabel): $res');
+        debugPrint(
+            '[SampleRateService] SUPABASE UPDATE SUCCESS (by label $sizeLabel): $res');
       }
 
       // Sync local in-memory cache in DataRepository
@@ -475,7 +554,8 @@ class SampleRateService {
       final idx = updatedCache.indexWhere((s) {
         if (sizeId != null && sizeId > 0 && s['id'] == sizeId) return true;
         if (sizeLabel != null && sizeLabel.trim().isNotEmpty) {
-          final sLabel = (s['size_label'] ?? s['label'] ?? '').toString().trim();
+          final sLabel =
+              (s['size_label'] ?? s['label'] ?? '').toString().trim();
           final sMatId = s['material_id'] ?? s['materialId'];
           bool matchMat = materialId == null || sMatId == materialId;
           return matchMat &&
@@ -501,7 +581,8 @@ class SampleRateService {
       final idx = updatedCache.indexWhere((s) {
         if (sizeId != null && sizeId > 0 && s['id'] == sizeId) return true;
         if (sizeLabel != null && sizeLabel.trim().isNotEmpty) {
-          final sLabel = (s['size_label'] ?? s['label'] ?? '').toString().trim();
+          final sLabel =
+              (s['size_label'] ?? s['label'] ?? '').toString().trim();
           return sLabel == sizeLabel.trim() ||
               cleanSizeForMatch(sLabel) == cleanSizeForMatch(sizeLabel);
         }
@@ -642,7 +723,8 @@ class SampleRateService {
     if (currentSizes.length != specs.length) return true;
     if (currentSizes.any((s) => s.isCustom)) return true;
 
-    final specCleanLabels = specs.map((s) => cleanSizeForMatch(s.label)).toSet();
+    final specCleanLabels =
+        specs.map((s) => cleanSizeForMatch(s.label)).toSet();
     for (final s in currentSizes) {
       if (!specCleanLabels.contains(cleanSizeForMatch(s.label))) {
         return true;
@@ -657,10 +739,8 @@ class SampleRateService {
     bool? isSampleRateActive,
   }) async {
     try {
-      var query = SupabaseService.client
-          .from('item_sizes')
-          .select(
-              'id, material_id, size_label, unit_weight_kg, size_difference, is_sample_rate_active');
+      var query = SupabaseService.client.from('item_sizes').select(
+          'id, material_id, size_label, unit_weight_kg, size_difference, is_sample_rate_active');
       if (materialId != null) {
         query = query.eq('material_id', materialId);
       }
@@ -676,7 +756,8 @@ class SampleRateService {
   }
 
   /// Computes baseline benchmark categories populated dynamically from `item_sizes`.
-  static Future<Map<String, List<SampleRateSize>>> fetchBaselineBenchmarkCategories({
+  static Future<Map<String, List<SampleRateSize>>>
+      fetchBaselineBenchmarkCategories({
     bool force = false,
   }) async {
     final Map<String, List<SampleRateSize>> grouped = {};
@@ -688,7 +769,8 @@ class SampleRateService {
 
     // If direct Supabase fetch succeeded, update DataRepository cache
     if (supabaseItemSizes.isNotEmpty) {
-      final List<Map<String, dynamic>> updatedCache = List.from(DataRepository.itemSizesNotifier.value);
+      final List<Map<String, dynamic>> updatedCache =
+          List.from(DataRepository.itemSizesNotifier.value);
       for (final row in supabaseItemSizes) {
         final id = row['id'];
         final idx = updatedCache.indexWhere((item) => item['id'] == id);
@@ -703,7 +785,8 @@ class SampleRateService {
 
     // Combine raw sizes from Supabase item_sizes, cached notifier, and sheet data
     final cachedSizes = DataRepository.itemSizesNotifier.value;
-    final sheetData = await DataRepository.getSheetDataAsync(null, forceRefresh: force);
+    final sheetData =
+        await DataRepository.getSheetDataAsync(null, forceRefresh: force);
     final List sheetItems = sheetData['items'] as List? ?? [];
 
     for (final catName in orderedCategories) {
@@ -726,16 +809,20 @@ class SampleRateService {
       if (cachedSizes.isNotEmpty) {
         for (final s in cachedSizes) {
           final sMatId = s['material_id'] ?? s['materialId'];
-          final String sMatName = (s['material_name'] ?? s['category'] ?? s['item_name'] ?? '').toString();
+          final String sMatName =
+              (s['material_name'] ?? s['category'] ?? s['item_name'] ?? '')
+                  .toString();
           final String upperMat = sMatName.toUpperCase().trim();
           final String normMat = normalizeCategory(sMatName);
 
           bool matchesMatId = matId != null && sMatId == matId;
-          bool matchesAlias = aliases.any((a) => a.toUpperCase().trim() == upperMat);
+          bool matchesAlias =
+              aliases.any((a) => a.toUpperCase().trim() == upperMat);
           bool matchesNorm = normMat == normCatName;
 
           if (matchesMatId || matchesAlias || matchesNorm) {
-            if (!rawSizes.any((existing) => existing['id'] != null && existing['id'] == s['id'])) {
+            if (!rawSizes.any((existing) =>
+                existing['id'] != null && existing['id'] == s['id'])) {
               rawSizes.add(s);
             }
           }
@@ -762,7 +849,8 @@ class SampleRateService {
           continue;
         }
 
-        bool matchesAlias = aliases.any((a) => a.toUpperCase().trim() == upperSheetCat);
+        bool matchesAlias =
+            aliases.any((a) => a.toUpperCase().trim() == upperSheetCat);
         bool matchesNorm = normSheetCat == normCatName;
         if (matchesAlias || matchesNorm) {
           final List sizesRaw = catItem['sizes'] ?? [];
@@ -788,16 +876,28 @@ class SampleRateService {
         // Step 1: Match by exact ID if available
         if (spec.id != null) {
           for (final s in rawSizes) {
-            final sId = s['id'] is int ? s['id'] as int : int.tryParse(s['id']?.toString() ?? '');
+            final sId = s['id'] is int
+                ? s['id'] as int
+                : int.tryParse(s['id']?.toString() ?? '');
             if (sId != null && sId == spec.id) {
               matchedId = sId;
-              final rawSd = s['size_difference'] ?? s['sd'] ?? s['diffRate'] ?? s['diff_rate'];
-              final rawWeight = s['unit_weight_kg'] ?? s['weight'] ?? s['std_weight'] ?? s['std_wt'];
+              final rawSd = s['size_difference'] ??
+                  s['sd'] ??
+                  s['diffRate'] ??
+                  s['diff_rate'];
+              final rawWeight = s['unit_weight_kg'] ??
+                  s['weight'] ??
+                  s['std_weight'] ??
+                  s['std_wt'];
               if (rawSd != null) {
-                matchedSd = (rawSd is num) ? rawSd : (num.tryParse(rawSd.toString()) ?? spec.defaultSd);
+                matchedSd = (rawSd is num)
+                    ? rawSd
+                    : (num.tryParse(rawSd.toString()) ?? spec.defaultSd);
               }
               if (rawWeight != null) {
-                num parsedW = (rawWeight is num) ? rawWeight : (num.tryParse(rawWeight.toString()) ?? 0);
+                num parsedW = (rawWeight is num)
+                    ? rawWeight
+                    : (num.tryParse(rawWeight.toString()) ?? 0);
                 if (parsedW > 0) matchedWeight = parsedW;
               }
               foundExactMatch = true;
@@ -812,12 +912,16 @@ class SampleRateService {
           final String noSpaceSpecLabel = normSpecLabel.replaceAll(' ', '');
 
           for (final s in rawSizes) {
-            final String rawLabel = (s['size_label'] ?? s['label'] ?? s['size'] ?? '').toString().trim();
+            final String rawLabel =
+                (s['size_label'] ?? s['label'] ?? s['size'] ?? '')
+                    .toString()
+                    .trim();
             if (rawLabel.isEmpty) continue;
             final String normRaw = cleanSizeForMatch(rawLabel);
             final String noSpaceRaw = normRaw.replaceAll(' ', '');
 
-            bool isExact = normRaw == normSpecLabel || noSpaceRaw == noSpaceSpecLabel;
+            bool isExact =
+                normRaw == normSpecLabel || noSpaceRaw == noSpaceSpecLabel;
             bool isKeyMatch = spec.matchKeys.any((k) {
               final String normK = cleanSizeForMatch(k);
               final String noSpaceK = normK.replaceAll(' ', '');
@@ -825,14 +929,26 @@ class SampleRateService {
             });
 
             if (isExact || isKeyMatch) {
-              matchedId = s['id'] is int ? s['id'] as int : int.tryParse(s['id']?.toString() ?? '');
-              final rawSd = s['size_difference'] ?? s['sd'] ?? s['diffRate'] ?? s['diff_rate'];
-              final rawWeight = s['unit_weight_kg'] ?? s['weight'] ?? s['std_weight'] ?? s['std_wt'];
+              matchedId = s['id'] is int
+                  ? s['id'] as int
+                  : int.tryParse(s['id']?.toString() ?? '');
+              final rawSd = s['size_difference'] ??
+                  s['sd'] ??
+                  s['diffRate'] ??
+                  s['diff_rate'];
+              final rawWeight = s['unit_weight_kg'] ??
+                  s['weight'] ??
+                  s['std_weight'] ??
+                  s['std_wt'];
               if (rawSd != null) {
-                matchedSd = (rawSd is num) ? rawSd : (num.tryParse(rawSd.toString()) ?? spec.defaultSd);
+                matchedSd = (rawSd is num)
+                    ? rawSd
+                    : (num.tryParse(rawSd.toString()) ?? spec.defaultSd);
               }
               if (rawWeight != null) {
-                num parsedW = (rawWeight is num) ? rawWeight : (num.tryParse(rawWeight.toString()) ?? 0);
+                num parsedW = (rawWeight is num)
+                    ? rawWeight
+                    : (num.tryParse(rawWeight.toString()) ?? 0);
                 if (parsedW > 0) matchedWeight = parsedW;
               }
               foundExactMatch = true;
@@ -863,7 +979,8 @@ class SampleRateService {
   }
 
   /// Storage key for custom user-created categories list
-  static const String customCategoriesStorageKey = 'sample_rate_custom_categories';
+  static const String customCategoriesStorageKey =
+      'sample_rate_custom_categories';
 
   /// Saves the list of custom created category names to SharedPreferences.
   static Future<void> saveCustomCategories(List<String> categories) async {
@@ -1066,17 +1183,13 @@ class SampleRateService {
       final defaultIds = specs.map((s) => s.id).whereType<int>().toList();
 
       // 1. Reset all sizes for this material in Supabase to is_sample_rate_active = false
-      await SupabaseService.client
-          .from('item_sizes')
-          .update({'is_sample_rate_active': false})
-          .eq('material_id', materialId);
+      await SupabaseService.client.from('item_sizes').update(
+          {'is_sample_rate_active': false}).eq('material_id', materialId);
 
       // 2. Set default benchmark IDs to is_sample_rate_active = true
       if (defaultIds.isNotEmpty) {
-        await SupabaseService.client
-            .from('item_sizes')
-            .update({'is_sample_rate_active': true})
-            .filter('id', 'in', defaultIds);
+        await SupabaseService.client.from('item_sizes').update(
+            {'is_sample_rate_active': true}).filter('id', 'in', defaultIds);
       } else {
         // Fallback: match by label for categories without hardcoded IDs
         for (final spec in specs) {
@@ -1084,9 +1197,12 @@ class SampleRateService {
           final allSizes = DataRepository.itemSizesNotifier.value;
           for (final s in allSizes) {
             final sMatId = s['material_id'] ?? s['materialId'];
-            final sLabel = cleanSizeForMatch((s['size_label'] ?? s['label'] ?? '').toString());
+            final sLabel = cleanSizeForMatch(
+                (s['size_label'] ?? s['label'] ?? '').toString());
             if (sMatId == materialId && sLabel == normSpec) {
-              final sId = s['id'] is int ? s['id'] as int : int.tryParse(s['id']?.toString() ?? '');
+              final sId = s['id'] is int
+                  ? s['id'] as int
+                  : int.tryParse(s['id']?.toString() ?? '');
               if (sId != null) {
                 await setSizeSampleRateActive(sizeId: sId, isActive: true);
               }
@@ -1102,7 +1218,9 @@ class SampleRateService {
         final s = updatedCache[i];
         final sMatId = s['material_id'] ?? s['materialId'];
         if (sMatId == materialId) {
-          final sId = s['id'] is int ? s['id'] as int : int.tryParse(s['id']?.toString() ?? '');
+          final sId = s['id'] is int
+              ? s['id'] as int
+              : int.tryParse(s['id']?.toString() ?? '');
           final isDef = defaultIds.contains(sId);
           updatedCache[i] = {
             ...s,
@@ -1170,10 +1288,13 @@ class SampleRateService {
 
     // 3. Supplement from DataRepository itemSizesNotifier and sheetDataNotifier
     for (final s in DataRepository.itemSizesNotifier.value) {
-      final name =
-          (s['material_name'] ?? s['category'] ?? s['item_name'] ?? s['name'] ?? '')
-              .toString()
-              .trim();
+      final name = (s['material_name'] ??
+              s['category'] ??
+              s['item_name'] ??
+              s['name'] ??
+              '')
+          .toString()
+          .trim();
       if (name.isNotEmpty &&
           !uniqueMaterials.containsKey(normalizeCategory(name))) {
         final id = s['material_id'] ?? s['materialId'];
@@ -1190,7 +1311,8 @@ class SampleRateService {
     final sheetItems =
         DataRepository.sheetDataNotifier.value['items'] as List? ?? [];
     for (final catItem in sheetItems) {
-      final name = (catItem['name'] ?? catItem['item_name'] ?? '').toString().trim();
+      final name =
+          (catItem['name'] ?? catItem['item_name'] ?? '').toString().trim();
       if (name.isNotEmpty &&
           !uniqueMaterials.containsKey(normalizeCategory(name))) {
         uniqueMaterials[normalizeCategory(name)] = {
@@ -1232,7 +1354,9 @@ class SampleRateService {
         for (final s in sizesList) {
           final label = (s['size_label'] ?? '').toString().trim();
           if (label.isEmpty) continue;
-          final sId = s['id'] is int ? s['id'] as int : int.tryParse(s['id']?.toString() ?? '');
+          final sId = s['id'] is int
+              ? s['id'] as int
+              : int.tryParse(s['id']?.toString() ?? '');
           final sd = (s['size_difference'] is num)
               ? s['size_difference']
               : (num.tryParse(s['size_difference']?.toString() ?? '0') ?? 0);
@@ -1270,14 +1394,18 @@ class SampleRateService {
           (normCat.isNotEmpty && normalizeCategory(sMatName) == normCat);
 
       if (match) {
-        final label =
-            (s['size_label'] ?? s['label'] ?? s['size'] ?? '').toString().trim();
+        final label = (s['size_label'] ?? s['label'] ?? s['size'] ?? '')
+            .toString()
+            .trim();
         if (label.isNotEmpty) {
           final cleanKey = cleanSizeForMatch(label);
           if (!uniqueSizes.containsKey(cleanKey)) {
-            final sId = s['id'] is int ? s['id'] as int : int.tryParse(s['id']?.toString() ?? '');
-            final parsedMatId =
-                sMatId is int ? sMatId as int : int.tryParse(sMatId?.toString() ?? '');
+            final sId = s['id'] is int
+                ? s['id'] as int
+                : int.tryParse(s['id']?.toString() ?? '');
+            final parsedMatId = sMatId is int
+                ? sMatId as int
+                : int.tryParse(sMatId?.toString() ?? '');
             final sd = (s['size_difference'] ?? s['sd'] ?? s['diffRate'] ?? 0);
             final num parsedSd =
                 (sd is num) ? sd : (num.tryParse(sd.toString()) ?? 0);
@@ -1309,14 +1437,15 @@ class SampleRateService {
         if (normalizeCategory(sheetName) == normCat) {
           final List sizesRaw = catItem['sizes'] ?? [];
           for (final sr in sizesRaw) {
-            final label =
-                (sr['size_label'] ?? sr['label'] ?? sr['size'] ?? '')
-                    .toString()
-                    .trim();
+            final label = (sr['size_label'] ?? sr['label'] ?? sr['size'] ?? '')
+                .toString()
+                .trim();
             if (label.isNotEmpty) {
               final cleanKey = cleanSizeForMatch(label);
               if (!uniqueSizes.containsKey(cleanKey)) {
-                final sId = sr['id'] is int ? sr['id'] as int : int.tryParse(sr['id']?.toString() ?? '');
+                final sId = sr['id'] is int
+                    ? sr['id'] as int
+                    : int.tryParse(sr['id']?.toString() ?? '');
                 final sd =
                     sr['size_difference'] ?? sr['sd'] ?? sr['diffRate'] ?? 0;
                 final num parsedSd =
@@ -1361,19 +1490,22 @@ class SampleRateService {
     } catch (_) {}
 
     // Fallback to cache if fetch returned empty
-    if (activeRows.isEmpty && DataRepository.itemSizesNotifier.value.isNotEmpty) {
+    if (activeRows.isEmpty &&
+        DataRepository.itemSizesNotifier.value.isNotEmpty) {
       activeRows = DataRepository.itemSizesNotifier.value
           .where((s) => s['is_sample_rate_active'] == true)
           .toList();
     }
 
     // 2. Fetch baseline specifications for fallback matching
-    final baselineGrouped = await fetchBaselineBenchmarkCategories(force: force);
+    final baselineGrouped =
+        await fetchBaselineBenchmarkCategories(force: force);
     final customCats = await loadCustomCategories();
 
     final allCategories = [...orderedCategories];
     for (final c in customCats) {
-      if (!allCategories.any((cat) => normalizeCategory(cat) == normalizeCategory(c))) {
+      if (!allCategories
+          .any((cat) => normalizeCategory(cat) == normalizeCategory(c))) {
         allCategories.add(c);
       }
     }
@@ -1381,9 +1513,12 @@ class SampleRateService {
     // Include custom categories from active database materials
     for (final row in activeRows) {
       final matId = row['material_id'] as int?;
-      final matName = matId != null ? (DataRepository.materialIdToNameMap[matId] ?? '') : '';
+      final matName = matId != null
+          ? (DataRepository.materialIdToNameMap[matId] ?? '')
+          : '';
       if (matName.isNotEmpty &&
-          !allCategories.any((c) => normalizeCategory(c) == normalizeCategory(matName))) {
+          !allCategories
+              .any((c) => normalizeCategory(c) == normalizeCategory(matName))) {
         allCategories.add(matName);
       }
     }
@@ -1400,20 +1535,26 @@ class SampleRateService {
         final rowMatId = row['material_id'];
         final rowMatName = (row['material_name'] ??
                 row['category'] ??
-                (rowMatId is int ? DataRepository.materialIdToNameMap[rowMatId] : '') ??
+                (rowMatId is int
+                    ? DataRepository.materialIdToNameMap[rowMatId]
+                    : '') ??
                 '')
             .toString();
         bool matchId = matId != null && rowMatId == matId;
-        bool matchName = rowMatName.isNotEmpty && normalizeCategory(rowMatName) == normCat;
+        bool matchName =
+            rowMatName.isNotEmpty && normalizeCategory(rowMatName) == normCat;
         return matchId || matchName;
       }).toList();
 
       if (matchingRows.isNotEmpty) {
         final List<SampleRateSize> catActiveSizes = [];
         for (final row in matchingRows) {
-          final label = (row['size_label'] ?? row['label'] ?? '').toString().trim();
+          final label =
+              (row['size_label'] ?? row['label'] ?? '').toString().trim();
           if (label.isEmpty) continue;
-          final sId = row['id'] is int ? row['id'] as int : int.tryParse(row['id']?.toString() ?? '');
+          final sId = row['id'] is int
+              ? row['id'] as int
+              : int.tryParse(row['id']?.toString() ?? '');
           final rowMatId = row['material_id'] is int
               ? row['material_id'] as int
               : int.tryParse(row['material_id']?.toString() ?? '');
@@ -1447,21 +1588,27 @@ class SampleRateService {
 
           for (final pSize in persisted) {
             final cleanP = cleanSizeForMatch(pSize.label);
-            final matchingBaseline = baselineList.where(
-                (b) => cleanSizeForMatch(b.label) == cleanP).firstOrNull;
+            final matchingBaseline = baselineList
+                .where((b) => cleanSizeForMatch(b.label) == cleanP)
+                .firstOrNull;
 
             if (matchingBaseline != null) {
               reconciledList.add(SampleRateSize(
                 matchingBaseline.label,
-                pSize.sd != 0 && pSize.isCustom ? pSize.sd : matchingBaseline.sd,
-                matchingBaseline.weight > 0 ? matchingBaseline.weight : pSize.weight,
+                pSize.sd != 0 && pSize.isCustom
+                    ? pSize.sd
+                    : matchingBaseline.sd,
+                matchingBaseline.weight > 0
+                    ? matchingBaseline.weight
+                    : pSize.weight,
                 id: matchingBaseline.id ?? pSize.id,
                 materialId: matchingBaseline.materialId ?? pSize.materialId,
                 isCustom: false,
                 isSampleRateActive: true,
               ));
             } else {
-              reconciledList.add(pSize.copyWith(isCustom: true, isSampleRateActive: true));
+              reconciledList.add(
+                  pSize.copyWith(isCustom: true, isSampleRateActive: true));
             }
           }
           grouped[catName] = reconciledList;

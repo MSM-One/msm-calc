@@ -243,8 +243,8 @@ class CurrentStockModuleScreen extends StatelessWidget {
           for (final loc in grouped.keys) {
             for (final itemName in grouped[loc]!.keys) {
               final variants = grouped[loc]![itemName]!;
-              double totalQty = variants.fold(
-                  0.0, (sum, v) => sum + (v['qtyMT'] as double));
+              double totalQty =
+                  variants.fold(0.0, (sum, v) => sum + (v['qtyMT'] as double));
               variants.sort((a, b) =>
                   (b['qtyMT'] as double).compareTo(a['qtyMT'] as double));
 
@@ -254,8 +254,8 @@ class CurrentStockModuleScreen extends StatelessWidget {
                 'variants': variants,
               });
             }
-            locationStock[loc]!.sort(
-                (a, b) => b['totalQty'].compareTo(a['totalQty']));
+            locationStock[loc]!
+                .sort((a, b) => b['totalQty'].compareTo(a['totalQty']));
           }
 
           double yardTotal = (locationStock['YARD'] ?? [])
@@ -981,15 +981,17 @@ class CurrentStockItemDetailsScreen extends StatelessWidget {
                     final size = v['size']?.toString() ?? 'Size';
                     final qty = (v['qtyMT'] as num?)?.toDouble() ?? 0.0;
                     final isLow = qty < 5.0;
-                    final double unitWeight = (v['unit_weight_kg'] as num?)?.toDouble() ??
-                        double.tryParse(v['unit_weight_kg']?.toString() ?? '') ??
+                    final double unitWeight = (v['unit_weight_kg'] as num?)
+                            ?.toDouble() ??
+                        double.tryParse(
+                            v['unit_weight_kg']?.toString() ?? '') ??
                         (v['unitWeightKg'] as num?)?.toDouble() ??
                         double.tryParse(v['unitWeightKg']?.toString() ?? '') ??
                         (v['weight'] as num?)?.toDouble() ??
                         double.tryParse(v['weight']?.toString() ?? '') ??
                         0.0;
-                    final String sizeDisplay =
-                        formatSizeDisplay(itemName, size, unitWeight > 0 ? unitWeight : null);
+                    final String sizeDisplay = formatSizeDisplay(
+                        itemName, size, unitWeight > 0 ? unitWeight : null);
 
                     return Container(
                       margin: const EdgeInsets.only(bottom: 8),
@@ -1085,8 +1087,8 @@ Future<Map<String, dynamic>> _buildAvailableStockFromTransactions() async {
   for (final loc in grouped.keys) {
     for (final itemName in grouped[loc]!.keys) {
       final variants = grouped[loc]![itemName]!;
-      double totalQty = variants.fold(
-          0.0, (sum, v) => sum + (v['qtyMT'] as double));
+      double totalQty =
+          variants.fold(0.0, (sum, v) => sum + (v['qtyMT'] as double));
       variants.sort(
           (a, b) => (b['qtyMT'] as double).compareTo(a['qtyMT'] as double));
 
@@ -1096,8 +1098,7 @@ Future<Map<String, dynamic>> _buildAvailableStockFromTransactions() async {
         'variants': variants,
       });
     }
-    locationStock[loc]!.sort(
-        (a, b) => b['totalQty'].compareTo(a['totalQty']));
+    locationStock[loc]!.sort((a, b) => b['totalQty'].compareTo(a['totalQty']));
   }
   return locationStock;
 }

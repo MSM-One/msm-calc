@@ -66,7 +66,8 @@ class _SplashScreenState extends State<SplashScreen> {
         try {
           await AuthService.handlePostLogin(ctx, email);
         } catch (e) {
-          debugPrint('DEBUG: [Splash] PostLogin error ($e) — falling back to Login');
+          debugPrint(
+              'DEBUG: [Splash] PostLogin error ($e) — falling back to Login');
           _navigated = false;
           _navigateToLogin(reason: 'post-login failed');
         }
@@ -109,10 +110,12 @@ class _SplashScreenState extends State<SplashScreen> {
         kIsWeb && (prefs.getString('cached_auth_token')?.isNotEmpty ?? false);
 
     // Determine target authenticated email
-    final String activeEmail = account?.email ?? (isLoggedIn ? storedEmail : "");
+    final String activeEmail =
+        account?.email ?? (isLoggedIn ? storedEmail : "");
 
     // 3. Routing decision: if active session exists, route to Dashboard
-    if (activeEmail.isNotEmpty && (account != null || isLoggedIn || hasCachedToken)) {
+    if (activeEmail.isNotEmpty &&
+        (account != null || isLoggedIn || hasCachedToken)) {
       debugPrint(
           '[Splash] Authenticated session restored -> Navigating to Dashboard ($activeEmail)');
       _navigateToDashboard(activeEmail);

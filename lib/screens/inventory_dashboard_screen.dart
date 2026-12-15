@@ -164,7 +164,8 @@ class _StockDashboardScreenState extends State<StockDashboardScreen> {
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(isMobile ? 16 : 24, isMobile ? 12 : 20, isMobile ? 16 : 24, 8),
+        padding: EdgeInsets.fromLTRB(
+            isMobile ? 16 : 24, isMobile ? 12 : 20, isMobile ? 16 : 24, 8),
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
@@ -377,8 +378,10 @@ class _StockDashboardScreenState extends State<StockDashboardScreen> {
     bool isSelected = false,
   }) {
     final bool isYard = title.toLowerCase().contains("yard");
-    final Color iconBg = isYard ? const Color(0xFFFDECEC) : const Color(0xFFE6FFFA);
-    final Color iconColor = isYard ? const Color(0xFFCC2127) : const Color(0xFF0D9488);
+    final Color iconBg =
+        isYard ? const Color(0xFFFDECEC) : const Color(0xFFE6FFFA);
+    final Color iconColor =
+        isYard ? const Color(0xFFCC2127) : const Color(0xFF0D9488);
 
     return InkWell(
       onTap: onTap,
@@ -421,8 +424,8 @@ class _StockDashboardScreenState extends State<StockDashboardScreen> {
                 ),
                 if (isSelected)
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 6, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(6),
@@ -595,8 +598,8 @@ class _StockDashboardScreenState extends State<StockDashboardScreen> {
     );
   }
 
-  Widget _buildQuickActionCard(
-      String label, IconData icon, Color iconColor, Color iconBgColor, VoidCallback onTap) {
+  Widget _buildQuickActionCard(String label, IconData icon, Color iconColor,
+      Color iconBgColor, VoidCallback onTap) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -785,7 +788,8 @@ class _StockDashboardScreenState extends State<StockDashboardScreen> {
                 ),
                 Text(
                   "${tx.type} • ${tx.size}",
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style:
+                      const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                 ),
               ],
             ),

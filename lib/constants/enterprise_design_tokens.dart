@@ -21,7 +21,8 @@ abstract class EnterpriseColors {
   static const Color borderDark = Color(0xFF334155);
 
   // ── Typography & Text Hierarchy ──
-  static const Color textPrimary = Color(0xFF0F172A); // High contrast dark slate
+  static const Color textPrimary =
+      Color(0xFF0F172A); // High contrast dark slate
   static const Color textSecondary = Color(0xFF475569); // Slate 600
   static const Color textMuted = Color(0xFF64748B); // Slate 500
   static const Color textSubtle = Color(0xFF94A3B8); // Slate 400

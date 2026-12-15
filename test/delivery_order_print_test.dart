@@ -15,7 +15,9 @@ void main() {
   });
 
   group('Requirement 3: Size String Formatting (Industry Pattern)', () {
-    test('constructs size labels directly from components with space separation', () {
+    test(
+        'constructs size labels directly from components with space separation',
+        () {
       // 1" 25x25(1.2) 6
       expect(
         DeliveryOrderPrintService.formatFromComponents(
@@ -118,7 +120,9 @@ void main() {
       );
     });
 
-    test('formatDeliveryOrderSize preserves thickness in parentheses from Supabase size_label', () {
+    test(
+        'formatDeliveryOrderSize preserves thickness in parentheses from Supabase size_label',
+        () {
       // 0.75" 19×19(1.2) with unit_weight_kg = 4
       expect(
         DeliveryOrderPrintService.formatDeliveryOrderSize(
@@ -278,7 +282,10 @@ void main() {
       expect(html, contains('Item &amp; Sauda Rates'));
       expect(html, contains('5.000 MT'));
       expect(html, contains('3.100 MT'));
-      expect(html, isNot(contains('<th style="width:10%; text-align:center;">Rate Type</th>')));
+      expect(
+          html,
+          isNot(contains(
+              '<th style="width:10%; text-align:center;">Rate Type</th>')));
 
       // 4. Main Grid Columns
       expect(html, contains('Qty (MT)'));
@@ -302,7 +309,9 @@ void main() {
       expect(html, contains('Manager'));
     });
 
-    test('Cleanly omits empty address fields and never prints hardcoded N.D.: Del At', () {
+    test(
+        'Cleanly omits empty address fields and never prints hardcoded N.D.: Del At',
+        () {
       final model = DeliveryOrderDataModel(
         documentTitle: 'Delivery Order',
         poNo: 'DO-100',
@@ -389,7 +398,9 @@ void main() {
       expect(pdfBytes.length, greaterThan(1000));
     });
 
-    test('Requirement 4: Delivery Order Print Item table dynamic Breakdown text, Net Rate, and Freight footer calculation', () async {
+    test(
+        'Requirement 4: Delivery Order Print Item table dynamic Breakdown text, Net Rate, and Freight footer calculation',
+        () async {
       DataRepository.currentCharges = const GlobalCharges(
         gstRate: 18.0,
         lcRate: 255.0,

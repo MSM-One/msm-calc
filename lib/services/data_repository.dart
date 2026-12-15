@@ -188,8 +188,7 @@ class DataRepository {
         final sd =
             double.tryParse(row['size_difference']?.toString() ?? '0') ?? 0.0;
         final bool isSampleRateActive = row['is_sample_rate_active'] == true;
-        final matName =
-            matId != null ? (materialIdToNameMap[matId] ?? '') : '';
+        final matName = matId != null ? (materialIdToNameMap[matId] ?? '') : '';
         if (id != null) {
           sizeIdToLabelMap[id] = label;
         }
@@ -470,8 +469,7 @@ class DataRepository {
         final Map<String, dynamic> userMap = jsonDecode(savedUserJson);
 
         // ── DIAGNOSTIC: Log saved user values ──────────────────────────
-        debugPrint(
-            '[AUTH DIAG] Saved user from prefs → '
+        debugPrint('[AUTH DIAG] Saved user from prefs → '
             'role=${userMap['role']}, '
             'email=${userMap['email']}');
 
@@ -479,8 +477,7 @@ class DataRepository {
         final newUser = backfillPermissions(rawUser);
         currentUserNotifier.value = newUser;
 
-        debugPrint(
-            '[AUTH DIAG] Saved user parsed → '
+        debugPrint('[AUTH DIAG] Saved user parsed → '
             'role=${newUser.role.name}, '
             'isAdmin=${newUser.isAdmin}, '
             'isSuperAdmin=${newUser.isSuperAdmin}');
@@ -538,9 +535,8 @@ class DataRepository {
     });
 
     // Realtime listener for app_config (Restricted Sales Mode & Super Admin Email)
-    SupabaseService.client
-        .from('app_config')
-        .stream(primaryKey: ['id']).listen((rows) {
+    SupabaseService.client.from('app_config').stream(primaryKey: ['id']).listen(
+        (rows) {
       if (rows.isNotEmpty) {
         final row = rows.first;
         final bool newValue = row['sales_only_mode'] == true;
@@ -604,8 +600,7 @@ class DataRepository {
           final rawDbRole = userMap['role'];
           final rawDbPerms = userMap['permissions'];
           final rawDbStatus = userMap['status'];
-          debugPrint(
-              '[AUTH DIAG] Raw DB row for $email → '
+          debugPrint('[AUTH DIAG] Raw DB row for $email → '
               'role=$rawDbRole (${rawDbRole.runtimeType}), '
               'status=$rawDbStatus, '
               'permissions=${rawDbPerms.runtimeType}');
@@ -613,8 +608,7 @@ class DataRepository {
           // Requirement 5: Normalize role and permissions
           final rawUser = UserModel.fromJson(userMap);
 
-          debugPrint(
-              '[AUTH DIAG] After fromJson → '
+          debugPrint('[AUTH DIAG] After fromJson → '
               'role=${rawUser.role.name}, '
               'isAdmin=${rawUser.isAdmin}, '
               'isSuperAdmin=${rawUser.isSuperAdmin}, '
@@ -770,7 +764,8 @@ class DataRepository {
         if (chargesRow != null) {
           _cachedCharges = GlobalCharges.fromMap(chargesRow);
           if (_box.isOpen) {
-            await _box.put('global_charges', jsonEncode(_cachedCharges.toMap()));
+            await _box.put(
+                'global_charges', jsonEncode(_cachedCharges.toMap()));
           }
 
           // DB stores percentage (e.g. 18.00); convert to fraction (0.18) for the calculator
@@ -823,7 +818,8 @@ class DataRepository {
         }
       }
     } catch (e) {
-      if (context != null && context.mounted) ErrorHandler.showError(context, e);
+      if (context != null && context.mounted)
+        ErrorHandler.showError(context, e);
       debugPrint('[DataRepository] syncSheetData error: $e');
     } finally {
       isSyncing.value = false;
@@ -1042,10 +1038,12 @@ class DataRepository {
       try {
         final sizeRows = await SupabaseService.client
             .from('item_sizes')
-            .select('id, size_label, size_difference, unit_weight_kg, material_id')
+            .select(
+                'id, size_label, size_difference, unit_weight_kg, material_id')
             .limit(10000);
         for (final sr in sizeRows) {
-          final id = sr['id'] as int? ?? int.tryParse(sr['id']?.toString() ?? '');
+          final id =
+              sr['id'] as int? ?? int.tryParse(sr['id']?.toString() ?? '');
           final label = sr['size_label']?.toString() ?? '';
           final sd = (sr['size_difference'] as num?)?.toDouble() ??
               double.tryParse(sr['size_difference']?.toString() ?? '0') ??
@@ -1083,17 +1081,17 @@ class DataRepository {
         final location = row['location']?.toString().toUpperCase() ?? 'YARD';
 
         final rawSizeId = row['item_size_id'] ?? row['size_id'] ?? row['id'];
-        final sizeId =
-            rawSizeId is int ? rawSizeId : int.tryParse(rawSizeId?.toString() ?? '');
+        final sizeId = rawSizeId is int
+            ? rawSizeId
+            : int.tryParse(rawSizeId?.toString() ?? '');
         final meta = (sizeId != null ? sizeMetaById[sizeId] : null) ??
             sizeMetaByLabel[sizeLabel];
         final double sd = (meta?['size_difference'] as num?)?.toDouble() ??
             (row['size_difference'] as num?)?.toDouble() ??
             0.0;
-        final double unitWeight =
-            (row['unit_weight_kg'] as num?)?.toDouble() ??
-                (meta?['unit_weight_kg'] as num?)?.toDouble() ??
-                0.0;
+        final double unitWeight = (row['unit_weight_kg'] as num?)?.toDouble() ??
+            (meta?['unit_weight_kg'] as num?)?.toDouble() ??
+            0.0;
 
         result.add({
           'item_size_id': sizeId,
@@ -1110,8 +1108,10 @@ class DataRepository {
       }
 
       result.sort((a, b) {
-        final catA = a['category_name']?.toString() ?? a['item_name']?.toString() ?? '';
-        final catB = b['category_name']?.toString() ?? b['item_name']?.toString() ?? '';
+        final catA =
+            a['category_name']?.toString() ?? a['item_name']?.toString() ?? '';
+        final catB =
+            b['category_name']?.toString() ?? b['item_name']?.toString() ?? '';
         final catComp = ItemOrderUtil.compare(catA, catB);
         if (catComp != 0) return catComp;
         final sizeA = a['size_label']?.toString() ?? '';
@@ -1442,33 +1442,33 @@ class DataRepository {
       final stockRows = await fetchCurrentStock('ALL');
       List<ItemVariant> list = [];
       if (stockRows.isNotEmpty) {
-        list = stockRows
-            .map((row) {
-              final itemName = resolveItemName(row);
-              final sizeLabel = resolveSizeLabel(row);
-              final location =
-                  StockUtils.normalizeLocation(row['location']?.toString() ?? 'YARD');
-              final netStock = (row['net_stock_mt'] as num?)?.toDouble() ??
-                  double.tryParse(row['net_stock_mt']?.toString() ?? '') ??
-                  0.0;
-              final rawSizeId = row['item_size_id'] ?? row['size_id'] ?? row['id'];
-              final itemSizeId =
-                  rawSizeId is int ? rawSizeId : int.tryParse(rawSizeId?.toString() ?? '');
-              final rawWeight = row['unit_weight_kg'] ?? row['unitWeightKg'] ?? row['weight'];
-              final unitWeightKg = (rawWeight is num)
-                  ? rawWeight
-                  : num.tryParse(rawWeight?.toString() ?? '');
-              return ItemVariant(
-                itemSizeId: itemSizeId,
-                itemName: itemName,
-                category: canonicalizeCategory(itemName),
-                size: sizeLabel,
-                unitWeightKg: unitWeightKg,
-                currentStockMT: netStock,
-                location: location,
-              );
-            })
-            .toList();
+        list = stockRows.map((row) {
+          final itemName = resolveItemName(row);
+          final sizeLabel = resolveSizeLabel(row);
+          final location = StockUtils.normalizeLocation(
+              row['location']?.toString() ?? 'YARD');
+          final netStock = (row['net_stock_mt'] as num?)?.toDouble() ??
+              double.tryParse(row['net_stock_mt']?.toString() ?? '') ??
+              0.0;
+          final rawSizeId = row['item_size_id'] ?? row['size_id'] ?? row['id'];
+          final itemSizeId = rawSizeId is int
+              ? rawSizeId
+              : int.tryParse(rawSizeId?.toString() ?? '');
+          final rawWeight =
+              row['unit_weight_kg'] ?? row['unitWeightKg'] ?? row['weight'];
+          final unitWeightKg = (rawWeight is num)
+              ? rawWeight
+              : num.tryParse(rawWeight?.toString() ?? '');
+          return ItemVariant(
+            itemSizeId: itemSizeId,
+            itemName: itemName,
+            category: canonicalizeCategory(itemName),
+            size: sizeLabel,
+            unitWeightKg: unitWeightKg,
+            currentStockMT: netStock,
+            location: location,
+          );
+        }).toList();
       }
 
       list.sort((a, b) {
@@ -1654,8 +1654,8 @@ class DataRepository {
   }) async {
     final now = DateTime.now();
     final start = startDate ?? DateTime(now.year, now.month, now.day);
-    final end = endDate ??
-        DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
+    final end =
+        endDate ?? DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
     return fetchStockMovementReport(
       startDate: start,
       endDate: end,
@@ -1714,20 +1714,19 @@ class DataRepository {
         );
       } else {
         itemMap[key]!.sizes.add(StockSizeMovement(
-          label: size,
-          opening: op,
-          inQty: pIn,
-          outQty: pOut,
-          closing: cl,
-        ));
+              label: size,
+              opening: op,
+              inQty: pIn,
+              outQty: pOut,
+              closing: cl,
+            ));
       }
     }
 
     // Comprehensive catalog inclusion: Guarantee all registered sizes from master item_sizes exist
     for (final s in itemSizesNotifier.value) {
-      final matName = s['material_name']?.toString() ??
-          s['materialName']?.toString() ??
-          '';
+      final matName =
+          s['material_name']?.toString() ?? s['materialName']?.toString() ?? '';
       final cat = canonicalizeCategory(matName);
       final sizeLabel = s['size_label']?.toString() ??
           s['sizeLabel']?.toString() ??
@@ -1747,12 +1746,12 @@ class DataRepository {
 
       if (!itemMap[key]!.sizes.any((existing) => existing.label == sizeLabel)) {
         itemMap[key]!.sizes.add(StockSizeMovement(
-          label: sizeLabel,
-          opening: 0.0,
-          inQty: 0.0,
-          outQty: 0.0,
-          closing: 0.0,
-        ));
+              label: sizeLabel,
+              opening: 0.0,
+              inQty: 0.0,
+              outQty: 0.0,
+              closing: 0.0,
+            ));
       }
     }
 
@@ -1933,13 +1932,16 @@ class DataRepository {
           .map((row) {
             final itemName = resolveItemName(row);
             final sizeLabel = resolveSizeLabel(row);
-            final location =
-                StockUtils.normalizeLocation(row['location']?.toString() ?? 'YARD');
+            final location = StockUtils.normalizeLocation(
+                row['location']?.toString() ?? 'YARD');
             final netStock = _parseDouble(row['net_stock_mt']);
-            final rawSizeId = row['item_size_id'] ?? row['size_id'] ?? row['id'];
-            final itemSizeId =
-                rawSizeId is int ? rawSizeId : int.tryParse(rawSizeId?.toString() ?? '');
-            final rawWeight = row['unit_weight_kg'] ?? row['unitWeightKg'] ?? row['weight'];
+            final rawSizeId =
+                row['item_size_id'] ?? row['size_id'] ?? row['id'];
+            final itemSizeId = rawSizeId is int
+                ? rawSizeId
+                : int.tryParse(rawSizeId?.toString() ?? '');
+            final rawWeight =
+                row['unit_weight_kg'] ?? row['unitWeightKg'] ?? row['weight'];
             final unitWeightKg = (rawWeight is num)
                 ? rawWeight
                 : num.tryParse(rawWeight?.toString() ?? '');
@@ -2064,7 +2066,8 @@ class DataRepository {
 
     if (location != null && location != 'ALL') {
       final normLoc = StockUtils.normalizeLocation(location);
-      query = query.or('location.ilike.%$normLoc%,to_location.ilike.%$normLoc%');
+      query =
+          query.or('location.ilike.%$normLoc%,to_location.ilike.%$normLoc%');
     }
 
     final response =
@@ -2226,7 +2229,8 @@ class DataRepository {
       } else if (type == 'TRANSFER') {
         txIn = 0.0;
         txOut = 0.0;
-      } else if (['IN', 'INWARD', 'OPENING_STOCK', 'OPENING', 'RETURN'].contains(type)) {
+      } else if (['IN', 'INWARD', 'OPENING_STOCK', 'OPENING', 'RETURN']
+          .contains(type)) {
         txIn = qty;
       } else if (['OUT', 'OUTWARD', 'SALE', 'RESERVE'].contains(type)) {
         txOut = qty;
@@ -2285,7 +2289,8 @@ class DataRepository {
       if (rawJson != null && rawJson.isNotEmpty) {
         final Map<String, dynamic> decoded = jsonDecode(rawJson);
         for (final entry in decoded.entries) {
-          customerAddressCache[entry.key.toLowerCase()] = entry.value.toString();
+          customerAddressCache[entry.key.toLowerCase()] =
+              entry.value.toString();
         }
       }
     } catch (e) {
@@ -2305,7 +2310,10 @@ class DataRepository {
             : (row['city']?.toString().trim().isNotEmpty == true
                 ? row['city']?.toString().trim()
                 : row['location']?.toString().trim());
-        if (name != null && name.isNotEmpty && addr != null && addr.isNotEmpty) {
+        if (name != null &&
+            name.isNotEmpty &&
+            addr != null &&
+            addr.isNotEmpty) {
           customerAddressCache[name.toLowerCase()] = addr;
         }
       }

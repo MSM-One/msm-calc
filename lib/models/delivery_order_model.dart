@@ -113,8 +113,8 @@ class DeliveryOrderDataModel {
         'PER_MT';
 
     return DeliveryOrderDataModel(
-      documentTitle: json['documentTitle']?.toString() ??
-          'SAUDA BOOK / DELIVERY ORDER',
+      documentTitle:
+          json['documentTitle']?.toString() ?? 'SAUDA BOOK / DELIVERY ORDER',
       poNo: json['poNo']?.toString() ?? '',
       poDate: json['poDate']?.toString() ?? '',
       dealerName: json['dealerName']?.toString() ?? '',
@@ -255,7 +255,8 @@ class DeliveryOrderSizeModel {
   final String size;
   final double qty;
   final double rate;
-  final String bd; // Calculation breakdown string e.g. "50 x 24.50 kg = 1.225 MT"
+  final String
+      bd; // Calculation breakdown string e.g. "50 x 24.50 kg = 1.225 MT"
   final double? nos;
   final double? unitWeight;
 
@@ -285,9 +286,7 @@ class DeliveryOrderSizeModel {
       qty: double.tryParse(json['qty']?.toString() ?? '0') ?? 0.0,
       rate: double.tryParse(json['rate']?.toString() ?? '0') ?? 0.0,
       bd: json['bd']?.toString() ?? '',
-      nos: json['nos'] != null
-          ? double.tryParse(json['nos'].toString())
-          : null,
+      nos: json['nos'] != null ? double.tryParse(json['nos'].toString()) : null,
       unitWeight: json['unitWeight'] != null
           ? double.tryParse(json['unitWeight'].toString())
           : null,

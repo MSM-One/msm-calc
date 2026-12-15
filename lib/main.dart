@@ -11,7 +11,7 @@ import 'screens/splash_screen.dart';
 import 'screens/login_screen.dart';
 export 'screens/login_screen.dart';
 import 'widgets/authentication_guard.dart';
-import 'services/app_config_service.dart';
+import 'services/app_update_service.dart';
 
 import 'package:flutter/services.dart'; // ✅ REQUIRED FOR CLIPBOARD
 import 'package:flutter_native_splash/flutter_native_splash.dart'; // ✅ REQUIRED FOR SPLASH
@@ -182,12 +182,7 @@ class _MSMAppState extends State<MSMApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future.delayed(const Duration(milliseconds: 600), () {
-        final ctx = appNavigatorKey.currentContext;
-        if (ctx != null) {
-          AppConfigService.checkForUpdates(ctx);
-        }
-      });
+      AppUpdateService.checkAutoUpdates(navigatorKey: appNavigatorKey);
     });
   }
 
@@ -614,7 +609,8 @@ class _DashboardScreenState extends State<DashboardScreen>
           }.contains(screenName)) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text("🔒 Restricted Mode: This module is currently locked."),
+            content:
+                Text("🔒 Restricted Mode: This module is currently locked."),
             backgroundColor: Colors.red,
           ));
         }
@@ -1071,7 +1067,8 @@ class _DashboardScreenState extends State<DashboardScreen>
 
                       if (isRestricted && _selectedTab == 'Users') {
                         WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted) setState(() => _selectedTab = 'Overview');
+                          if (mounted)
+                            setState(() => _selectedTab = 'Overview');
                         });
                       }
 

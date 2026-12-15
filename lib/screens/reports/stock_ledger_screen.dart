@@ -168,7 +168,9 @@ class _StockLedgerScreenState extends State<StockLedgerScreen> {
   bool _isCalculating = true;
   List<StockTransaction>? _lastProcessedTxs;
 
-  DateTime get _effectiveStartDate => widget.startDate ?? DateTime(DateTime.now().year, DateTime.now().month, 1);
+  DateTime get _effectiveStartDate =>
+      widget.startDate ??
+      DateTime(DateTime.now().year, DateTime.now().month, 1);
   DateTime get _effectiveEndDate => widget.endDate ?? DateTime.now();
 
   @override
@@ -215,7 +217,8 @@ class _StockLedgerScreenState extends State<StockLedgerScreen> {
 
   String _formatSize(String itemName, String sizeLabel) {
     double unitWeight = parseDouble(lookupSizeWeight(sizeLabel));
-    return getFormattedSizeDisplay(sizeLabel, unitWeight > 0 ? unitWeight : null);
+    return getFormattedSizeDisplay(
+        sizeLabel, unitWeight > 0 ? unitWeight : null);
   }
 
   // ── Ledger Computation ─────────────────────────────────────────────────────
@@ -281,10 +284,10 @@ class _StockLedgerScreenState extends State<StockLedgerScreen> {
     List<StockTransaction> pdfTransactions
   }) _computeCategorySummaries(List<StockTransaction> allTxs,
       Map<String, Map<String, dynamic>> rawLedgerMap) {
-    final startOfDay =
-        DateTime(_effectiveStartDate.year, _effectiveStartDate.month, _effectiveStartDate.day);
-    final endOfDay =
-        DateTime(_effectiveEndDate.year, _effectiveEndDate.month, _effectiveEndDate.day, 23, 59, 59, 999);
+    final startOfDay = DateTime(_effectiveStartDate.year,
+        _effectiveStartDate.month, _effectiveStartDate.day);
+    final endOfDay = DateTime(_effectiveEndDate.year, _effectiveEndDate.month,
+        _effectiveEndDate.day, 23, 59, 59, 999);
 
     // 1. Filter by Location
     final normFilter = StockUtils.normalizeLocation(widget.locationFilter);
@@ -467,8 +470,8 @@ class _StockLedgerScreenState extends State<StockLedgerScreen> {
                                   itemCount: categoryGroups.length,
                                   itemBuilder: (context, index) {
                                     final group = categoryGroups[index];
-                                    final bool isExpanded = group.categoryId ==
-                                        _expandedCategoryId;
+                                    final bool isExpanded =
+                                        group.categoryId == _expandedCategoryId;
 
                                     return _CategorySummaryCard(
                                       group: group,
@@ -514,7 +517,8 @@ class _StockLedgerScreenState extends State<StockLedgerScreen> {
     );
   }
 
-  Widget _buildEnterpriseKpiCard(String title, String value, Color color, IconData icon) {
+  Widget _buildEnterpriseKpiCard(
+      String title, String value, Color color, IconData icon) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
@@ -558,7 +562,9 @@ class _StockLedgerScreenState extends State<StockLedgerScreen> {
                   Text(
                     value,
                     style: TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.bold, color: color),
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: color),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -620,118 +626,118 @@ class _CategorySummaryCard extends StatelessWidget {
           child: Theme(
             data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
-            key: PageStorageKey(group.categoryId),
-            initiallyExpanded: isExpanded,
-            onExpansionChanged: onExpansionChanged,
-            tilePadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-            leading: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3F4F6),
-                borderRadius: BorderRadius.circular(10),
+              key: PageStorageKey(group.categoryId),
+              initiallyExpanded: isExpanded,
+              onExpansionChanged: onExpansionChanged,
+              tilePadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+              leading: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3F4F6),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(catIcon, color: msmRed, size: 20),
               ),
-              child: Icon(catIcon, color: msmRed, size: 20),
-            ),
-            title: Text(
-              group.categoryName,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: textDark,
+              title: Text(
+                group.categoryName,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: textDark,
+                ),
               ),
-            ),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: group.statusBg,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      group.statusText,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.bold,
-                        color: group.statusTextColor,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    "· $skuCount ${skuCount == 1 ? 'size' : 'sizes'}",
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: textGrey,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  if (negCount > 0)
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
+                          horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: const Color(0xFFFCA5A5)),
+                        color: group.statusBg,
+                        borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        "· $negCount negative",
-                        style: const TextStyle(
-                          fontSize: 10,
+                        group.statusText,
+                        style: TextStyle(
+                          fontSize: 10.5,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFFB91C1C),
+                          color: group.statusTextColor,
                         ),
                       ),
                     ),
+                    Text(
+                      "· $skuCount ${skuCount == 1 ? 'size' : 'sizes'}",
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: textGrey,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    if (negCount > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: const Color(0xFFFCA5A5)),
+                        ),
+                        child: Text(
+                          "· $negCount negative",
+                          style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFFB91C1C),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              trailing: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    closingStr,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w900,
+                      color: parseDouble(group.totalClosing) >= 0
+                          ? textDark
+                          : const Color(0xFFB91C1C),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Icon(
+                    isExpanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: Colors.grey,
+                    size: 18,
+                  ),
                 ],
               ),
-            ),
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  closingStr,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w900,
-                    color: parseDouble(group.totalClosing) >= 0
-                        ? textDark
-                        : const Color(0xFFB91C1C),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Icon(
-                  isExpanded
-                      ? Icons.keyboard_arrow_up_rounded
-                      : Icons.keyboard_arrow_down_rounded,
-                  color: Colors.grey,
-                  size: 18,
+                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                const SizedBox(height: 10),
+                _CategoryDetailTable(
+                  group: group,
+                  formatSize: formatSize,
                 ),
               ],
             ),
-            children: [
-              const Divider(height: 1, color: Color(0xFFF1F5F9)),
-              const SizedBox(height: 10),
-              _CategoryDetailTable(
-                group: group,
-                formatSize: formatSize,
-              ),
-            ],
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -940,7 +946,8 @@ class _LedgerSizeRow extends StatelessWidget {
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 11.5,
-                fontWeight: inwardVal.abs() > 0 ? FontWeight.w700 : FontWeight.normal,
+                fontWeight:
+                    inwardVal.abs() > 0 ? FontWeight.w700 : FontWeight.normal,
                 color: inwardVal.abs() > 0
                     ? const Color(0xFF16A34A)
                     : const Color(0xFF334155),
@@ -1082,7 +1089,6 @@ class _LedgerSubtotalRow extends StatelessWidget {
   }
 }
 
-
 // ─────────────────────────────────────────────────────────────────────────────
 // ENTERPRISE STOCK LEDGER TABLE (Material 3)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1105,10 +1111,12 @@ class _EnterpriseStockLedgerTable extends StatefulWidget {
   });
 
   @override
-  State<_EnterpriseStockLedgerTable> createState() => _EnterpriseStockLedgerTableState();
+  State<_EnterpriseStockLedgerTable> createState() =>
+      _EnterpriseStockLedgerTableState();
 }
 
-class _EnterpriseStockLedgerTableState extends State<_EnterpriseStockLedgerTable> {
+class _EnterpriseStockLedgerTableState
+    extends State<_EnterpriseStockLedgerTable> {
   final Set<String> _expandedRows = {};
 
   void _toggleRow(String id) {
@@ -1315,8 +1323,8 @@ class _EnterpriseStockLedgerTableState extends State<_EnterpriseStockLedgerTable
                   child: Text(
                     "$index",
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        color: Color(0xFF94A3B8), fontSize: 13),
+                    style:
+                        const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1351,21 +1359,23 @@ class _EnterpriseStockLedgerTableState extends State<_EnterpriseStockLedgerTable
                 const SizedBox(width: 12),
                 SizedBox(
                   width: 110,
-                  child: _rightAlign(
-                      _formatQty(parseDouble(group.totalOpening))),
+                  child:
+                      _rightAlign(_formatQty(parseDouble(group.totalOpening))),
                 ),
                 const SizedBox(width: 12),
                 SizedBox(
                   width: 110,
                   child: _rightAlign(
-                      _formatQty(parseDouble(group.totalInward), unsigned: true),
+                      _formatQty(parseDouble(group.totalInward),
+                          unsigned: true),
                       color: const Color(0xFF16A34A)),
                 ),
                 const SizedBox(width: 12),
                 SizedBox(
                   width: 110,
                   child: _rightAlign(
-                      _formatQty(parseDouble(group.totalOutward), unsigned: true),
+                      _formatQty(parseDouble(group.totalOutward),
+                          unsigned: true),
                       color: const Color(0xFFDC2626)),
                 ),
                 const SizedBox(width: 12),
@@ -1492,8 +1502,7 @@ class _EnterpriseStockLedgerTableState extends State<_EnterpriseStockLedgerTable
                           const SizedBox(width: 12),
                           SizedBox(
                             width: 120,
-                            child: _rightAlign(
-                                _formatQty(sku.closingStock),
+                            child: _rightAlign(_formatQty(sku.closingStock),
                                 isBold: true),
                           ),
                           const SizedBox(width: 12),

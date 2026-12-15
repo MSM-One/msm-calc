@@ -12,10 +12,12 @@ class GlobalCharges {
 
   factory GlobalCharges.fromMap(Map<String, dynamic>? map) {
     if (map == null || map.isEmpty) return const GlobalCharges();
-    
+
     // Handle both percentage ('18.0') and decimal ('0.18') formats gracefully
     double rawGst = (map['gst_rate'] as num?)?.toDouble() ??
-        (map['gst_pct'] != null ? double.tryParse(map['gst_pct'].toString()) : null) ??
+        (map['gst_pct'] != null
+            ? double.tryParse(map['gst_pct'].toString())
+            : null) ??
         18.0;
     if (rawGst < 1.0 && rawGst > 0) {
       rawGst = rawGst * 100.0;
@@ -84,7 +86,7 @@ class SaudaCalculationResult {
 /// Dynamic calculator for Sauda rate breakdown strings and net rates
 class SaudaRateCalculator {
   /// Computes the net rate and formula breakdown string dynamically based on live global charges.
-  /// 
+  ///
   /// Logic:
   /// - isBill: (orderType.toUpperCase() == 'BILL')
   /// - subtotalBeforeGst: baseRate + sizeDiff + loadingCharges + obCharge + freightChargePerMT (- ncDiscount if !isBill)
@@ -121,15 +123,18 @@ class SaudaRateCalculator {
         cleanItem == 'bopp tape' ||
         cleanItem == 'cutting wheels';
 
-    final String cleanOrderType = billType.split('|').first.trim().toUpperCase();
+    final String cleanOrderType =
+        billType.split('|').first.trim().toUpperCase();
     final bool isBill = (cleanOrderType == 'BILL');
     final bool shouldDeductNc = (!isBill && !isExempt);
     final double effectiveNcDiscount = shouldDeductNc ? ncDiscount : 0.0;
 
     // Calculation before GST:
-    double subtotalBeforeGst = baseRate + sizeDiff + loadingCharges + obCharge + freightChargePerMT;
+    double subtotalBeforeGst =
+        baseRate + sizeDiff + loadingCharges + obCharge + freightChargePerMT;
     if (shouldDeductNc) {
-      subtotalBeforeGst -= effectiveNcDiscount; // Subtract NC Discount (e.g. -3000)
+      subtotalBeforeGst -=
+          effectiveNcDiscount; // Subtract NC Discount (e.g. -3000)
     }
 
     // Net Rate per MT (rounded or formatted to integer as per standard practice):

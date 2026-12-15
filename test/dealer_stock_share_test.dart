@@ -42,7 +42,9 @@ void main() {
       ],
     };
 
-    test('generates full WhatsApp broadcast in canonical sequence with deficit alert', () {
+    test(
+        'generates full WhatsApp broadcast in canonical sequence with deficit alert',
+        () {
       final broadcast = WhatsappShareService.formatFullStockBroadcast(
         location: 'YARD',
         groupedStock: mockStock,
@@ -81,7 +83,8 @@ void main() {
   });
 
   group('DealerShareToolbar Widget Tests', () {
-    testWidgets('renders location selector, search field, select all pill and export pdf button',
+    testWidgets(
+        'renders location selector, search field, select all pill and export pdf button',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1400, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -114,7 +117,8 @@ void main() {
       expect(find.text('Yard Stock'), findsOneWidget);
       expect(find.text('Factory Stock'), findsOneWidget);
       expect(find.text('Export PDF'), findsOneWidget);
-      expect(find.text('Share'), findsNothing); // Redundant toolbar share removed
+      expect(
+          find.text('Share'), findsNothing); // Redundant toolbar share removed
       expect(find.text('20 / 25'), findsOneWidget);
 
       await tester.tap(find.text('Export PDF'));
@@ -126,7 +130,8 @@ void main() {
   });
 
   group('CategoryStockAccordion Widget Tests', () {
-    testWidgets('renders category header, deficit badge, and multi-column items',
+    testWidgets(
+        'renders category header, deficit badge, and multi-column items',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -169,7 +174,8 @@ void main() {
       );
 
       expect(find.text('MS Pipe'), findsOneWidget);
-      expect(find.text('12.180 MT'), findsNWidgets(2)); // Header + Subtotal footer
+      expect(
+          find.text('12.180 MT'), findsNWidgets(2)); // Header + Subtotal footer
       expect(find.text('SIZE & SECTION'), findsOneWidget);
       expect(find.text('12.500 MT'), findsOneWidget);
       expect(find.text('-0.320 MT'), findsOneWidget); // Raw deficit displayed
@@ -179,7 +185,8 @@ void main() {
       expect(find.text('WhatsApp'), findsNothing);
     });
 
-    testWidgets('renders only header when isExpanded is false (default collapsed state)',
+    testWidgets(
+        'renders only header when isExpanded is false (default collapsed state)',
         (WidgetTester tester) async {
       final items = [
         {
@@ -249,9 +256,9 @@ void main() {
       expect(find.text('Select All'), findsOneWidget);
       expect(find.text('All Selected'), findsNothing);
       expect(find.text('0 / 30'), findsOneWidget);
-      expect(find.byIcon(Icons.check_box_outline_blank_rounded), findsOneWidget);
+      expect(
+          find.byIcon(Icons.check_box_outline_blank_rounded), findsOneWidget);
       expect(find.byIcon(Icons.check_box_rounded), findsNothing);
     });
   });
 }
-

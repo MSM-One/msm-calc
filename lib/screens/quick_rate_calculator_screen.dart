@@ -44,18 +44,30 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
 
   double get _loading => DataRepository.currentCharges.lcRate > 0
       ? DataRepository.currentCharges.lcRate
-      : (double.tryParse(DataRepository.sheetDataNotifier.value['meta']?['loading_charge']?.toString() ?? '255') ?? 255.0);
+      : (double.tryParse(DataRepository
+                  .sheetDataNotifier.value['meta']?['loading_charge']
+                  ?.toString() ??
+              '255') ??
+          255.0);
 
   double get _ncDiscount => DataRepository.currentCharges.ncDiscount > 0
       ? DataRepository.currentCharges.ncDiscount
-      : (double.tryParse(DataRepository.sheetDataNotifier.value['meta']?['nc_discount']?.toString() ?? '3000') ?? 3000.0);
+      : (double.tryParse(DataRepository
+                  .sheetDataNotifier.value['meta']?['nc_discount']
+                  ?.toString() ??
+              '3000') ??
+          3000.0);
 
   double get _gstRate {
     final chargesGst = DataRepository.currentCharges.gstRate;
     if (chargesGst > 0) {
       return chargesGst > 1.0 ? chargesGst / 100.0 : chargesGst;
     }
-    final rawGst = double.tryParse(DataRepository.sheetDataNotifier.value['meta']?['gst_rate']?.toString() ?? '0.18') ?? 0.18;
+    final rawGst = double.tryParse(DataRepository
+                .sheetDataNotifier.value['meta']?['gst_rate']
+                ?.toString() ??
+            '0.18') ??
+        0.18;
     return rawGst > 1.0 ? rawGst / 100.0 : rawGst;
   }
 
@@ -97,7 +109,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
     return inv.isCategoryModified(category);
   }
 
-  void _showAddNewItemModal(BuildContext context, String category, bool isDark) {
+  void _showAddNewItemModal(
+      BuildContext context, String category, bool isDark) {
     showDialog(
       context: context,
       barrierDismissible: true,
@@ -115,7 +128,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                   ? initialBaseRate.toInt().toString()
                   : initialBaseRate.toString();
               try {
-                context.read<InventoryProvider>().updateBaseRate(cat, initialBaseRate);
+                context
+                    .read<InventoryProvider>()
+                    .updateBaseRate(cat, initialBaseRate);
               } catch (_) {}
             }
           });
@@ -129,7 +144,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                   ? initialBaseRate.toInt().toString()
                   : initialBaseRate.toString();
               try {
-                context.read<InventoryProvider>().updateBaseRate(cat, initialBaseRate);
+                context
+                    .read<InventoryProvider>()
+                    .updateBaseRate(cat, initialBaseRate);
               } catch (_) {}
             }
           });
@@ -142,7 +159,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
       BuildContext context, String category, double currentRate, bool isDark) {
     final textCtrl = TextEditingController(
       text: currentRate > 0
-          ? (currentRate % 1 == 0 ? currentRate.toInt().toString() : currentRate.toString())
+          ? (currentRate % 1 == 0
+              ? currentRate.toInt().toString()
+              : currentRate.toString())
           : '',
     );
     showDialog(
@@ -182,14 +201,16 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
               "Enter the benchmark base rate (per MT / Kg) for $category. Net computed rates will recalculate instantly.",
               style: TextStyle(
                 fontSize: 12.5,
-                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                color:
+                    isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
               ),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: textCtrl,
               autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
               ],
@@ -209,30 +230,41 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                 hintStyle: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                  color: isDark
+                      ? const Color(0xFF64748B)
+                      : const Color(0xFF94A3B8),
                 ),
                 filled: true,
-                fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                fillColor:
+                    isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
                   borderSide: BorderSide(
-                    color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+                    color: isDark
+                        ? const Color(0xFF334155)
+                        : const Color(0xFFCBD5E1),
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFFD32F2F), width: 1.5),
+                  borderSide:
+                      const BorderSide(color: Color(0xFFD32F2F), width: 1.5),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               ),
               onSubmitted: (val) {
                 final rate = double.tryParse(val) ?? 0.0;
                 final ctrl = _getControllerForCategory(category);
                 ctrl.text = rate > 0
-                    ? (rate % 1 == 0 ? rate.toInt().toString() : rate.toString())
+                    ? (rate % 1 == 0
+                        ? rate.toInt().toString()
+                        : rate.toString())
                     : '';
                 try {
-                  context.read<InventoryProvider>().updateBaseRate(category, rate);
+                  context
+                      .read<InventoryProvider>()
+                      .updateBaseRate(category, rate);
                 } catch (_) {}
                 Navigator.pop(ctx);
                 MotionToast.show(context,
@@ -247,7 +279,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
             child: Text(
               "Cancel",
               style: TextStyle(
-                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                color:
+                    isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -260,7 +293,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                   ? (rate % 1 == 0 ? rate.toInt().toString() : rate.toString())
                   : '';
               try {
-                context.read<InventoryProvider>().updateBaseRate(category, rate);
+                context
+                    .read<InventoryProvider>()
+                    .updateBaseRate(category, rate);
               } catch (_) {}
               Navigator.pop(ctx);
               MotionToast.show(context,
@@ -269,10 +304,12 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFD32F2F),
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             ),
-            child: const Text("Apply Rate", style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Text("Apply Rate",
+                style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -341,7 +378,10 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
     if (cat == 'MS ANGLE' || cat == 'ANGLE') return _angleBasicCtrl;
     if (cat == 'MS CHANNEL' || cat == 'CHANNEL') return _channelBasicCtrl;
     if (cat == 'SQR BAR' || cat == 'SQUARE BAR') return _sqrBarBasicCtrl;
-    if (cat == 'ROUND BAR' || cat == 'FLATS' || cat == 'ROUND' || cat == 'FLAT') {
+    if (cat == 'ROUND BAR' ||
+        cat == 'FLATS' ||
+        cat == 'ROUND' ||
+        cat == 'FLAT') {
       return _roundFlatsBasicCtrl;
     }
     return _dynamicControllers.putIfAbsent(
@@ -349,8 +389,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
       () {
         final ctrl = TextEditingController();
         try {
-          final invRate =
-              context.read<InventoryProvider>().getBaseRateForCategory(category);
+          final invRate = context
+              .read<InventoryProvider>()
+              .getBaseRateForCategory(category);
           if (invRate > 0) {
             ctrl.text = invRate % 1 == 0
                 ? invRate.toInt().toString()
@@ -433,8 +474,10 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
     if (cat == 'PIPE' || cat == 'MS PIPES') return true;
     if (cat == 'ANGLE' || cat == 'MS ANGLES') return true;
     if (cat == 'CHANNEL' || cat == 'MS CHANNELS') return true;
-    if (cat == 'SQUARE BAR' || cat == 'SQ BAR' || cat == 'MS SQR BAR') return true;
-    if (cat == 'ROUND' || cat == 'MS ROUND' || cat == 'MS ROUND BAR') return true;
+    if (cat == 'SQUARE BAR' || cat == 'SQ BAR' || cat == 'MS SQR BAR')
+      return true;
+    if (cat == 'ROUND' || cat == 'MS ROUND' || cat == 'MS ROUND BAR')
+      return true;
     if (cat == 'FLAT' || cat == 'MS FLAT' || cat == 'MS FLATS') return true;
     if (_categories.containsKey(category)) return true;
     return false;
@@ -450,19 +493,17 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
     int categoryIndex = 1;
     bool hasAnySelected = false;
 
-    final sortedCategoryKeys = _categories.keys
-        .where(_isAllowedCategory)
-        .where((cat) {
-          if (specificCategory != null &&
-              specificCategory.isNotEmpty &&
-              specificCategory != 'ALL') {
-            return cat.toUpperCase().trim() ==
-                specificCategory.toUpperCase().trim();
-          }
-          return true;
-        })
-        .toList()
-      ..sort(ItemOrderUtil.compare);
+    final sortedCategoryKeys =
+        _categories.keys.where(_isAllowedCategory).where((cat) {
+      if (specificCategory != null &&
+          specificCategory.isNotEmpty &&
+          specificCategory != 'ALL') {
+        return cat.toUpperCase().trim() ==
+            specificCategory.toUpperCase().trim();
+      }
+      return true;
+    }).toList()
+          ..sort(ItemOrderUtil.compare);
 
     for (final category in sortedCategoryKeys) {
       final sizes = _categories[category] ?? [];
@@ -552,9 +593,11 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
             height: MediaQuery.of(context).size.height * 0.88,
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF0F172A) : Colors.white,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(20)),
               border: Border.all(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                color:
+                    isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
               ),
             ),
             child: Column(
@@ -566,7 +609,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
+                      color: isDark
+                          ? const Color(0xFF475569)
+                          : const Color(0xFFCBD5E1),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -574,7 +619,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
 
                 // Modal Header
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -583,7 +629,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                           Container(
                             padding: const EdgeInsets.all(7),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFD32F2F).withValues(alpha: 0.1),
+                              color: const Color(0xFFD32F2F)
+                                  .withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Icon(Icons.share_rounded,
@@ -598,14 +645,18 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
-                                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                  color: isDark
+                                      ? Colors.white
+                                      : const Color(0xFF1E293B),
                                 ),
                               ),
                               Text(
                                 "Formatted for WhatsApp & SMS quotation",
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                  color: isDark
+                                      ? const Color(0xFF94A3B8)
+                                      : const Color(0xFF64748B),
                                 ),
                               ),
                             ],
@@ -639,10 +690,14 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                             fontWeight: FontWeight.w700,
                             color: currentFilter == 'ALL'
                                 ? Colors.white
-                                : (isDark ? Colors.white70 : const Color(0xFF475569)),
+                                : (isDark
+                                    ? Colors.white70
+                                    : const Color(0xFF475569)),
                           ),
                           selectedColor: const Color(0xFFD32F2F),
-                          backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                          backgroundColor: isDark
+                              ? const Color(0xFF1E293B)
+                              : const Color(0xFFF1F5F9),
                           onSelected: (selected) {
                             if (selected) {
                               setModalState(() => currentFilter = 'ALL');
@@ -681,10 +736,14 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                               fontWeight: FontWeight.w700,
                               color: isSelected
                                   ? Colors.white
-                                  : (isDark ? Colors.white70 : const Color(0xFF475569)),
+                                  : (isDark
+                                      ? Colors.white70
+                                      : const Color(0xFF475569)),
                             ),
                             selectedColor: const Color(0xFFD32F2F),
-                            backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                            backgroundColor: isDark
+                                ? const Color(0xFF1E293B)
+                                : const Color(0xFFF1F5F9),
                             onSelected: (selected) {
                               if (selected) {
                                 setModalState(() => currentFilter = cat);
@@ -699,7 +758,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
 
                 Divider(
                   height: 1,
-                  color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                  color: isDark
+                      ? const Color(0xFF334155)
+                      : const Color(0xFFE2E8F0),
                 ),
 
                 // Preview Content Area
@@ -750,7 +811,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                               style: TextStyle(
                                 fontFamily: 'monospace',
                                 fontSize: 13,
-                                color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF1E293B),
                                 height: 1.45,
                               ),
                             ),
@@ -770,8 +833,10 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                           onPressed: message.isEmpty
                               ? null
                               : () {
-                                  Clipboard.setData(ClipboardData(text: message));
-                                  MotionToast.show(context, "Rate sheet copied to clipboard!");
+                                  Clipboard.setData(
+                                      ClipboardData(text: message));
+                                  MotionToast.show(context,
+                                      "Rate sheet copied to clipboard!");
                                 },
                           icon: const Icon(Icons.copy_rounded, size: 16),
                           label: const Text(
@@ -824,7 +889,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                                   Navigator.pop(context);
                                   _launchWhatsApp(message);
                                 },
-                          icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                          icon: const Icon(Icons.chat_bubble_outline_rounded,
+                              size: 18),
                           label: const Text(
                             "Share to WhatsApp",
                             style: TextStyle(
@@ -867,7 +933,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
         appBar: AppBar(
           leading: IconButton(
             icon: Icon(Icons.arrow_back_rounded,
-                color: isDark ? Colors.white : const Color(0xFF0F172A), size: 22),
+                color: isDark ? Colors.white : const Color(0xFF0F172A),
+                size: 22),
             tooltip: 'Back to Dashboard',
             onPressed: () {
               if (Navigator.of(context).canPop()) {
@@ -902,7 +969,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
               icon: const Icon(Icons.refresh_rounded, size: 20),
               tooltip: "Refresh Master Data",
               onPressed: () {
-                context.read<InventoryProvider>().fetchSampleRateData(force: true);
+                context
+                    .read<InventoryProvider>()
+                    .fetchSampleRateData(force: true);
                 MotionToast.show(context, "Refreshing sample rates...");
               },
             ),
@@ -1028,12 +1097,14 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                           ),
                           // Dynamic custom category base rate inputs
                           ...sortedCategories
-                              .where((cat) => !SampleRateService.isCoreCategory(cat))
+                              .where((cat) =>
+                                  !SampleRateService.isCoreCategory(cat))
                               .map((cat) => Padding(
                                     padding: const EdgeInsets.only(top: 10),
                                     child: _PanelInput(
                                       label: "$cat Basic",
-                                      controller: _getControllerForCategory(cat),
+                                      controller:
+                                          _getControllerForCategory(cat),
                                       isDark: isDark,
                                     ),
                                   )),
@@ -1044,7 +1115,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                             width: double.infinity,
                             child: OutlinedButton.icon(
                               onPressed: () => _applyToAll('MS Pipe'),
-                              icon: const Icon(Icons.copy_all_rounded, size: 15),
+                              icon:
+                                  const Icon(Icons.copy_all_rounded, size: 15),
                               label: const Text(
                                 "Apply Pipe Rate to All",
                                 style: TextStyle(
@@ -1168,13 +1240,17 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                           dividerColor: Colors.transparent,
                         ),
                         child: ExpansionTile(
-                          initiallyExpanded: false, // Collapsed by default on mobile (<600px)
-                          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                          initiallyExpanded:
+                              false, // Collapsed by default on mobile (<600px)
+                          tilePadding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 2),
+                          childrenPadding:
+                              const EdgeInsets.fromLTRB(14, 0, 14, 14),
                           leading: Container(
                             padding: const EdgeInsets.all(7),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFD32F2F).withValues(alpha: 0.1),
+                              color: const Color(0xFFD32F2F)
+                                  .withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Icon(
@@ -1188,7 +1264,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                             style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
-                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
                             ),
                           ),
                           subtitle: Text(
@@ -1196,7 +1274,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
-                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                              color: isDark
+                                  ? const Color(0xFF94A3B8)
+                                  : const Color(0xFF64748B),
                             ),
                           ),
                           children: [
@@ -1247,12 +1327,14 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                             ),
                             // Dynamic custom category base rate inputs for mobile
                             ...sortedCategories
-                                .where((cat) => !SampleRateService.isCoreCategory(cat))
+                                .where((cat) =>
+                                    !SampleRateService.isCoreCategory(cat))
                                 .map((cat) => Padding(
                                       padding: const EdgeInsets.only(top: 10),
                                       child: _PanelInput(
                                         label: "$cat Basic",
-                                        controller: _getControllerForCategory(cat),
+                                        controller:
+                                            _getControllerForCategory(cat),
                                         isDark: isDark,
                                       ),
                                     )),
@@ -1261,7 +1343,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                               width: double.infinity,
                               child: OutlinedButton.icon(
                                 onPressed: () => _applyToAll('MS Pipe'),
-                                icon: const Icon(Icons.copy_all_rounded, size: 14),
+                                icon: const Icon(Icons.copy_all_rounded,
+                                    size: 14),
                                 label: const Text(
                                   "Apply Pipe Rate to All",
                                   style: TextStyle(
@@ -1394,7 +1477,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: const Color(0xFFD32F2F).withValues(alpha: 0.25),
+                                color: const Color(0xFFD32F2F)
+                                    .withValues(alpha: 0.25),
                                 blurRadius: 6,
                                 offset: const Offset(0, 2),
                               ),
@@ -1407,7 +1491,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                         Text(
                           cat.toUpperCase(),
                           style: TextStyle(
-                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w600,
                             fontSize: 11.5,
                             color: isSelected
                                 ? Colors.white
@@ -1491,7 +1576,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
             child: Text(
               "Cancel",
               style: TextStyle(
-                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                color:
+                    isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1501,7 +1587,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
               backgroundColor: const Color(0xFFDC2626),
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text(
@@ -1522,7 +1609,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
             final remaining = inv.sampleRateCategories.keys
                 .where(_isAllowedCategory)
                 .toList();
-            _selectedCategory = remaining.isNotEmpty ? remaining.first : 'MS Pipe';
+            _selectedCategory =
+                remaining.isNotEmpty ? remaining.first : 'MS Pipe';
           }
         });
         MotionToast.show(context, "Removed $category tab");
@@ -1590,15 +1678,20 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                             style: TextStyle(
                               fontSize: isUltraCompact ? 11.5 : 12.5,
                               fontWeight: FontWeight.w800,
-                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
                               letterSpacing: 0.2,
                             ),
                           ),
                           const SizedBox(width: 5),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 5, vertical: 2),
                             decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+                              color: isDark
+                                  ? const Color(0xFF334155)
+                                  : const Color(0xFFF1F5F9),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
@@ -1606,7 +1699,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                               style: TextStyle(
                                 fontSize: isUltraCompact ? 9 : 10,
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                color: isDark
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFF64748B),
                               ),
                             ),
                           ),
@@ -1634,22 +1729,26 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                               color: Colors.transparent,
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(6),
-                                onTap: () => _showSetBaseRateDialog(context, title, basic, isDark),
+                                onTap: () => _showSetBaseRateDialog(
+                                    context, title, basic, isDark),
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 150),
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 7, vertical: 3.5),
                                   decoration: BoxDecoration(
                                     color: hasBasic
                                         ? const Color(0xFFECFDF5)
                                         : (isDark
-                                            ? const Color(0xFF78350F).withValues(alpha: 0.25)
+                                            ? const Color(0xFF78350F)
+                                                .withValues(alpha: 0.25)
                                             : const Color(0xFFFEF3C7)),
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(
                                       color: hasBasic
                                           ? const Color(0xFFA7F3D0)
                                           : (isDark
-                                              ? const Color(0xFFF59E0B).withValues(alpha: 0.5)
+                                              ? const Color(0xFFF59E0B)
+                                                  .withValues(alpha: 0.5)
                                               : const Color(0xFFF59E0B)),
                                       width: 1,
                                     ),
@@ -1658,7 +1757,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
-                                        hasBasic ? Icons.edit_rounded : Icons.add_circle_outline_rounded,
+                                        hasBasic
+                                            ? Icons.edit_rounded
+                                            : Icons.add_circle_outline_rounded,
                                         size: 11,
                                         color: hasBasic
                                             ? const Color(0xFF059669)
@@ -1668,7 +1769,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                                       Text(
                                         hasBasic
                                             ? "Base: ₹${formatIndianCurrency(basic.round())}"
-                                            : (isCompact ? "+ Set Base" : "+ Set Base Rate"),
+                                            : (isCompact
+                                                ? "+ Set Base"
+                                                : "+ Set Base Rate"),
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.w700,
@@ -1688,55 +1791,76 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                           if (isCompact) ...[
                             // Mobile Compact IconButtons (min 40x40dp touch target)
                             IconButton(
-                              icon: const Icon(Icons.library_add_outlined, size: 19, color: Color(0xFFD32F2F)),
+                              icon: const Icon(Icons.library_add_outlined,
+                                  size: 19, color: Color(0xFFD32F2F)),
                               tooltip: 'New Item / Category',
                               style: IconButton.styleFrom(
-                                backgroundColor: const Color(0xFFD32F2F).withValues(alpha: 0.08),
+                                backgroundColor: const Color(0xFFD32F2F)
+                                    .withValues(alpha: 0.08),
                                 padding: const EdgeInsets.all(8),
                                 minimumSize: const Size(40, 40),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
-                                  side: const BorderSide(color: Color(0xFFD32F2F), width: 1),
+                                  side: const BorderSide(
+                                      color: Color(0xFFD32F2F), width: 1),
                                 ),
                               ),
-                              onPressed: () => _showAddNewItemModal(context, title, isDark),
+                              onPressed: () =>
+                                  _showAddNewItemModal(context, title, isDark),
                             ),
                             const SizedBox(width: 4),
                             IconButton(
-                              icon: const Icon(Icons.add_circle_outline, size: 19, color: Color(0xFFD32F2F)),
+                              icon: const Icon(Icons.add_circle_outline,
+                                  size: 19, color: Color(0xFFD32F2F)),
                               tooltip: 'Add Size',
                               style: IconButton.styleFrom(
-                                backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                                backgroundColor: isDark
+                                    ? const Color(0xFF1E293B)
+                                    : const Color(0xFFF1F5F9),
                                 padding: const EdgeInsets.all(8),
                                 minimumSize: const Size(40, 40),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                   side: BorderSide(
-                                    color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
+                                    color: isDark
+                                        ? const Color(0xFF475569)
+                                        : const Color(0xFFCBD5E1),
                                     width: 1,
                                   ),
                                 ),
                               ),
-                              onPressed: () => _showAddSizeModal(context, title, isDark),
+                              onPressed: () =>
+                                  _showAddSizeModal(context, title, isDark),
                             ),
                             const SizedBox(width: 4),
                             IconButton(
                               icon: Icon(
-                                _isRemovalMode ? Icons.check_circle_rounded : Icons.remove_circle_outline,
+                                _isRemovalMode
+                                    ? Icons.check_circle_rounded
+                                    : Icons.remove_circle_outline,
                                 size: 19,
-                                color: _isRemovalMode ? const Color(0xFF10B981) : const Color(0xFFDC2626),
+                                color: _isRemovalMode
+                                    ? const Color(0xFF10B981)
+                                    : const Color(0xFFDC2626),
                               ),
-                              tooltip: _isRemovalMode ? 'Done (Exit Remove Mode)' : 'Remove Mode',
+                              tooltip: _isRemovalMode
+                                  ? 'Done (Exit Remove Mode)'
+                                  : 'Remove Mode',
                               style: IconButton.styleFrom(
                                 backgroundColor: _isRemovalMode
-                                    ? const Color(0xFF10B981).withValues(alpha: 0.1)
-                                    : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
+                                    ? const Color(0xFF10B981)
+                                        .withValues(alpha: 0.1)
+                                    : (isDark
+                                        ? const Color(0xFF1E293B)
+                                        : const Color(0xFFF1F5F9)),
                                 padding: const EdgeInsets.all(8),
                                 minimumSize: const Size(40, 40),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                   side: BorderSide(
-                                    color: _isRemovalMode ? const Color(0xFF10B981) : const Color(0xFFDC2626),
+                                    color: _isRemovalMode
+                                        ? const Color(0xFF10B981)
+                                        : const Color(0xFFDC2626),
                                     width: 1,
                                   ),
                                 ),
@@ -1753,22 +1877,29 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                                 icon: Icon(
                                   Icons.restart_alt_rounded,
                                   size: 19,
-                                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                  color: isDark
+                                      ? const Color(0xFF94A3B8)
+                                      : const Color(0xFF64748B),
                                 ),
                                 tooltip: 'Reset Defaults',
                                 style: IconButton.styleFrom(
-                                  backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                                  backgroundColor: isDark
+                                      ? const Color(0xFF1E293B)
+                                      : const Color(0xFFF1F5F9),
                                   padding: const EdgeInsets.all(8),
                                   minimumSize: const Size(40, 40),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(8),
                                     side: BorderSide(
-                                      color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
+                                      color: isDark
+                                          ? const Color(0xFF475569)
+                                          : const Color(0xFFCBD5E1),
                                       width: 1,
                                     ),
                                   ),
                                 ),
-                                onPressed: () => _resetCategoryToDefaults(title),
+                                onPressed: () =>
+                                    _resetCategoryToDefaults(title),
                               ),
                             ],
                           ] else ...[
@@ -1778,8 +1909,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                               message: "Add New Category or Item from Catalog",
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(6),
-                                onTap: () =>
-                                    _showAddNewItemModal(context, title, isDark),
+                                onTap: () => _showAddNewItemModal(
+                                    context, title, isDark),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 7, vertical: 3.5),
@@ -1818,7 +1949,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                               message: "Add Size to $title",
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(6),
-                                onTap: () => _showAddSizeModal(context, title, isDark),
+                                onTap: () =>
+                                    _showAddSizeModal(context, title, isDark),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 6, vertical: 3.5),
@@ -1853,7 +1985,9 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
 
                             // "- Remove" / "Done" Toggle Button
                             Tooltip(
-                              message: _isRemovalMode ? "Exit Delete Mode" : "Remove Sizes / Custom Tabs",
+                              message: _isRemovalMode
+                                  ? "Exit Delete Mode"
+                                  : "Remove Sizes / Custom Tabs",
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(6),
                                 onTap: () {
@@ -1978,13 +2112,16 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                 const BorderRadius.vertical(bottom: Radius.circular(12)),
             border: Border(
               left: BorderSide(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                color:
+                    isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
               ),
               right: BorderSide(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                color:
+                    isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
               ),
               bottom: BorderSide(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                color:
+                    isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
               ),
             ),
           ),
@@ -2032,8 +2169,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                   final bool isEven = index % 2 == 0;
 
                   final double? wVal = double.tryParse(size.weight.toString());
-                  String dispLabel =
-                      getFormattedSizeDisplay(size.label, wVal != null && wVal > 0 ? wVal : null);
+                  String dispLabel = getFormattedSizeDisplay(
+                      size.label, wVal != null && wVal > 0 ? wVal : null);
 
                   final Color rowBg = isEven
                       ? (isDark ? const Color(0xFF1E293B) : Colors.white)
@@ -2069,7 +2206,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                           child: _isRemovalMode
                               ? InkWell(
                                   borderRadius: BorderRadius.circular(6),
-                                  onTap: () => _removeSizeFromCategory(title, size),
+                                  onTap: () =>
+                                      _removeSizeFromCategory(title, size),
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 8, vertical: 4),
@@ -2149,12 +2287,14 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                                           horizontal: 4, vertical: 1),
                                       decoration: BoxDecoration(
                                         color: isDark
-                                            ? const Color(0xFF1E3A8A).withValues(alpha: 0.4)
+                                            ? const Color(0xFF1E3A8A)
+                                                .withValues(alpha: 0.4)
                                             : const Color(0xFFEFF6FF),
                                         borderRadius: BorderRadius.circular(4),
                                         border: Border.all(
                                           color: isDark
-                                              ? const Color(0xFF3B82F6).withValues(alpha: 0.4)
+                                              ? const Color(0xFF3B82F6)
+                                                  .withValues(alpha: 0.4)
                                               : const Color(0xFFBFDBFE),
                                           width: 0.5,
                                         ),
@@ -2176,7 +2316,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                             if (!_isRemovalMode && size.isCustom)
                               InkWell(
                                 borderRadius: BorderRadius.circular(12),
-                                onTap: () => _removeSizeFromCategory(title, size),
+                                onTap: () =>
+                                    _removeSizeFromCategory(title, size),
                                 child: Padding(
                                   padding: const EdgeInsets.all(2.0),
                                   child: Icon(
@@ -2240,7 +2381,8 @@ class _SampleRateCalcScreenState extends State<SampleRateCalcScreen> {
                         child: _isRemovalMode
                             ? InkWell(
                                 borderRadius: BorderRadius.circular(6),
-                                onTap: () => _removeSizeFromCategory(title, size),
+                                onTap: () =>
+                                    _removeSizeFromCategory(title, size),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 4),
@@ -2410,7 +2552,8 @@ class _PanelInput extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF374151),
+                color:
+                    isDark ? const Color(0xFFCBD5E1) : const Color(0xFF374151),
               ),
             ),
             if (onApplyAll != null)
@@ -2439,9 +2582,8 @@ class _PanelInput extends StatelessWidget {
           decoration: InputDecoration(
             isDense: true,
             filled: true,
-            fillColor: isDark
-                ? const Color(0xFF0F172A)
-                : const Color(0xFFF8FAFC),
+            fillColor:
+                isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
             prefixText: "₹ ",
             prefixStyle: TextStyle(
               color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
@@ -2453,22 +2595,21 @@ class _PanelInput extends StatelessWidget {
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(
-                color: isDark
-                    ? const Color(0xFF334155)
-                    : const Color(0xFFE2E8F0),
+                color:
+                    isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
               ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(
-                color: isDark
-                    ? const Color(0xFF334155)
-                    : const Color(0xFFE2E8F0),
+                color:
+                    isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Color(0xFFD32F2F), width: 1.5),
+              borderSide:
+                  const BorderSide(color: Color(0xFFD32F2F), width: 1.5),
             ),
           ),
         ),
@@ -2577,11 +2718,13 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
     if (q.isEmpty) {
       setState(() => _filteredSizes = _allMasterSizes);
     } else {
-      final cleanQ = q.replaceAll('"', '').replaceAll("'", '').replaceAll(' ', '');
+      final cleanQ =
+          q.replaceAll('"', '').replaceAll("'", '').replaceAll(' ', '');
       setState(() {
         _filteredSizes = _allMasterSizes.where((s) {
           final label = s.label.toLowerCase();
-          final cleanLabel = label.replaceAll('"', '').replaceAll("'", '').replaceAll(' ', '');
+          final cleanLabel =
+              label.replaceAll('"', '').replaceAll("'", '').replaceAll(' ', '');
           final w = s.weight.toString();
           final sd = s.sd.toString();
           return label.contains(q) ||
@@ -2596,7 +2739,8 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
   bool _isSizeAlreadyAdded(SampleRateSize size) {
     String cleanA = _cleanForCompare(size.label);
     return widget.existingSizes.any((existing) {
-      if (existing.label.trim().toUpperCase() == size.label.trim().toUpperCase()) return true;
+      if (existing.label.trim().toUpperCase() ==
+          size.label.trim().toUpperCase()) return true;
       String cleanB = _cleanForCompare(existing.label);
       return cleanA == cleanB;
     });
@@ -2651,7 +2795,9 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                   width: 38,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
+                    color: isDark
+                        ? const Color(0xFF475569)
+                        : const Color(0xFFCBD5E1),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -2659,7 +2805,8 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
 
               // Header
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -2668,7 +2815,8 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                         Container(
                           padding: const EdgeInsets.all(7),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFD32F2F).withValues(alpha: 0.1),
+                            color:
+                                const Color(0xFFD32F2F).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Icon(
@@ -2686,14 +2834,18 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
-                                color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF0F172A),
                               ),
                             ),
                             Text(
                               "${_allMasterSizes.length} master sizes cataloged",
                               style: TextStyle(
                                 fontSize: 11.5,
-                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                color: isDark
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFF64748B),
                               ),
                             ),
                           ],
@@ -2704,7 +2856,8 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                       onPressed: () => Navigator.pop(context),
                       icon: Icon(
                         Icons.close_rounded,
-                        color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                        color:
+                            isDark ? Colors.white70 : const Color(0xFF64748B),
                       ),
                       tooltip: "Close",
                     ),
@@ -2714,7 +2867,8 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
 
               // Search Box
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 child: TextField(
                   controller: _searchCtrl,
                   autofocus: false,
@@ -2726,9 +2880,12 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                     hintText: "Search size (e.g. 2\", 50x50, 2.5mm)...",
                     hintStyle: TextStyle(
                       fontSize: 13,
-                      color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                      color: isDark
+                          ? const Color(0xFF64748B)
+                          : const Color(0xFF94A3B8),
                     ),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20, color: Color(0xFF94A3B8)),
+                    prefixIcon: const Icon(Icons.search_rounded,
+                        size: 20, color: Color(0xFF94A3B8)),
                     suffixIcon: _searchCtrl.text.isNotEmpty
                         ? IconButton(
                             icon: const Icon(Icons.clear_rounded, size: 18),
@@ -2736,17 +2893,23 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                           )
                         : null,
                     filled: true,
-                    fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    fillColor: isDark
+                        ? const Color(0xFF1E293B)
+                        : const Color(0xFFF8FAFC),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: BorderSide(
-                        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                        color: isDark
+                            ? const Color(0xFF334155)
+                            : const Color(0xFFE2E8F0),
                       ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: const BorderSide(color: Color(0xFFD32F2F), width: 1.5),
+                      borderSide: const BorderSide(
+                          color: Color(0xFFD32F2F), width: 1.5),
                     ),
                   ),
                 ),
@@ -2765,7 +2928,9 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                                 Icon(
                                   Icons.search_off_rounded,
                                   size: 40,
-                                  color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                                  color: isDark
+                                      ? const Color(0xFF64748B)
+                                      : const Color(0xFF94A3B8),
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
@@ -2774,19 +2939,24 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                                       : "No matching sizes found for \"${_searchCtrl.text}\"",
                                   style: TextStyle(
                                     fontSize: 13,
-                                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                    color: isDark
+                                        ? const Color(0xFF94A3B8)
+                                        : const Color(0xFF64748B),
                                   ),
                                 ),
                               ],
                             ),
                           )
                         : ListView.separated(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 8),
                             itemCount: _filteredSizes.length,
                             separatorBuilder: (_, __) => Divider(
                               height: 1,
                               thickness: 0.5,
-                              color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                              color: isDark
+                                  ? const Color(0xFF334155)
+                                  : const Color(0xFFE2E8F0),
                             ),
                             itemBuilder: (context, index) {
                               final size = _filteredSizes[index];
@@ -2795,7 +2965,9 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                               String weightSuffix = '';
                               final w = size.weight.toDouble();
                               if (w > 0) {
-                                final fw = w % 1 == 0 ? w.toInt().toString() : w.toStringAsFixed(1);
+                                final fw = w % 1 == 0
+                                    ? w.toInt().toString()
+                                    : w.toStringAsFixed(1);
                                 weightSuffix = " ($fw kg)";
                               }
 
@@ -2808,7 +2980,8 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                                         Navigator.pop(context);
                                       },
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 10),
                                   child: Row(
                                     children: [
                                       Icon(
@@ -2818,12 +2991,15 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                                         size: 20,
                                         color: isAdded
                                             ? const Color(0xFF10B981)
-                                            : (isDark ? Colors.white70 : const Color(0xFFD32F2F)),
+                                            : (isDark
+                                                ? Colors.white70
+                                                : const Color(0xFFD32F2F)),
                                       ),
                                       const SizedBox(width: 12),
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               "${size.label}$weightSuffix",
@@ -2832,12 +3008,17 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                                                 fontWeight: FontWeight.w600,
                                                 color: isAdded
                                                     ? (isDark
-                                                        ? const Color(0xFF64748B)
-                                                        : const Color(0xFF94A3B8))
+                                                        ? const Color(
+                                                            0xFF64748B)
+                                                        : const Color(
+                                                            0xFF94A3B8))
                                                     : (isDark
                                                         ? Colors.white
-                                                        : const Color(0xFF0F172A)),
-                                                decoration: isAdded ? TextDecoration.none : null,
+                                                        : const Color(
+                                                            0xFF0F172A)),
+                                                decoration: isAdded
+                                                    ? TextDecoration.none
+                                                    : null,
                                               ),
                                             ),
                                             if (size.sd != 0)
@@ -2870,7 +3051,8 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                                               horizontal: 8, vertical: 3),
                                           decoration: BoxDecoration(
                                             color: const Color(0xFFECFDF5),
-                                            borderRadius: BorderRadius.circular(6),
+                                            borderRadius:
+                                                BorderRadius.circular(6),
                                             border: Border.all(
                                               color: const Color(0xFFA7F3D0),
                                               width: 0.5,
@@ -2893,7 +3075,8 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                                             color: isDark
                                                 ? const Color(0xFF1E293B)
                                                 : const Color(0xFFF1F5F9),
-                                            borderRadius: BorderRadius.circular(6),
+                                            borderRadius:
+                                                BorderRadius.circular(6),
                                             border: Border.all(
                                               color: isDark
                                                   ? const Color(0xFF334155)
@@ -2904,7 +3087,9 @@ class _AddSizeBottomSheetState extends State<_AddSizeBottomSheet> {
                                           child: const Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.add, size: 12, color: Color(0xFFD32F2F)),
+                                              Icon(Icons.add,
+                                                  size: 12,
+                                                  color: Color(0xFFD32F2F)),
                                               SizedBox(width: 2),
                                               Text(
                                                 "Add",
@@ -2938,10 +3123,10 @@ class _AddNewItemDialog extends StatefulWidget {
   final bool isDark;
   final List<SampleRateSize> existingSizes;
   final List<String> allCategories;
-  final void Function(String category, SampleRateSize size, bool isNewCategory, double initialBaseRate)
-      onItemAdded;
-  final void Function(String category, List<SampleRateSize> sizes, bool isNewCategory, double initialBaseRate)?
-      onMultipleItemsAdded;
+  final void Function(String category, SampleRateSize size, bool isNewCategory,
+      double initialBaseRate) onItemAdded;
+  final void Function(String category, List<SampleRateSize> sizes,
+      bool isNewCategory, double initialBaseRate)? onMultipleItemsAdded;
 
   const _AddNewItemDialog({
     required this.currentCategory,
@@ -3002,9 +3187,8 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
         categoryName: widget.currentCategory,
       );
 
-      final existingLabels = widget.existingSizes
-          .map((s) => _cleanForCompare(s.label))
-          .toSet();
+      final existingLabels =
+          widget.existingSizes.map((s) => _cleanForCompare(s.label)).toSet();
 
       final unusedActiveSizes = activeSizes
           .where((s) => !existingLabels.contains(_cleanForCompare(s.label)))
@@ -3114,9 +3298,8 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
     if (!_formKey.currentState!.validate()) return;
 
     final isOptionA = _selectedOption == 0;
-    final String targetCategory = isOptionA
-        ? widget.currentCategory.trim()
-        : _categoryCtrl.text.trim();
+    final String targetCategory =
+        isOptionA ? widget.currentCategory.trim() : _categoryCtrl.text.trim();
     final String label = _sizeLabelCtrl.text.trim();
     final double weight = double.tryParse(_weightCtrl.text.trim()) ?? 0.0;
     final double sd = double.tryParse(_sdCtrl.text.trim()) ?? 0.0;
@@ -3142,8 +3325,8 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
       });
 
       if (hasDuplicate) {
-        setState(() => _errorMessage =
-            "Size '$label' already exists in $targetCategory");
+        setState(() =>
+            _errorMessage = "Size '$label' already exists in $targetCategory");
         return;
       }
     }
@@ -3197,9 +3380,8 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
       return;
     }
 
-    final List<SampleRateSize> selectedSizes = _selectedSizeIndices
-        .map((idx) => _materialSizes[idx])
-        .toList();
+    final List<SampleRateSize> selectedSizes =
+        _selectedSizeIndices.map((idx) => _materialSizes[idx]).toList();
 
     setState(() => _isSubmitting = true);
 
@@ -3218,7 +3400,8 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
       if (mounted) {
         widget.onMultipleItemsAdded
             ?.call(targetCategory, selectedSizes, true, initialBase);
-        widget.onItemAdded(targetCategory, selectedSizes.first, true, initialBase);
+        widget.onItemAdded(
+            targetCategory, selectedSizes.first, true, initialBase);
         Navigator.of(context).pop();
         MotionToast.show(
           context,
@@ -3265,7 +3448,8 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFD32F2F).withValues(alpha: 0.1),
+                              color: const Color(0xFFD32F2F)
+                                  .withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Icon(
@@ -3284,7 +3468,9 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                                   style: TextStyle(
                                     fontSize: 16.5,
                                     fontWeight: FontWeight.w700,
-                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                    color: isDark
+                                        ? Colors.white
+                                        : const Color(0xFF0F172A),
                                   ),
                                 ),
                                 Text(
@@ -3305,7 +3491,8 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                     IconButton(
                       icon: Icon(
                         Icons.close_rounded,
-                        color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                        color:
+                            isDark ? Colors.white70 : const Color(0xFF64748B),
                       ),
                       onPressed: () => Navigator.of(context).pop(),
                       tooltip: "Close",
@@ -3317,10 +3504,14 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                 // Option Segmented Selector
                 Container(
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                    color: isDark
+                        ? const Color(0xFF0F172A)
+                        : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                      color: isDark
+                          ? const Color(0xFF334155)
+                          : const Color(0xFFE2E8F0),
                     ),
                   ),
                   padding: const EdgeInsets.all(3.5),
@@ -3337,16 +3528,20 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                             });
                           },
                           child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 8, horizontal: 6),
                             decoration: BoxDecoration(
                               color: isOptionA
-                                  ? (isDark ? const Color(0xFF334155) : Colors.white)
+                                  ? (isDark
+                                      ? const Color(0xFF334155)
+                                      : Colors.white)
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(8),
                               boxShadow: isOptionA
                                   ? [
                                       BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.05),
+                                        color: Colors.black
+                                            .withValues(alpha: 0.05),
                                         blurRadius: 4,
                                         offset: const Offset(0, 1),
                                       ),
@@ -3358,10 +3553,14 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                                 "Add to ${widget.currentCategory}",
                                 style: TextStyle(
                                   fontSize: 11.5,
-                                  fontWeight: isOptionA ? FontWeight.w700 : FontWeight.w500,
+                                  fontWeight: isOptionA
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
                                   color: isOptionA
                                       ? const Color(0xFFD32F2F)
-                                      : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+                                      : (isDark
+                                          ? const Color(0xFF94A3B8)
+                                          : const Color(0xFF64748B)),
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -3381,16 +3580,20 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                             });
                           },
                           child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 8, horizontal: 6),
                             decoration: BoxDecoration(
                               color: !isOptionA
-                                  ? (isDark ? const Color(0xFF334155) : Colors.white)
+                                  ? (isDark
+                                      ? const Color(0xFF334155)
+                                      : Colors.white)
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(8),
                               boxShadow: !isOptionA
                                   ? [
                                       BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.05),
+                                        color: Colors.black
+                                            .withValues(alpha: 0.05),
                                         blurRadius: 4,
                                         offset: const Offset(0, 1),
                                       ),
@@ -3402,10 +3605,14 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                                 "New Category",
                                 style: TextStyle(
                                   fontSize: 11.5,
-                                  fontWeight: !isOptionA ? FontWeight.w700 : FontWeight.w500,
+                                  fontWeight: !isOptionA
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
                                   color: !isOptionA
                                       ? const Color(0xFFD32F2F)
-                                      : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+                                      : (isDark
+                                          ? const Color(0xFF94A3B8)
+                                          : const Color(0xFF64748B)),
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -3422,7 +3629,8 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                 // Error alert if present
                 if (_errorMessage != null) ...[
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEE2E2),
                       borderRadius: BorderRadius.circular(8),
@@ -3459,7 +3667,8 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                   DropdownButtonFormField<SampleRateSize>(
                     initialValue: _selectedCatalogSizeForActive,
                     isExpanded: true,
-                    dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    dropdownColor:
+                        isDark ? const Color(0xFF1E293B) : Colors.white,
                     style: TextStyle(
                       fontSize: 13,
                       color: isDark ? Colors.white : const Color(0xFF0F172A),
@@ -3474,10 +3683,12 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                               r'\b\d+([\.,]\d+)?\s*kg\b',
                               caseSensitive: false)
                           .hasMatch(size.label);
-                      final String weightStr = (size.weight > 0 && !hasWeightInLabel)
+                      final String weightStr = (size.weight > 0 &&
+                              !hasWeightInLabel)
                           ? " • ${size.weight % 1 == 0 ? size.weight.toInt() : size.weight}kg"
                           : "";
-                      final String sdStr = size.sd != 0 ? " • SD: ₹${size.sd}" : "";
+                      final String sdStr =
+                          size.sd != 0 ? " • SD: ₹${size.sd}" : "";
                       return DropdownMenuItem<SampleRateSize>(
                         value: size,
                         child: Text(
@@ -3485,7 +3696,8 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w500,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            color:
+                                isDark ? Colors.white : const Color(0xFF0F172A),
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -3528,7 +3740,9 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                             "Loading materials from database...",
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                              color: isDark
+                                  ? const Color(0xFF94A3B8)
+                                  : const Color(0xFF64748B),
                             ),
                           ),
                         ],
@@ -3540,7 +3754,8 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                           ? '__custom__'
                           : (_selectedDbMaterial?['name']?.toString()),
                       isExpanded: true,
-                      dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                      dropdownColor:
+                          isDark ? const Color(0xFF1E293B) : Colors.white,
                       style: TextStyle(
                         fontSize: 13,
                         color: isDark ? Colors.white : const Color(0xFF0F172A),
@@ -3556,7 +3771,8 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                           value: '__custom__',
                           child: Row(
                             children: [
-                              Icon(Icons.edit_note_rounded, size: 16, color: Color(0xFFD32F2F)),
+                              Icon(Icons.edit_note_rounded,
+                                  size: 16, color: Color(0xFFD32F2F)),
                               SizedBox(width: 6),
                               Text(
                                 "[ + Type Custom Category Name ]",
@@ -3578,7 +3794,9 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF0F172A),
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -3590,7 +3808,9 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                           _onDbMaterialSelected(null);
                         } else if (val != null) {
                           final mat = _availableMaterials.firstWhere(
-                            (m) => m['name']?.toString().toUpperCase() == val.toUpperCase(),
+                            (m) =>
+                                m['name']?.toString().toUpperCase() ==
+                                val.toUpperCase(),
                             orElse: () => {'name': val},
                           );
                           _onDbMaterialSelected(mat);
@@ -3609,8 +3829,9 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                         fontSize: 13,
                         color: isDark ? Colors.white : const Color(0xFF0F172A),
                       ),
-                      validator: (v) =>
-                          (v == null || v.trim().isEmpty) ? "Category name is required" : null,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? "Category name is required"
+                          : null,
                       decoration: _inputDecoration(
                         hint: "e.g. BEAMS, CR COIL, TMT 550D",
                         isDark: isDark,
@@ -3637,7 +3858,9 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                               "Fetching sizes for ${_selectedDbMaterial!['name']}...",
                               style: TextStyle(
                                 fontSize: 11.5,
-                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                color: isDark
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFF64748B),
                               ),
                             ),
                           ],
@@ -3647,10 +3870,14 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                          color: isDark
+                              ? const Color(0xFF0F172A)
+                              : const Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                            color: isDark
+                                ? const Color(0xFF334155)
+                                : const Color(0xFFE2E8F0),
                           ),
                         ),
                         child: Column(
@@ -3664,7 +3891,9 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w700,
-                                    color: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF334155),
+                                    color: isDark
+                                        ? const Color(0xFFE2E8F0)
+                                        : const Color(0xFF334155),
                                   ),
                                 ),
                                 Row(
@@ -3672,8 +3901,9 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                                     InkWell(
                                       onTap: () {
                                         setState(() {
-                                          _selectedSizeIndices =
-                                              Set.from(Iterable.generate(_materialSizes.length));
+                                          _selectedSizeIndices = Set.from(
+                                              Iterable.generate(
+                                                  _materialSizes.length));
                                         });
                                       },
                                       child: const Text(
@@ -3697,7 +3927,9 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                                         style: TextStyle(
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w600,
-                                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                          color: isDark
+                                              ? const Color(0xFF94A3B8)
+                                              : const Color(0xFF64748B),
                                         ),
                                       ),
                                     ),
@@ -3712,16 +3944,21 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                                 child: Wrap(
                                   spacing: 6,
                                   runSpacing: 6,
-                                  children: _materialSizes.asMap().entries.map((entry) {
+                                  children: _materialSizes
+                                      .asMap()
+                                      .entries
+                                      .map((entry) {
                                     final int idx = entry.key;
                                     final SampleRateSize s = entry.value;
-                                    final bool isSelected = _selectedSizeIndices.contains(idx);
+                                    final bool isSelected =
+                                        _selectedSizeIndices.contains(idx);
 
                                     final bool hasWeightInLabel = RegExp(
                                             r'\b\d+([\.,]\d+)?\s*kg\b',
                                             caseSensitive: false)
                                         .hasMatch(s.label);
-                                    final String chipLabel = (s.weight > 0 && !hasWeightInLabel)
+                                    final String chipLabel = (s.weight > 0 &&
+                                            !hasWeightInLabel)
                                         ? "${s.label} (${s.weight % 1 == 0 ? s.weight.toInt() : s.weight}kg)"
                                         : s.label;
                                     return FilterChip(
@@ -3736,10 +3973,14 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                                         chipLabel,
                                         style: TextStyle(
                                           fontSize: 11,
-                                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                          fontWeight: isSelected
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
                                           color: isSelected
                                               ? Colors.white
-                                              : (isDark ? const Color(0xFFE2E8F0) : const Color(0xFF334155)),
+                                              : (isDark
+                                                  ? const Color(0xFFE2E8F0)
+                                                  : const Color(0xFF334155)),
                                         ),
                                       ),
                                       onSelected: (selected) {
@@ -3751,15 +3992,24 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                                           }
 
                                           // If 1 item selected, auto-populate single inputs
-                                          if (_selectedSizeIndices.length == 1) {
-                                            final singleSize = _materialSizes[_selectedSizeIndices.first];
-                                            _sizeLabelCtrl.text = singleSize.label;
-                                            _weightCtrl.text = singleSize.weight > 0
+                                          if (_selectedSizeIndices.length ==
+                                              1) {
+                                            final singleSize = _materialSizes[
+                                                _selectedSizeIndices.first];
+                                            _sizeLabelCtrl.text =
+                                                singleSize.label;
+                                            _weightCtrl.text = singleSize
+                                                        .weight >
+                                                    0
                                                 ? (singleSize.weight % 1 == 0
-                                                    ? singleSize.weight.toInt().toString()
-                                                    : singleSize.weight.toString())
+                                                    ? singleSize.weight
+                                                        .toInt()
+                                                        .toString()
+                                                    : singleSize.weight
+                                                        .toString())
                                                 : '';
-                                            _sdCtrl.text = singleSize.sd.toString();
+                                            _sdCtrl.text =
+                                                singleSize.sd.toString();
                                           }
                                         });
                                       },
@@ -3774,12 +4024,17 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                       const SizedBox(height: 12),
                     ] else ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                          color: isDark
+                              ? const Color(0xFF0F172A)
+                              : const Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                            color: isDark
+                                ? const Color(0xFF334155)
+                                : const Color(0xFFE2E8F0),
                           ),
                         ),
                         child: Row(
@@ -3787,7 +4042,9 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                             Icon(
                               Icons.info_outline_rounded,
                               size: 15,
-                              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                              color: isDark
+                                  ? const Color(0xFF94A3B8)
+                                  : const Color(0xFF64748B),
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -3795,7 +4052,9 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                                 "No preset sizes found in database for this material. Enter size details manually below.",
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                  color: isDark
+                                      ? const Color(0xFF94A3B8)
+                                      : const Color(0xFF64748B),
                                 ),
                               ),
                             ),
@@ -3811,7 +4070,8 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                   const SizedBox(height: 4),
                   TextFormField(
                     controller: _initialBaseRateCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
                     ],
@@ -3820,7 +4080,8 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                       color: isDark ? Colors.white : const Color(0xFF0F172A),
                     ),
                     decoration: _inputDecoration(
-                      hint: "e.g. 52000 (auto-calculates live rates immediately)",
+                      hint:
+                          "e.g. 52000 (auto-calculates live rates immediately)",
                       isDark: isDark,
                       prefixText: "₹ ",
                       prefixIcon: Icons.currency_rupee_rounded,
@@ -3830,7 +4091,10 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                 ],
 
                 // SINGLE SIZE INPUT SECTION (or fallback)
-                if (isOptionA || _isCustomCategory || _materialSizes.isEmpty || _selectedSizeIndices.length <= 1) ...[
+                if (isOptionA ||
+                    _isCustomCategory ||
+                    _materialSizes.isEmpty ||
+                    _selectedSizeIndices.length <= 1) ...[
                   // Size Label Input
                   _buildLabel(isOptionA ? "Size Label" : "Size Label", isDark),
                   const SizedBox(height: 4),
@@ -3840,8 +4104,9 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                       fontSize: 13,
                       color: isDark ? Colors.white : const Color(0xFF0F172A),
                     ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? "Size label is required" : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? "Size label is required"
+                        : null,
                     decoration: _inputDecoration(
                       hint: "e.g. F 65x6, 2.5\" 60x60(3.2), 12MM",
                       isDark: isDark,
@@ -3863,10 +4128,14 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                             const SizedBox(height: 4),
                             TextFormField(
                               controller: _weightCtrl,
-                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
                               style: TextStyle(
                                 fontSize: 13,
-                                color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF0F172A),
                               ),
                               decoration: _inputDecoration(
                                 hint: "e.g. 18.5",
@@ -3888,11 +4157,14 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                             const SizedBox(height: 4),
                             TextFormField(
                               controller: _sdCtrl,
-                              keyboardType: const TextInputType.numberWithOptions(
-                                  decimal: true, signed: true),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true, signed: true),
                               style: TextStyle(
                                 fontSize: 13,
-                                color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF0F172A),
                               ),
                               decoration: _inputDecoration(
                                 hint: "0 for Base",
@@ -3918,16 +4190,21 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                     runSpacing: 8,
                     children: [
                       TextButton(
-                        onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => Navigator.of(context).pop(),
                         style: TextButton.styleFrom(
-                          foregroundColor:
-                              isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                          foregroundColor: isDark
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF64748B),
                         ),
                         child: const Text("Cancel"),
                       ),
 
                       // If multiple sizes selected in Option B -> Bulk Add button
-                      if (!isOptionA && !_isCustomCategory && _selectedSizeIndices.length > 1) ...[
+                      if (!isOptionA &&
+                          !_isCustomCategory &&
+                          _selectedSizeIndices.length > 1) ...[
                         ElevatedButton.icon(
                           onPressed: _isSubmitting ? null : _handleBulkSubmit,
                           icon: _isSubmitting
@@ -3939,14 +4216,16 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Icon(Icons.playlist_add_check_rounded, size: 18),
+                              : const Icon(Icons.playlist_add_check_rounded,
+                                  size: 18),
                           label: Text(_isSubmitting
                               ? "Adding..."
                               : "Add (${_selectedSizeIndices.length}) Selected Sizes"),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFD32F2F),
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 10),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
@@ -3967,11 +4246,14 @@ class _AddNewItemDialogState extends State<_AddNewItemDialog> {
                               : const Icon(Icons.check_rounded, size: 16),
                           label: Text(_isSubmitting
                               ? "Saving..."
-                              : (isOptionA ? "Save Size" : "Create Category & Size")),
+                              : (isOptionA
+                                  ? "Save Size"
+                                  : "Create Category & Size")),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFD32F2F),
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 10),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),

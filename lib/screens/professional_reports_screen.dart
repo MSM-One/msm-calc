@@ -42,7 +42,8 @@ String formatNumber(double n, {bool unsigned = false}) =>
     formatDisplayMT(n, unsigned: unsigned, includeUnit: false);
 
 /// Formats size label dynamically with database weight.
-String _appendKgSuffix(String category, String sizeLabel, [dynamic unitWeight]) {
+String _appendKgSuffix(String category, String sizeLabel,
+    [dynamic unitWeight]) {
   return getFormattedSizeDisplay(sizeLabel, unitWeight);
 }
 
@@ -416,7 +417,9 @@ class _ProfessionalReportsScreenState extends State<ProfessionalReportsScreen>
 
       try {
         _dailyMovementReport = ReportCalculators.calculateDailyMovement(
-            visibleTxs, DateTimeRange(start: _startDate, end: _endDate), _stockReport);
+            visibleTxs,
+            DateTimeRange(start: _startDate, end: _endDate),
+            _stockReport);
       } catch (e) {
         debugPrint("[REPORT ERROR] $e");
         _dailyMovementReport = [];
@@ -505,13 +508,13 @@ class _ProfessionalReportsScreenState extends State<ProfessionalReportsScreen>
 
     final DateTimeRange? picked = await showDateRangePicker(
       context: context,
-      initialDateRange: (_endDate.isBefore(todayEnd) ||
-              _endDate.isAtSameMomentAs(todayEnd))
-          ? DateTimeRange(start: _startDate, end: _endDate)
-          : DateTimeRange(
-              start: now.subtract(const Duration(days: 7)),
-              end: now,
-            ),
+      initialDateRange:
+          (_endDate.isBefore(todayEnd) || _endDate.isAtSameMomentAs(todayEnd))
+              ? DateTimeRange(start: _startDate, end: _endDate)
+              : DateTimeRange(
+                  start: now.subtract(const Duration(days: 7)),
+                  end: now,
+                ),
       firstDate: DateTime(2020),
       lastDate: todayEnd,
       builder: (context, child) {
@@ -554,7 +557,8 @@ class _ProfessionalReportsScreenState extends State<ProfessionalReportsScreen>
               const Padding(
                 padding: EdgeInsets.all(16.0),
                 child: Text("Select Location",
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    style:
+                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               ),
               ListTile(
                 leading: const Icon(Icons.maps_home_work_outlined),
@@ -926,8 +930,8 @@ class _ProfessionalReportsScreenState extends State<ProfessionalReportsScreen>
 
         final filename =
             'MSM_Stock_Movement_${DateFormat('yyyyMMdd').format(DateTime.now())}.xlsx';
-        await _saveAndSharePdf(
-            Uint8List.fromList(excelBytes), filename, 'MSM Stock Movement Excel');
+        await _saveAndSharePdf(Uint8List.fromList(excelBytes), filename,
+            'MSM Stock Movement Excel');
         return;
       }
 
@@ -951,8 +955,8 @@ class _ProfessionalReportsScreenState extends State<ProfessionalReportsScreen>
 
         final filename =
             'MSM_Non_Moving_${DateFormat('yyyyMMdd').format(DateTime.now())}.xlsx';
-        await _saveAndSharePdf(
-            Uint8List.fromList(excelBytes), filename, 'MSM Non-Moving Stock Excel');
+        await _saveAndSharePdf(Uint8List.fromList(excelBytes), filename,
+            'MSM Non-Moving Stock Excel');
         return;
       }
     } catch (e, st) {
@@ -1219,14 +1223,14 @@ class _ProfessionalReportsScreenState extends State<ProfessionalReportsScreen>
 
     if (tabId == 'movement') {
       summaryLabel = 'Total Closing Stock';
-      calculatedTotalQty = _filteredStockReport.fold(
-          0.0, (sum, e) => sum + e.closing);
+      calculatedTotalQty =
+          _filteredStockReport.fold(0.0, (sum, e) => sum + e.closing);
       badgeBgColor = null;
       badgeTextColor = null;
     } else if (tabId == 'low') {
       summaryLabel = 'Total Low Stock Qty';
-      calculatedTotalQty = _filteredLowStock.fold(
-          0.0, (sum, item) => sum + item.currentStockMT);
+      calculatedTotalQty =
+          _filteredLowStock.fold(0.0, (sum, item) => sum + item.currentStockMT);
       badgeBgColor = const Color(0xFFFEE2E2);
       badgeTextColor = const Color(0xFFDC2626);
     } else if (tabId == 'nonmoving') {
@@ -2460,8 +2464,8 @@ class _StockMovementTab extends StatelessWidget {
           _buildSizeMetric(formatNumber(size.opening), const Color(0xFF64748B),
               width: 90),
           const SizedBox(width: 12),
-          _buildSizeMetric(formatNumber(size.inQty, unsigned: true),
-              const Color(0xFF16A34A),
+          _buildSizeMetric(
+              formatNumber(size.inQty, unsigned: true), const Color(0xFF16A34A),
               width: 90),
           const SizedBox(width: 12),
           _buildSizeMetric(formatNumber(size.outQty, unsigned: true),
@@ -2470,8 +2474,7 @@ class _StockMovementTab extends StatelessWidget {
           const SizedBox(width: 12),
           _buildSizeMetric(formatNumber(size.closing),
               size.closing < 0 ? Colors.red : textDark,
-              isBold: true,
-              width: 95),
+              isBold: true, width: 95),
         ],
       ),
     );
@@ -2696,20 +2699,26 @@ class _StockMovementTab extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _buildMobileMiniMetric(
-                    "OPENING", formatNumber(size.opening), const Color(0xFF64748B)),
-              ),
-              Expanded(
-                child: _buildMobileMiniMetric("INWARD",
-                    formatNumber(size.inQty, unsigned: true), const Color(0xFF16A34A)),
-              ),
-              Expanded(
-                child: _buildMobileMiniMetric("OUTWARD",
-                    formatNumber(size.outQty, unsigned: true), const Color(0xFFDC2626)),
+                child: _buildMobileMiniMetric("OPENING",
+                    formatNumber(size.opening), const Color(0xFF64748B)),
               ),
               Expanded(
                 child: _buildMobileMiniMetric(
-                    "CLOSING", formatNumber(size.closing), isNegative ? Colors.red : textDark),
+                    "INWARD",
+                    formatNumber(size.inQty, unsigned: true),
+                    const Color(0xFF16A34A)),
+              ),
+              Expanded(
+                child: _buildMobileMiniMetric(
+                    "OUTWARD",
+                    formatNumber(size.outQty, unsigned: true),
+                    const Color(0xFFDC2626)),
+              ),
+              Expanded(
+                child: _buildMobileMiniMetric(
+                    "CLOSING",
+                    formatNumber(size.closing),
+                    isNegative ? Colors.red : textDark),
               ),
             ],
           ),
@@ -3751,10 +3760,10 @@ class _ReportsPremiumHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String currentTabId = activeTabs.isNotEmpty &&
-            tabController.index < activeTabs.length
-        ? (activeTabs[tabController.index]['id'] as String? ?? '')
-        : '';
+    final String currentTabId =
+        activeTabs.isNotEmpty && tabController.index < activeTabs.length
+            ? (activeTabs[tabController.index]['id'] as String? ?? '')
+            : '';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
@@ -3793,7 +3802,8 @@ class _ReportsPremiumHeader extends StatelessWidget {
               const Spacer(),
               _buildSearchBar(),
               const SizedBox(width: 16),
-              _buildHeaderAction(Icons.refresh_rounded, onRefresh, tooltip: "Refresh Data"),
+              _buildHeaderAction(Icons.refresh_rounded, onRefresh,
+                  tooltip: "Refresh Data"),
               if (onExportExcel != null) ...[
                 const SizedBox(width: 12),
                 _buildExcelAction(),
@@ -3822,8 +3832,7 @@ class _ReportsPremiumHeader extends StatelessWidget {
                   const SizedBox(width: 12),
                   _buildDesktopDatePresets(),
                 ] else ...[
-                  if (currentTabId == 'movement' ||
-                      currentTabId == 'low') ...[
+                  if (currentTabId == 'movement' || currentTabId == 'low') ...[
                     const SizedBox(width: 12),
                     _buildViewToggle(),
                   ],
@@ -3863,10 +3872,10 @@ class _ReportsPremiumHeader extends StatelessWidget {
   }
 
   Widget _buildDesktopDatePresets() {
-    final String currentTabId = activeTabs.isNotEmpty &&
-            tabController.index < activeTabs.length
-        ? (activeTabs[tabController.index]['id'] as String? ?? '')
-        : '';
+    final String currentTabId =
+        activeTabs.isNotEmpty && tabController.index < activeTabs.length
+            ? (activeTabs[tabController.index]['id'] as String? ?? '')
+            : '';
     final presets = currentTabId == 'today'
         ? ['Today', 'Yesterday', 'Custom']
         : (currentTabId == 'ledger'
@@ -4266,8 +4275,7 @@ class ReportCalculators {
         continue;
       }
       final String catName = DataRepository.canonicalizeCategory(v.category);
-      final String key =
-          "${catName.toUpperCase()}_${v.itemName.toUpperCase()}";
+      final String key = "${catName.toUpperCase()}_${v.itemName.toUpperCase()}";
       map.putIfAbsent(
           key,
           () => {

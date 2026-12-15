@@ -106,7 +106,8 @@ void main() {
       expect(result.subtotalBeforeGst, equals(54655.0));
       expect(result.netRate.round(), equals(64493));
       expect(result.netRatePerMT.round(), equals(64493));
-      expect(result.breakdownString, equals("47000 + 6500 + 255 + 0 + 900 + 18%"));
+      expect(
+          result.breakdownString, equals("47000 + 6500 + 255 + 0 + 900 + 18%"));
     });
 
     test('Test Verification: Order Type = NC', () {
@@ -132,7 +133,8 @@ void main() {
       expect(result.subtotalBeforeGst, equals(51655.0));
       expect(result.netRate.round(), equals(60953));
       expect(result.netRatePerMT.round(), equals(60953));
-      expect(result.breakdownString, equals("47000 + 6500 + 255 - 3000 + 0 + 900 + 18%"));
+      expect(result.breakdownString,
+          equals("47000 + 6500 + 255 - 3000 + 0 + 900 + 18%"));
     });
 
     test('SaudaItem getNetRatePerMT calculates and returns exact net rate', () {
@@ -195,7 +197,8 @@ void main() {
       expect(deserialized.shippingAddress, 'Sector 5, Warehouse B, Pune');
     });
 
-    test('falls back to dispatchAddress if shippingAddress is empty in json', () {
+    test('falls back to dispatchAddress if shippingAddress is empty in json',
+        () {
       final json = {
         'poNo': 'PO-102',
         'dealerName': 'Test Traders',
@@ -339,7 +342,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Custom Billing Corp'), findsOneWidget);
-      expect(find.text('Jindal Steel'), findsAtLeastNWidgets(2)); // firm + consignee
+      expect(find.text('Jindal Steel'),
+          findsAtLeastNWidgets(2)); // firm + consignee
 
       // 4. Click Re-sync icon button on Billing Name -> should sync back to 'Jindal Steel'
       final syncBtn = find.widgetWithIcon(IconButton, Icons.sync).first;
@@ -347,7 +351,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Custom Billing Corp'), findsNothing);
-      expect(find.text('Jindal Steel'), findsAtLeastNWidgets(3)); // firm + billing + consignee
+      expect(find.text('Jindal Steel'),
+          findsAtLeastNWidgets(3)); // firm + billing + consignee
     });
   });
 }

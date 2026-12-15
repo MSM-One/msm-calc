@@ -24,8 +24,8 @@ void showUserEditDialog(
   if (user.isSuperAdmin) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content:
-            Text("Super Admin account permissions are permanent and protected."),
+        content: Text(
+            "Super Admin account permissions are permanent and protected."),
         backgroundColor: _kRed,
       ),
     );

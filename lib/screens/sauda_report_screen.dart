@@ -49,7 +49,8 @@ class _VendorPurchaseReportScreenState
     if (_selectedVendor != null && _selectedVendor!.trim().isNotEmpty) count++;
     if (_selectedItem != null && _selectedItem!.trim().isNotEmpty) count++;
     if (_selectedRegion != null && _selectedRegion!.trim().isNotEmpty) count++;
-    if (_selectedLocation != null && _selectedLocation!.trim().isNotEmpty) count++;
+    if (_selectedLocation != null && _selectedLocation!.trim().isNotEmpty)
+      count++;
     if (_showHidden) count++;
     return count;
   }
@@ -116,7 +117,8 @@ class _VendorPurchaseReportScreenState
       try {
         final response = await Supabase.instance.client
             .from('vendors')
-            .select('id, vendor_name, phone, gstin, city, region, business_type, is_active')
+            .select(
+                'id, vendor_name, phone, gstin, city, region, business_type, is_active')
             .eq('is_active', true)
             .order('vendor_name', ascending: true);
 
@@ -144,7 +146,8 @@ class _VendorPurchaseReportScreenState
     if (extraVendors.isNotEmpty) {
       // Strictly prioritize Supabase vendors when valid records exist, without merging fallback
       for (final v in extraVendors) {
-        final raw = (v is Map ? (v['vendor_name'] ?? v['name'] ?? '') : v).toString();
+        final raw =
+            (v is Map ? (v['vendor_name'] ?? v['name'] ?? '') : v).toString();
         final cleaned = cleanVendorName(raw);
         if (cleaned.isNotEmpty && seenVendors.add(cleaned.toUpperCase())) {
           uniqueVendors.add(cleaned.toUpperCase());
@@ -231,11 +234,10 @@ class _VendorPurchaseReportScreenState
               '')
           .trim()
           .toUpperCase();
-      final String recRegion = (r['reg']?.toString() ??
-              r['region']?.toString() ??
-              "YARD")
-          .trim()
-          .toUpperCase();
+      final String recRegion =
+          (r['reg']?.toString() ?? r['region']?.toString() ?? "YARD")
+              .trim()
+              .toUpperCase();
 
       bool matchesVendor = selectedVendorUpper == null ||
           selectedVendorUpper.isEmpty ||
@@ -529,7 +531,8 @@ class _VendorPurchaseReportScreenState
     try {
       final response = await Supabase.instance.client
           .from('vendors')
-          .select('id, vendor_name, phone, gstin, city, region, business_type, is_active')
+          .select(
+              'id, vendor_name, phone, gstin, city, region, business_type, is_active')
           .eq('is_active', true)
           .order('vendor_name', ascending: true);
 
@@ -588,8 +591,8 @@ class _VendorPurchaseReportScreenState
                     } catch (_) {}
 
                     final now = DateTime.now();
-                    final today = DateTime(
-                        now.year, now.month, now.day, 23, 59, 59);
+                    final today =
+                        DateTime(now.year, now.month, now.day, 23, 59, 59);
                     final picked = await showDatePicker(
                       context: dialogContext,
                       initialDate: initial.isAfter(today) ? now : initial,
@@ -811,7 +814,8 @@ class _VendorPurchaseReportScreenState
 
       setState(() => _isLoading = true);
       try {
-        final String newVendorUpper = vendorController.text.trim().toUpperCase();
+        final String newVendorUpper =
+            vendorController.text.trim().toUpperCase();
         final String origVendorUpper = party.trim().toUpperCase();
         final String newRegionUpper = selectedRegion.trim().toUpperCase();
         final String origRegionUpper = region.trim().toUpperCase();
@@ -1009,7 +1013,8 @@ class _VendorPurchaseReportScreenState
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+                color:
+                    isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -1024,14 +1029,18 @@ class _VendorPurchaseReportScreenState
             Text("Aggregated across current filtered records",
                 style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                  color: isDark
+                      ? const Color(0xFF94A3B8)
+                      : const Color(0xFF64748B),
                 )),
             const SizedBox(height: 16),
             Expanded(
               child: ListView.separated(
                 itemCount: summaryList.length,
                 separatorBuilder: (context, index) => Divider(
-                  color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+                  color: isDark
+                      ? const Color(0xFF334155)
+                      : const Color(0xFFF1F5F9),
                 ),
                 itemBuilder: (context, index) {
                   final s = summaryList[index];
@@ -1296,14 +1305,14 @@ class _VendorPurchaseReportScreenState
                 backgroundColor: const Color(0xFFDC2626),
                 foregroundColor: Colors.white,
                 elevation: 0,
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 minimumSize: const Size(0, 38),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10)),
               ),
-              icon: const Icon(Icons.add_rounded,
-                  size: 16, color: Colors.white),
+              icon:
+                  const Icon(Icons.add_rounded, size: 16, color: Colors.white),
               label: const Text(
                 '+ Inward',
                 style: TextStyle(
@@ -1335,8 +1344,8 @@ class _VendorPurchaseReportScreenState
         child: SafeArea(
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(
-                horizontal: 16.0, vertical: 12.0),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1200),
@@ -1408,13 +1417,16 @@ class _VendorPurchaseReportScreenState
                         color: cardColor,
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(
-                          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                          color: isDark
+                              ? const Color(0xFF334155)
+                              : const Color(0xFFE2E8F0),
                         ),
                         boxShadow: isDark
                             ? []
                             : [
                                 BoxShadow(
-                                  color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                                  color: const Color(0xFF0F172A)
+                                      .withValues(alpha: 0.03),
                                   blurRadius: 10,
                                   offset: const Offset(0, 2),
                                 ),
@@ -1468,7 +1480,8 @@ class _VendorPurchaseReportScreenState
                                     child: Switch(
                                       value: _showHidden,
                                       activeThumbColor: const Color(0xFFDC2626),
-                                      activeTrackColor: const Color(0xFFDC2626).withValues(alpha: 0.35),
+                                      activeTrackColor: const Color(0xFFDC2626)
+                                          .withValues(alpha: 0.35),
                                       onChanged: (val) {
                                         setState(() => _showHidden = val);
                                         _applyFilters();
@@ -1489,7 +1502,6 @@ class _VendorPurchaseReportScreenState
                             ],
                           ),
                           const SizedBox(height: 10),
-
                           Row(
                             children: [
                               Expanded(
@@ -1594,84 +1606,71 @@ class _VendorPurchaseReportScreenState
                                   minWidth: 880,
                                 ),
                                 child: DataTable(
-                                headingRowHeight: 46,
-                                dataRowMinHeight: 52,
-                                dataRowMaxHeight: 58,
-                                headingRowColor: WidgetStateProperty.all(
-                                  isDark
-                                      ? const Color(0xFF0F172A)
-                                      : const Color(0xFFF8FAFC),
-                                ),
-                                horizontalMargin: 16,
-                                columnSpacing: 18,
-                                columns: [
-                                  _dataCol("Date", isDark),
-                                  _dataCol("Vendor", isDark),
-                                  _dataCol("Material (Size)", isDark),
-                                  _dataCol("Rate", isDark),
-                                  _dataCol("Order (MT)", isDark),
-                                  _dataCol("Received", isDark),
-                                  _dataCol("Balance", isDark, isHighlight: true),
-                                  _dataCol("Region", isDark),
-                                  _dataCol("Loc", isDark),
-                                  _dataCol("Action", isDark),
-                                ],
-                                rows: _filteredReports.map((r) {
-                                  final String item =
-                                      r['item']?.toString() ?? "";
-                                  final String size =
-                                      r['size']?.toString() ?? "";
-                                  final double ord =
-                                      (r['ord'] as num?)?.toDouble() ?? 0.0;
-                                  final double rec =
-                                      (r['rec'] as num?)?.toDouble() ?? 0.0;
-                                  final double bal = r['bal'] != null
-                                      ? (r['bal'] as num).toDouble()
-                                      : ord - rec;
-                                  final String dateRaw =
-                                      r['date']?.toString() ?? "";
-                                  String dateDisplay = dateRaw;
-                                  try {
-                                    if (dateRaw.isNotEmpty) {
-                                      final dt = parseSupabaseDateTime(dateRaw);
-                                      dateDisplay = formatTransactionDate(dt);
-                                    }
-                                  } catch (_) {}
+                                  headingRowHeight: 46,
+                                  dataRowMinHeight: 52,
+                                  dataRowMaxHeight: 58,
+                                  headingRowColor: WidgetStateProperty.all(
+                                    isDark
+                                        ? const Color(0xFF0F172A)
+                                        : const Color(0xFFF8FAFC),
+                                  ),
+                                  horizontalMargin: 16,
+                                  columnSpacing: 18,
+                                  columns: [
+                                    _dataCol("Date", isDark),
+                                    _dataCol("Vendor", isDark),
+                                    _dataCol("Material (Size)", isDark),
+                                    _dataCol("Rate", isDark),
+                                    _dataCol("Order (MT)", isDark),
+                                    _dataCol("Received", isDark),
+                                    _dataCol("Balance", isDark,
+                                        isHighlight: true),
+                                    _dataCol("Region", isDark),
+                                    _dataCol("Loc", isDark),
+                                    _dataCol("Action", isDark),
+                                  ],
+                                  rows: _filteredReports.map((r) {
+                                    final String item =
+                                        r['item']?.toString() ?? "";
+                                    final String size =
+                                        r['size']?.toString() ?? "";
+                                    final double ord =
+                                        (r['ord'] as num?)?.toDouble() ?? 0.0;
+                                    final double rec =
+                                        (r['rec'] as num?)?.toDouble() ?? 0.0;
+                                    final double bal = r['bal'] != null
+                                        ? (r['bal'] as num).toDouble()
+                                        : ord - rec;
+                                    final String dateRaw =
+                                        r['date']?.toString() ?? "";
+                                    String dateDisplay = dateRaw;
+                                    try {
+                                      if (dateRaw.isNotEmpty) {
+                                        final dt =
+                                            parseSupabaseDateTime(dateRaw);
+                                        dateDisplay = formatTransactionDate(dt);
+                                      }
+                                    } catch (_) {}
 
-                                  return DataRow(
-                                    cells: [
-                                      DataCell(Text(
-                                        dateDisplay,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
-                                          color: isDark
-                                              ? const Color(0xFF94A3B8)
-                                              : const Color(0xFF475569),
-                                        ),
-                                      )),
-                                      DataCell(SizedBox(
-                                        width: 130,
-                                        child: Text(
-                                          cleanVendorName(r['party']?.toString() ?? "").toUpperCase(),
+                                    return DataRow(
+                                      cells: [
+                                        DataCell(Text(
+                                          dateDisplay,
                                           style: TextStyle(
                                             fontSize: 13,
-                                            fontWeight: FontWeight.w700,
+                                            fontWeight: FontWeight.w500,
                                             color: isDark
-                                                ? Colors.white
-                                                : const Color(0xFF0F172A),
+                                                ? const Color(0xFF94A3B8)
+                                                : const Color(0xFF475569),
                                           ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      )),
-                                      DataCell(Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Text(
-                                            item,
+                                        )),
+                                        DataCell(SizedBox(
+                                          width: 130,
+                                          child: Text(
+                                            cleanVendorName(
+                                                    r['party']?.toString() ??
+                                                        "")
+                                                .toUpperCase(),
                                             style: TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w700,
@@ -1679,252 +1678,280 @@ class _VendorPurchaseReportScreenState
                                                   ? Colors.white
                                                   : const Color(0xFF0F172A),
                                             ),
+                                            overflow: TextOverflow.ellipsis,
                                           ),
-                                          if (size.isNotEmpty)
+                                        )),
+                                        DataCell(Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
                                             Text(
-                                              formatMaterialSize(
-                                                size,
-                                                r['unitWeightKg'] ??
-                                                    r['unitWeight'],
-                                              ),
+                                              item,
                                               style: TextStyle(
-                                                fontSize: 11,
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w700,
                                                 color: isDark
-                                                    ? const Color(0xFF94A3B8)
-                                                    : const Color(0xFF64748B),
+                                                    ? Colors.white
+                                                    : const Color(0xFF0F172A),
                                               ),
                                             ),
-                                        ],
-                                      )),
-                                      DataCell(Text(
-                                        "₹ ${formatIndianCurrency(r['rate'] ?? 0)}",
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w700,
-                                          color: isDark
-                                              ? Colors.white
-                                              : const Color(0xFF0F172A),
-                                        ),
-                                      )),
-                                      DataCell(Text(
-                                        ord.toStringAsFixed(3),
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: isDark
-                                              ? Colors.white
-                                              : const Color(0xFF1E293B),
-                                        ),
-                                      )),
-                                      DataCell(
-                                        InkWell(
-                                          onTap: AccessGuard.can(
-                                                  AppPermissions.vendorPurchase)
-                                              ? () =>
-                                                  _showManualReceiveDialog(r)
-                                              : null,
-                                          borderRadius:
-                                              BorderRadius.circular(6),
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 6, vertical: 3),
-                                            decoration: AccessGuard.can(
-                                                    AppPermissions
-                                                        .vendorPurchase)
-                                                ? BoxDecoration(
-                                                    border: Border.all(
-                                                      color: const Color(
-                                                              0xFF10B981)
-                                                          .withValues(
-                                                              alpha: 0.3),
-                                                    ),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            6),
-                                                    color: const Color(
-                                                            0xFF10B981)
-                                                        .withValues(alpha: 0.08),
-                                                  )
-                                                : null,
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(
-                                                  rec.toStringAsFixed(3),
-                                                  style: const TextStyle(
-                                                    fontSize: 12,
-                                                    color: Color(0xFF10B981),
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
+                                            if (size.isNotEmpty)
+                                              Text(
+                                                formatMaterialSize(
+                                                  size,
+                                                  r['unitWeightKg'] ??
+                                                      r['unitWeight'],
                                                 ),
-                                                if (AccessGuard.can(
-                                                    AppPermissions
-                                                        .vendorPurchase)) ...[
-                                                  const SizedBox(width: 4),
-                                                  const Icon(
-                                                    Icons.edit_note_rounded,
-                                                    size: 14,
-                                                    color: Color(0xFF10B981),
-                                                  ),
-                                                ],
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      DataCell(Text(
-                                        bal.toStringAsFixed(3),
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w800,
-                                          color: bal > 0
-                                              ? primaryRed
-                                              : (isDark
-                                                  ? const Color(0xFF94A3B8)
-                                                  : const Color(0xFF64748B)),
-                                        ),
-                                      )),
-                                      DataCell(Text(
-                                        r['region']?.toString() ?? "YARD",
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: isDark
-                                              ? const Color(0xFF94A3B8)
-                                              : const Color(0xFF64748B),
-                                        ),
-                                      )),
-                                      DataCell(Text(
-                                        r['location']?.toString() ?? "YARD",
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: isDark
-                                              ? const Color(0xFF94A3B8)
-                                              : const Color(0xFF64748B),
-                                        ),
-                                      )),
-                                      DataCell(
-                                        PopupMenuButton<String>(
-                                          icon: Icon(
-                                            Icons.more_vert_rounded,
-                                            size: 18,
-                                            color: isDark
-                                                ? Colors.white70
-                                                : const Color(0xFF64748B),
-                                          ),
-                                          tooltip: "Sauda Actions",
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                          ),
-                                          color: cardColor,
-                                          onSelected: (val) {
-                                            Future.microtask(() {
-                                              if (!mounted) return;
-                                              if (val == 'receive') {
-                                                _showManualReceiveDialog(r);
-                                              } else if (val == 'hide') {
-                                                _toggleHideSauda(r);
-                                              } else if (val == 'edit') {
-                                                _showEditSaudaDialog(r);
-                                              } else if (val == 'delete') {
-                                                _showDeleteConfirmation(r);
-                                              }
-                                            });
-                                          },
-                                          itemBuilder: (context) => [
-                                            if (AccessGuard.can(
-                                                AppPermissions.vendorPurchase))
-                                              const PopupMenuItem(
-                                                value: 'receive',
-                                                child: Row(
-                                                  children: [
-                                                    Icon(
-                                                      Icons.download_done_rounded,
-                                                      color: Color(0xFF10B981),
-                                                      size: 18,
-                                                    ),
-                                                    SizedBox(width: 8),
-                                                    Text("Receive Stock",
-                                                        style: TextStyle(
-                                                            fontSize: 13)),
-                                                  ],
-                                                ),
-                                              ),
-                                            PopupMenuItem(
-                                              value: 'hide',
-                                              child: Row(
-                                                children: [
-                                                  Icon(
-                                                    r['is_hidden'] == true
-                                                        ? Icons.visibility_rounded
-                                                        : Icons
-                                                            .visibility_off_rounded,
-                                                    color:
-                                                        const Color(0xFF64748B),
-                                                    size: 18,
-                                                  ),
-                                                  const SizedBox(width: 8),
-                                                  Text(
-                                                      r['is_hidden'] == true
-                                                          ? "Unhide"
-                                                          : "Hide Record",
-                                                      style: const TextStyle(
-                                                          fontSize: 13)),
-                                                ],
-                                              ),
-                                            ),
-                                            if (AccessGuard.can(
-                                                AppPermissions.vendorPurchase))
-                                              const PopupMenuItem(
-                                                value: 'edit',
-                                                child: Row(
-                                                  children: [
-                                                    Icon(
-                                                      Icons.edit_outlined,
-                                                      color: Color(0xFF0284C7),
-                                                      size: 18,
-                                                    ),
-                                                    SizedBox(width: 8),
-                                                    Text("Edit Sauda",
-                                                        style: TextStyle(
-                                                            fontSize: 13)),
-                                                  ],
-                                                ),
-                                              ),
-                                            if (AccessGuard.can(AppPermissions
-                                                    .vendorPurchase) ||
-                                                AccessGuard.can(
-                                                    AppPermissions.usersDelete))
-                                              const PopupMenuItem(
-                                                value: 'delete',
-                                                child: Row(
-                                                  children: [
-                                                    Icon(
-                                                      Icons
-                                                          .delete_outline_rounded,
-                                                      color: primaryRed,
-                                                      size: 18,
-                                                    ),
-                                                    SizedBox(width: 8),
-                                                    Text("Delete Sauda",
-                                                        style: TextStyle(
-                                                            fontSize: 13,
-                                                            color: primaryRed)),
-                                                  ],
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  color: isDark
+                                                      ? const Color(0xFF94A3B8)
+                                                      : const Color(0xFF64748B),
                                                 ),
                                               ),
                                           ],
+                                        )),
+                                        DataCell(Text(
+                                          "₹ ${formatIndianCurrency(r['rate'] ?? 0)}",
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            color: isDark
+                                                ? Colors.white
+                                                : const Color(0xFF0F172A),
+                                          ),
+                                        )),
+                                        DataCell(Text(
+                                          ord.toStringAsFixed(3),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: isDark
+                                                ? Colors.white
+                                                : const Color(0xFF1E293B),
+                                          ),
+                                        )),
+                                        DataCell(
+                                          InkWell(
+                                            onTap: AccessGuard.can(
+                                                    AppPermissions
+                                                        .vendorPurchase)
+                                                ? () =>
+                                                    _showManualReceiveDialog(r)
+                                                : null,
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 3),
+                                              decoration: AccessGuard.can(
+                                                      AppPermissions
+                                                          .vendorPurchase)
+                                                  ? BoxDecoration(
+                                                      border: Border.all(
+                                                        color: const Color(
+                                                                0xFF10B981)
+                                                            .withValues(
+                                                                alpha: 0.3),
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              6),
+                                                      color: const Color(
+                                                              0xFF10B981)
+                                                          .withValues(
+                                                              alpha: 0.08),
+                                                    )
+                                                  : null,
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    rec.toStringAsFixed(3),
+                                                    style: const TextStyle(
+                                                      fontSize: 12,
+                                                      color: Color(0xFF10B981),
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                  if (AccessGuard.can(
+                                                      AppPermissions
+                                                          .vendorPurchase)) ...[
+                                                    const SizedBox(width: 4),
+                                                    const Icon(
+                                                      Icons.edit_note_rounded,
+                                                      size: 14,
+                                                      color: Color(0xFF10B981),
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ],
-                                  );
-                                }).toList(),
+                                        DataCell(Text(
+                                          bal.toStringAsFixed(3),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                            color: bal > 0
+                                                ? primaryRed
+                                                : (isDark
+                                                    ? const Color(0xFF94A3B8)
+                                                    : const Color(0xFF64748B)),
+                                          ),
+                                        )),
+                                        DataCell(Text(
+                                          r['region']?.toString() ?? "YARD",
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: isDark
+                                                ? const Color(0xFF94A3B8)
+                                                : const Color(0xFF64748B),
+                                          ),
+                                        )),
+                                        DataCell(Text(
+                                          r['location']?.toString() ?? "YARD",
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: isDark
+                                                ? const Color(0xFF94A3B8)
+                                                : const Color(0xFF64748B),
+                                          ),
+                                        )),
+                                        DataCell(
+                                          PopupMenuButton<String>(
+                                            icon: Icon(
+                                              Icons.more_vert_rounded,
+                                              size: 18,
+                                              color: isDark
+                                                  ? Colors.white70
+                                                  : const Color(0xFF64748B),
+                                            ),
+                                            tooltip: "Sauda Actions",
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            color: cardColor,
+                                            onSelected: (val) {
+                                              Future.microtask(() {
+                                                if (!mounted) return;
+                                                if (val == 'receive') {
+                                                  _showManualReceiveDialog(r);
+                                                } else if (val == 'hide') {
+                                                  _toggleHideSauda(r);
+                                                } else if (val == 'edit') {
+                                                  _showEditSaudaDialog(r);
+                                                } else if (val == 'delete') {
+                                                  _showDeleteConfirmation(r);
+                                                }
+                                              });
+                                            },
+                                            itemBuilder: (context) => [
+                                              if (AccessGuard.can(AppPermissions
+                                                  .vendorPurchase))
+                                                const PopupMenuItem(
+                                                  value: 'receive',
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(
+                                                        Icons
+                                                            .download_done_rounded,
+                                                        color:
+                                                            Color(0xFF10B981),
+                                                        size: 18,
+                                                      ),
+                                                      SizedBox(width: 8),
+                                                      Text("Receive Stock",
+                                                          style: TextStyle(
+                                                              fontSize: 13)),
+                                                    ],
+                                                  ),
+                                                ),
+                                              PopupMenuItem(
+                                                value: 'hide',
+                                                child: Row(
+                                                  children: [
+                                                    Icon(
+                                                      r['is_hidden'] == true
+                                                          ? Icons
+                                                              .visibility_rounded
+                                                          : Icons
+                                                              .visibility_off_rounded,
+                                                      color: const Color(
+                                                          0xFF64748B),
+                                                      size: 18,
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    Text(
+                                                        r['is_hidden'] == true
+                                                            ? "Unhide"
+                                                            : "Hide Record",
+                                                        style: const TextStyle(
+                                                            fontSize: 13)),
+                                                  ],
+                                                ),
+                                              ),
+                                              if (AccessGuard.can(AppPermissions
+                                                  .vendorPurchase))
+                                                const PopupMenuItem(
+                                                  value: 'edit',
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(
+                                                        Icons.edit_outlined,
+                                                        color:
+                                                            Color(0xFF0284C7),
+                                                        size: 18,
+                                                      ),
+                                                      SizedBox(width: 8),
+                                                      Text("Edit Sauda",
+                                                          style: TextStyle(
+                                                              fontSize: 13)),
+                                                    ],
+                                                  ),
+                                                ),
+                                              if (AccessGuard.can(AppPermissions
+                                                      .vendorPurchase) ||
+                                                  AccessGuard.can(AppPermissions
+                                                      .usersDelete))
+                                                const PopupMenuItem(
+                                                  value: 'delete',
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(
+                                                        Icons
+                                                            .delete_outline_rounded,
+                                                        color: primaryRed,
+                                                        size: 18,
+                                                      ),
+                                                      SizedBox(width: 8),
+                                                      Text("Delete Sauda",
+                                                          style: TextStyle(
+                                                              fontSize: 13,
+                                                              color:
+                                                                  primaryRed)),
+                                                    ],
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  }).toList(),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -1996,7 +2023,8 @@ class _VendorPurchaseReportScreenState
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.all(4),
-                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                  constraints:
+                      const BoxConstraints(minWidth: 36, minHeight: 36),
                   icon: const Icon(Icons.person_add_alt_1_outlined, size: 20),
                   tooltip: 'Add Supplier',
                   onPressed: () => _openAddSupplierDialog(context),
@@ -2007,8 +2035,8 @@ class _VendorPurchaseReportScreenState
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFDC2626),
                       foregroundColor: Colors.white,
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 7),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       shape: RoundedRectangleBorder(
@@ -2018,7 +2046,8 @@ class _VendorPurchaseReportScreenState
                     icon: const Icon(Icons.add, size: 15),
                     label: const Text(
                       'Inward',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                     ),
                     onPressed: () => _openVendorPurchaseForm(context),
                   ),
@@ -2109,8 +2138,8 @@ class _VendorPurchaseReportScreenState
                           const SizedBox(width: 8),
                           InkWell(
                             onTap: () {
-                              setState(() =>
-                                  _isFullLedgerMode = !_isFullLedgerMode);
+                              setState(
+                                  () => _isFullLedgerMode = !_isFullLedgerMode);
                             },
                             borderRadius: BorderRadius.circular(6),
                             child: Padding(
@@ -2142,8 +2171,8 @@ class _VendorPurchaseReportScreenState
             : _filteredReports.isEmpty
                 ? SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    child: _buildMobileEmptyState(
-                        isDark, cardColor, borderColor),
+                    child:
+                        _buildMobileEmptyState(isDark, cardColor, borderColor),
                   )
                 : ListView.separated(
                     padding: EdgeInsets.fromLTRB(
@@ -2324,8 +2353,7 @@ class _VendorPurchaseReportScreenState
     );
   }
 
-  Widget _buildMobileKpiGrid(
-      bool isDark, Color cardColor, Color borderColor) {
+  Widget _buildMobileKpiGrid(bool isDark, Color cardColor, Color borderColor) {
     return ValueListenableBuilder<double>(
       valueListenable: DataRepository.vendorTotalQtyNotifier,
       builder: (context, totalQty, _) {
@@ -2593,8 +2621,8 @@ class _VendorPurchaseReportScreenState
                   const SizedBox(width: 8),
                   // Visibility toggle button / pill
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 5),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: isDark
                           ? const Color(0xFF334155)
@@ -2678,9 +2706,8 @@ class _VendorPurchaseReportScreenState
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
-                  color: isSelected
-                      ? const Color(0xFFDC2626)
-                      : Colors.transparent,
+                  color:
+                      isSelected ? const Color(0xFFDC2626) : Colors.transparent,
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: isSelected
                       ? [
@@ -2721,8 +2748,7 @@ class _VendorPurchaseReportScreenState
     final dynamic rawDt =
         _extractField(txn, ['dateTime', 'datetime', 'date_time']);
     final dynamic rawDate = _extractField(txn, ['date']);
-    final dynamic rawCreated =
-        _extractField(txn, ['createdAt', 'created_at']);
+    final dynamic rawCreated = _extractField(txn, ['createdAt', 'created_at']);
 
     if (rawDt != null) {
       if (rawDt is DateTime) {
@@ -2768,16 +2794,16 @@ class _VendorPurchaseReportScreenState
 
     // 2. Vendor Name
     final String party = cleanVendorName((_extractField(txn, [
-              'party',
-              'partyName',
-              'party_name',
-              'vendor',
-              'vendorName',
-              'vendor_name',
-              'name'
-            ]) ??
-            'Unknown Vendor')
-        .toString())
+                  'party',
+                  'partyName',
+                  'party_name',
+                  'vendor',
+                  'vendorName',
+                  'vendor_name',
+                  'name'
+                ]) ??
+                'Unknown Vendor')
+            .toString())
         .toUpperCase();
 
     // 3. Category & Size
@@ -2792,12 +2818,12 @@ class _VendorPurchaseReportScreenState
             'Material')
         .toString();
     final String rawSize =
-        (_extractField(txn, ['size', 'sizeLabel', 'size_label']) ?? '').toString();
+        (_extractField(txn, ['size', 'sizeLabel', 'size_label']) ?? '')
+            .toString();
     final dynamic rawUnitWeight =
         _extractField(txn, ['unitWeightKg', 'unitWeight', 'unit_weight']);
-    final String formattedSize = rawSize.isNotEmpty
-        ? formatMaterialSize(rawSize, rawUnitWeight)
-        : '';
+    final String formattedSize =
+        rawSize.isNotEmpty ? formatMaterialSize(rawSize, rawUnitWeight) : '';
 
     // 4. Numbers & Rates (Absolute Null-Safety: NEVER use `!`)
     final dynamic rawRate = _extractField(txn, ['rate', 'basicRate', 'price']);
@@ -2818,8 +2844,7 @@ class _VendorPurchaseReportScreenState
         : (double.tryParse(rawRec?.toString() ?? '') ?? 0.0);
 
     final dynamic rawBal = _extractField(txn, ['bal', 'balance', 'balanceQty']);
-    final double bal =
-        rawBal is num ? rawBal.toDouble() : (ord - rec);
+    final double bal = rawBal is num ? rawBal.toDouble() : (ord - rec);
 
     final String region =
         (_extractField(txn, ['reg', 'region']) ?? 'YARD').toString();
@@ -2954,8 +2979,7 @@ class _VendorPurchaseReportScreenState
                                         color: isDark
                                             ? const Color(0xFF334155)
                                             : const Color(0xFFF1F5F9),
-                                        borderRadius:
-                                            BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
                                         item,
@@ -3084,20 +3108,19 @@ class _VendorPurchaseReportScreenState
         : (double.tryParse(rawRec?.toString() ?? '') ?? 0.0);
 
     final dynamic rawBal = _extractField(txn, ['bal', 'balance', 'balanceQty']);
-    final double bal =
-        rawBal is num ? rawBal.toDouble() : (ord - rec);
+    final double bal = rawBal is num ? rawBal.toDouble() : (ord - rec);
 
     final String party = cleanVendorName((_extractField(txn, [
-              'party',
-              'partyName',
-              'party_name',
-              'vendor',
-              'vendorName',
-              'vendor_name',
-              'name'
-            ]) ??
-            'Unknown Vendor')
-        .toString())
+                  'party',
+                  'partyName',
+                  'party_name',
+                  'vendor',
+                  'vendorName',
+                  'vendor_name',
+                  'name'
+                ]) ??
+                'Unknown Vendor')
+            .toString())
         .toUpperCase();
 
     final String item = (_extractField(txn, [
@@ -3112,12 +3135,12 @@ class _VendorPurchaseReportScreenState
         .toString();
 
     final String rawSize =
-        (_extractField(txn, ['size', 'sizeLabel', 'size_label']) ?? '').toString();
+        (_extractField(txn, ['size', 'sizeLabel', 'size_label']) ?? '')
+            .toString();
     final dynamic rawUnitWeight =
         _extractField(txn, ['unitWeightKg', 'unitWeight', 'unit_weight']);
-    final String formattedSize = rawSize.isNotEmpty
-        ? formatMaterialSize(rawSize, rawUnitWeight)
-        : '-';
+    final String formattedSize =
+        rawSize.isNotEmpty ? formatMaterialSize(rawSize, rawUnitWeight) : '-';
 
     final dynamic rawRate = _extractField(txn, ['rate', 'basicRate', 'price']);
     final double rate = rawRate is num
@@ -3128,8 +3151,7 @@ class _VendorPurchaseReportScreenState
     final dynamic rawDt =
         _extractField(txn, ['dateTime', 'datetime', 'date_time']);
     final dynamic rawDate = _extractField(txn, ['date']);
-    final dynamic rawCreated =
-        _extractField(txn, ['createdAt', 'created_at']);
+    final dynamic rawCreated = _extractField(txn, ['createdAt', 'created_at']);
 
     if (rawDt != null) {
       if (rawDt is DateTime) {
@@ -3235,7 +3257,8 @@ class _VendorPurchaseReportScreenState
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          color:
+                              isDark ? Colors.white : const Color(0xFF0F172A),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -3353,8 +3376,8 @@ class _VendorPurchaseReportScreenState
                             Navigator.pop(ctx);
                             _showManualReceiveDialog(rMap);
                           },
-                          icon: const Icon(Icons.download_done_rounded,
-                              size: 18),
+                          icon:
+                              const Icon(Icons.download_done_rounded, size: 18),
                           label: const Text(
                             "Receive",
                             style: TextStyle(fontWeight: FontWeight.w700),
@@ -3365,9 +3388,8 @@ class _VendorPurchaseReportScreenState
                       Expanded(
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: isDark
-                                ? Colors.white
-                                : const Color(0xFF0F172A),
+                            foregroundColor:
+                                isDark ? Colors.white : const Color(0xFF0F172A),
                             side: BorderSide(color: borderColor),
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(
@@ -3458,8 +3480,8 @@ class _VendorPurchaseReportScreenState
           style: TextStyle(
             fontSize: 12,
             fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
-            color: valueColor ??
-                (isDark ? Colors.white : const Color(0xFF0F172A)),
+            color:
+                valueColor ?? (isDark ? Colors.white : const Color(0xFF0F172A)),
           ),
         ),
       ],
@@ -3723,7 +3745,8 @@ class _VendorPurchaseReportScreenState
                 allOptionLabel: "All Vendors",
               );
               if (picked != null) {
-                setState(() => _selectedVendor = picked.isEmpty ? null : picked);
+                setState(
+                    () => _selectedVendor = picked.isEmpty ? null : picked);
                 _applyFilters();
               }
             },
@@ -3805,16 +3828,20 @@ class _VendorPurchaseReportScreenState
                 _applyFilters();
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFEE2E2),
+                  color: isDark
+                      ? const Color(0xFF7F1D1D)
+                      : const Color(0xFFFEE2E2),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: const Color(0xFFF87171)),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.close_rounded, size: 14, color: Color(0xFFDC2626)),
+                    Icon(Icons.close_rounded,
+                        size: 14, color: Color(0xFFDC2626)),
                     SizedBox(width: 4),
                     Text(
                       "Clear",
@@ -3842,8 +3869,12 @@ class _VendorPurchaseReportScreenState
     required VoidCallback onTap,
   }) {
     final bg = isActive
-        ? (isDark ? const Color(0xFFDC2626).withValues(alpha: 0.2) : const Color(0xFFFEF2F2))
-        : (isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF8FAFC));
+        ? (isDark
+            ? const Color(0xFFDC2626).withValues(alpha: 0.2)
+            : const Color(0xFFFEF2F2))
+        : (isDark
+            ? Colors.white.withValues(alpha: 0.05)
+            : const Color(0xFFF8FAFC));
     final border = isActive
         ? const Color(0xFFFCA5A5)
         : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0));
@@ -3907,14 +3938,16 @@ class _VendorPurchaseReportScreenState
         context: context,
         builder: (ctx) => Dialog(
           backgroundColor: cardColor,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420, maxHeight: 520),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -3932,7 +3965,8 @@ class _VendorPurchaseReportScreenState
                             Navigator.pop(ctx);
                             onSelected(null);
                           },
-                          child: const Text('Reset', style: TextStyle(color: Color(0xFFDC2626))),
+                          child: const Text('Reset',
+                              style: TextStyle(color: Color(0xFFDC2626))),
                         ),
                     ],
                   ),
@@ -3946,27 +3980,42 @@ class _VendorPurchaseReportScreenState
                         title: Text(
                           'All ${title}s',
                           style: TextStyle(
-                            fontWeight: currentValue == null ? FontWeight.bold : FontWeight.normal,
-                            color: currentValue == null ? const Color(0xFFDC2626) : textColor,
+                            fontWeight: currentValue == null
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: currentValue == null
+                                ? const Color(0xFFDC2626)
+                                : textColor,
                           ),
                         ),
-                        trailing: currentValue == null ? const Icon(Icons.check, color: Color(0xFFDC2626), size: 18) : null,
+                        trailing: currentValue == null
+                            ? const Icon(Icons.check,
+                                color: Color(0xFFDC2626), size: 18)
+                            : null,
                         onTap: () {
                           Navigator.pop(ctx);
                           onSelected(null);
                         },
                       ),
                       ...items.map((item) {
-                        final isSelected = item.trim().toUpperCase() == currentValue?.trim().toUpperCase();
+                        final isSelected = item.trim().toUpperCase() ==
+                            currentValue?.trim().toUpperCase();
                         return ListTile(
                           title: Text(
                             item,
                             style: TextStyle(
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                              color: isSelected ? const Color(0xFFDC2626) : textColor,
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              color: isSelected
+                                  ? const Color(0xFFDC2626)
+                                  : textColor,
                             ),
                           ),
-                          trailing: isSelected ? const Icon(Icons.check, color: Color(0xFFDC2626), size: 18) : null,
+                          trailing: isSelected
+                              ? const Icon(Icons.check,
+                                  color: Color(0xFFDC2626), size: 18)
+                              : null,
                           onTap: () {
                             Navigator.pop(ctx);
                             onSelected(item);
@@ -4005,12 +4054,14 @@ class _VendorPurchaseReportScreenState
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF475569) : Colors.grey.shade300,
+                    color:
+                        isDark ? const Color(0xFF475569) : Colors.grey.shade300,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -4028,7 +4079,8 @@ class _VendorPurchaseReportScreenState
                             Navigator.pop(ctx);
                             onSelected(null);
                           },
-                          child: const Text('Reset', style: TextStyle(color: Color(0xFFDC2626))),
+                          child: const Text('Reset',
+                              style: TextStyle(color: Color(0xFFDC2626))),
                         ),
                     ],
                   ),
@@ -4042,27 +4094,42 @@ class _VendorPurchaseReportScreenState
                         title: Text(
                           'All ${title}s',
                           style: TextStyle(
-                            fontWeight: currentValue == null ? FontWeight.bold : FontWeight.normal,
-                            color: currentValue == null ? const Color(0xFFDC2626) : textColor,
+                            fontWeight: currentValue == null
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: currentValue == null
+                                ? const Color(0xFFDC2626)
+                                : textColor,
                           ),
                         ),
-                        trailing: currentValue == null ? const Icon(Icons.check, color: Color(0xFFDC2626), size: 18) : null,
+                        trailing: currentValue == null
+                            ? const Icon(Icons.check,
+                                color: Color(0xFFDC2626), size: 18)
+                            : null,
                         onTap: () {
                           Navigator.pop(ctx);
                           onSelected(null);
                         },
                       ),
                       ...items.map((item) {
-                        final isSelected = item.trim().toUpperCase() == currentValue?.trim().toUpperCase();
+                        final isSelected = item.trim().toUpperCase() ==
+                            currentValue?.trim().toUpperCase();
                         return ListTile(
                           title: Text(
                             item,
                             style: TextStyle(
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                              color: isSelected ? const Color(0xFFDC2626) : textColor,
+                              fontWeight: isSelected
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              color: isSelected
+                                  ? const Color(0xFFDC2626)
+                                  : textColor,
                             ),
                           ),
-                          trailing: isSelected ? const Icon(Icons.check, color: Color(0xFFDC2626), size: 18) : null,
+                          trailing: isSelected
+                              ? const Icon(Icons.check,
+                                  color: Color(0xFFDC2626), size: 18)
+                              : null,
                           onTap: () {
                             Navigator.pop(ctx);
                             onSelected(item);
@@ -4090,7 +4157,8 @@ class _VendorPurchaseReportScreenState
     bool isSearchableVendor = false,
   }) {
     final String? safeValue = (value != null &&
-            items.any((i) => i.trim().toUpperCase() == value.trim().toUpperCase()))
+            items.any(
+                (i) => i.trim().toUpperCase() == value.trim().toUpperCase()))
         ? items.firstWhere(
             (i) => i.trim().toUpperCase() == value.trim().toUpperCase())
         : null;
@@ -4243,12 +4311,10 @@ class _VendorPurchaseReportScreenState
                           i,
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: value == i
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: isDark
-                                ? Colors.white
-                                : const Color(0xFF0F172A),
+                            fontWeight:
+                                value == i ? FontWeight.w700 : FontWeight.w500,
+                            color:
+                                isDark ? Colors.white : const Color(0xFF0F172A),
                           ),
                         ),
                       )),
@@ -4529,4 +4595,3 @@ class _StickySectionHeaderDelegate extends SliverPersistentHeaderDelegate {
     return oldDelegate.child != child || oldDelegate.height != height;
   }
 }
-

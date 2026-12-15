@@ -78,8 +78,7 @@ String getFormattedSizeDisplay(String baseSize, dynamic weightValue) {
       .replaceAllMapped(
           RegExp(r'(\b\d+[\.,]?\d*\s*kg\b)(?:\s+\1)+', caseSensitive: false),
           (m) => m[1]!)
-      .replaceAll(
-          RegExp(r'\)\s*\d+[\.,]?\d*\s*kg', caseSensitive: false), ')')
+      .replaceAll(RegExp(r'\)\s*\d+[\.,]?\d*\s*kg', caseSensitive: false), ')')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
@@ -94,7 +93,8 @@ String getFormattedSizeDisplay(String baseSize, dynamic weightValue) {
   }
 
   // Check if label contains an existing kg value (e.g. "18G 25kg" or "18G (25kg)")
-  final kgRegex = RegExp(r'\(?\s*(\d+[\.,]?\d*)\s*kg\s*\)?', caseSensitive: false);
+  final kgRegex =
+      RegExp(r'\(?\s*(\d+[\.,]?\d*)\s*kg\s*\)?', caseSensitive: false);
   final kgMatch = kgRegex.firstMatch(cleanLabel);
 
   if (weight != null && weight > 0) {
@@ -129,6 +129,3 @@ String getFormattedSizeDisplay(String baseSize, dynamic weightValue) {
     unitWeightKg: weight,
   );
 }
-
-
-

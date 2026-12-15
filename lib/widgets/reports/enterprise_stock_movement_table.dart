@@ -43,7 +43,8 @@ class EnterpriseStockMovementTable extends StatefulWidget {
     return lookupSizeWeight(sizeLabel);
   }
 
-  static String appendKgSuffix(String category, String sizeLabel, [dynamic unitWeight]) {
+  static String appendKgSuffix(String category, String sizeLabel,
+      [dynamic unitWeight]) {
     return getFormattedSizeDisplay(sizeLabel, unitWeight);
   }
 
@@ -84,14 +85,12 @@ class _EnterpriseStockMovementTableState
         !sortedCategories.contains(_selectedCategory)) {
       String? firstWithStock;
       for (final cat in sortedCategories) {
-        final entries = widget.groupedReport[cat]
-                ?.values
-                .expand((list) => list)
-                .toList() ??
-            [];
+        final entries =
+            widget.groupedReport[cat]?.values.expand((list) => list).toList() ??
+                [];
         final double closing = entries.fold(0.0, (s, e) => s + e.closing);
-        final bool hasMov = entries.any(
-            (e) => e.inQty.abs() > 0.0001 || e.outQty.abs() > 0.0001);
+        final bool hasMov = entries
+            .any((e) => e.inQty.abs() > 0.0001 || e.outQty.abs() > 0.0001);
         if (closing.abs() > 0.0001 || hasMov) {
           firstWithStock = cat;
           break;
@@ -99,25 +98,23 @@ class _EnterpriseStockMovementTableState
       }
       _selectedCategory = firstWithStock ?? sortedCategories.first;
     } else {
-      final currentEntries = widget.groupedReport[_selectedCategory]
-              ?.values
+      final currentEntries = widget.groupedReport[_selectedCategory]?.values
               .expand((list) => list)
               .toList() ??
           [];
       final double currentClosing =
           currentEntries.fold(0.0, (s, e) => s + e.closing);
-      final bool currentHasMov = currentEntries.any(
-          (e) => e.inQty.abs() > 0.0001 || e.outQty.abs() > 0.0001);
+      final bool currentHasMov = currentEntries
+          .any((e) => e.inQty.abs() > 0.0001 || e.outQty.abs() > 0.0001);
       if (currentClosing.abs() <= 0.0001 && !currentHasMov) {
         for (final cat in sortedCategories) {
-          final entries = widget.groupedReport[cat]
-                  ?.values
+          final entries = widget.groupedReport[cat]?.values
                   .expand((list) => list)
                   .toList() ??
               [];
           final double closing = entries.fold(0.0, (s, e) => s + e.closing);
-          final bool hasMov = entries.any(
-              (e) => e.inQty.abs() > 0.0001 || e.outQty.abs() > 0.0001);
+          final bool hasMov = entries
+              .any((e) => e.inQty.abs() > 0.0001 || e.outQty.abs() > 0.0001);
           if (closing.abs() > 0.0001 || hasMov) {
             _selectedCategory = cat;
             break;
@@ -257,7 +254,8 @@ class _EnterpriseStockMovementTableState
           ),
 
           // ── Divider ──
-          const VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+          const VerticalDivider(
+              width: 1, thickness: 1, color: Color(0xFFE2E8F0)),
 
           // ── Right Data Pane (Expanded) ──
           Expanded(
@@ -300,7 +298,8 @@ class _EnterpriseStockMovementTableState
                                     decoration: BoxDecoration(
                                       color: const Color(0xFFF1F5F9),
                                       shape: BoxShape.circle,
-                                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                                      border: Border.all(
+                                          color: const Color(0xFFE2E8F0)),
                                     ),
                                     child: const Icon(
                                       Icons.inbox_outlined,
@@ -371,9 +370,7 @@ class _EnterpriseStockMovementTableState
           color: isSelected ? const Color(0xFFFEF2F2) : Colors.transparent,
           border: Border(
             left: BorderSide(
-              color: isSelected
-                  ? const Color(0xFFD32F2F)
-                  : Colors.transparent,
+              color: isSelected ? const Color(0xFFD32F2F) : Colors.transparent,
               width: 3.5,
             ),
             bottom: const BorderSide(color: Color(0xFFF1F5F9), width: 1.0),
@@ -524,14 +521,18 @@ class _EnterpriseStockMovementTableState
           const Spacer(),
 
           // Summary Metrics
-          _buildPillSummaryItem(
-              'Opening', formatDisplayMT(totalOpening), const Color(0xFF475569)),
+          _buildPillSummaryItem('Opening', formatDisplayMT(totalOpening),
+              const Color(0xFF475569)),
           const SizedBox(width: 10),
           _buildPillSummaryItem(
-              'In', formatDisplayMT(totalInward, unsigned: true), const Color(0xFF16A34A)),
+              'In',
+              formatDisplayMT(totalInward, unsigned: true),
+              const Color(0xFF16A34A)),
           const SizedBox(width: 10),
           _buildPillSummaryItem(
-              'Out', formatDisplayMT(totalOutward, unsigned: true), const Color(0xFFDC2626)),
+              'Out',
+              formatDisplayMT(totalOutward, unsigned: true),
+              const Color(0xFFDC2626)),
           const SizedBox(width: 10),
           _buildPillSummaryItem(
               'Closing',
@@ -722,8 +723,8 @@ class _EnterpriseStockMovementTableState
     required bool isEven,
   }) {
     final bool isNegative = row.closing < 0;
-    final displayLabel =
-        EnterpriseStockMovementTable.appendKgSuffix(row.itemName, row.sizeLabel);
+    final displayLabel = EnterpriseStockMovementTable.appendKgSuffix(
+        row.itemName, row.sizeLabel);
 
     return Container(
       height: 38,
@@ -977,8 +978,7 @@ class _EnterpriseStockMovementTableState
         final rowDataList = widget.activeOnly
             ? rawRowDataList.where((r) => r.hasMovement).toList()
             : rawRowDataList;
-        final allEntries =
-            categoryItems.values.expand((list) => list).toList();
+        final allEntries = categoryItems.values.expand((list) => list).toList();
         final double totalOpening =
             allEntries.fold(0.0, (sum, e) => sum + e.opening);
         final double totalInward =
@@ -1083,9 +1083,8 @@ class _EnterpriseStockMovementTableState
                   ...rowDataList.asMap().entries.map((entry) {
                     final idx = entry.key;
                     final row = entry.value;
-                    final reindexedRow = widget.activeOnly
-                        ? row.copyWith(index: idx + 1)
-                        : row;
+                    final reindexedRow =
+                        widget.activeOnly ? row.copyWith(index: idx + 1) : row;
                     return _buildDenseTableRow(
                       row: reindexedRow,
                       isEven: idx % 2 == 0,

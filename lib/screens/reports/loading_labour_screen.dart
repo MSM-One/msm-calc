@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../constants/loading_rates.dart';
 import '../../services/loading_labour_calculator.dart';
-import '../../widgets/m_loader.dart';
+import '../../utils/formatters.dart';
+import '../../widgets/reports/report_styles.dart';
+import '../../widgets/reports/stock_reports_kpi_banner.dart';
 
 /// Top 3-pill KPI strip for the Loading & Labour tab.
-/// Matches StockReportsKpiBanner height & pill styling.
+/// Delegates directly to StockReportsKpiBanner.loadingLabour for visual parity.
 class LoadingLabourKpiStrip extends StatelessWidget {
   final LoadingLabourResult result;
 
@@ -13,100 +15,12 @@ class LoadingLabourKpiStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = result.combined;
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.0),
-        ),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          _buildPill(
-            label: 'Total Labour',
-            value: LoadingRates.formatRupees(c.totalCharge),
-            valueColor: const Color(0xFF0F172A),
-            badgeBg: const Color(0xFFF1F5F9),
-            badgeBorder: const Color(0xFFCBD5E1),
-            icon: Icons.payments_outlined,
-            iconColor: const Color(0xFF475569),
-          ),
-          _buildPill(
-            label: LoadingRates.rateLabel('Hand'),
-            value:
-                '${c.handMt.toStringAsFixed(3)} MT • ${LoadingRates.formatRupees(c.handCharge)}',
-            valueColor: const Color(0xFFB45309),
-            badgeBg: const Color(0xFFFEF3C7),
-            badgeBorder: const Color(0xFFFDE68A),
-            icon: Icons.pan_tool_alt_outlined,
-            iconColor: const Color(0xFFD97706),
-          ),
-          _buildPill(
-            label: LoadingRates.rateLabel('Crane'),
-            value:
-                '${c.craneMt.toStringAsFixed(3)} MT • ${LoadingRates.formatRupees(c.craneCharge)}',
-            valueColor: const Color(0xFF16A34A),
-            badgeBg: const Color(0xFFECFDF5),
-            badgeBorder: const Color(0xFFA7F3D0),
-            icon: Icons.precision_manufacturing_outlined,
-            iconColor: const Color(0xFF16A34A),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPill({
-    required String label,
-    required String value,
-    required Color valueColor,
-    required Color badgeBg,
-    required Color badgeBorder,
-    required IconData icon,
-    required Color iconColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: badgeBg,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: badgeBorder, width: 1),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: iconColor),
-          const SizedBox(width: 6),
-          Text(
-            '$label: ',
-            style: const TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF475569),
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: valueColor,
-              fontFamily: 'monospace',
-            ),
-          ),
-        ],
-      ),
-    );
+    return StockReportsKpiBanner.loadingLabour(result: result);
   }
 }
 
 /// Loading & Labour Sub-Report Tab.
-/// Uses the same mobile-first card layout as Today's Summary.
+/// Shares calm fintech card/tabular styles with Today's Summary.
 class LoadingLabourTab extends StatelessWidget {
   final bool isLoading;
   final String? errorMessage;
@@ -131,37 +45,46 @@ class LoadingLabourTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isLoading) return const Center(child: MLoader());
+    if (isLoading) return ReportStyles.skeletonList();
 
     if (errorMessage != null) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
+        child: ReportStyles.card(
+          margin: EdgeInsets.zero,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.error_outline_rounded,
-                  size: 40, color: Color(0xFFDC2626)),
-              const SizedBox(height: 12),
+                  size: 32, color: ReportStyles.brandRed),
+              const SizedBox(height: 10),
               Text(
                 errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF475569),
-                ),
+                style: ReportStyles.bodyStyle
+                    .copyWith(color: ReportStyles.textSecondary),
               ),
               if (onRetry != null) ...[
                 const SizedBox(height: 12),
-                ElevatedButton.icon(
-                  onPressed: onRetry,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFD32F2F),
-                    foregroundColor: Colors.white,
+                SizedBox(
+                  height: 40,
+                  child: ElevatedButton.icon(
+                    onPressed: onRetry,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: ReportStyles.brandRed,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius:
+                            BorderRadius.circular(ReportStyles.controlRadius),
+                      ),
+                    ),
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: const Text(
+                      'Retry',
+                      style:
+                          TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
                   ),
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
-                  label: const Text('Retry'),
                 ),
               ],
             ],
@@ -171,19 +94,9 @@ class LoadingLabourTab extends StatelessWidget {
     }
 
     if (result.lines.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24.0),
-          child: Text(
-            'No loading entries for this period.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF64748B),
-            ),
-          ),
-        ),
+      return ReportStyles.emptyCard(
+        message: 'No loading entries for this period.',
+        icon: Icons.engineering_outlined,
       );
     }
 
@@ -205,39 +118,36 @@ class LoadingLabourTab extends StatelessWidget {
 
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(4, 8, 4, 24),
+      padding: const EdgeInsets.only(top: 2, bottom: 20),
       children: [
         if (showInward)
           _buildMovementSummaryCard(
             title: 'Material Inward (Unloading)',
             breakdown: result.inward,
-            accentColor: const Color(0xFF16A34A),
-            badgeBg: const Color(0xFFDCFCE7),
+            accentColor: ReportStyles.inwardGreen,
           ),
         if (showOutward)
           _buildMovementSummaryCard(
             title: 'Material Outward (Loading)',
             breakdown: result.outward,
-            accentColor: const Color(0xFFDC2626),
-            badgeBg: const Color(0xFFFEE2E2),
+            accentColor: ReportStyles.outwardRed,
           ),
         if (showCombined)
           _buildMovementSummaryCard(
             title: 'Combined',
             breakdown: result.combined,
-            accentColor: const Color(0xFF1E293B),
-            badgeBg: const Color(0xFFF1F5F9),
+            accentColor: ReportStyles.textPrimary,
           ),
         if (result.notSpecifiedCount > 0) _buildNotSpecifiedCard(),
         if (result.byMaterial.isNotEmpty) ...[
           const Padding(
-            padding: EdgeInsets.fromLTRB(4, 6, 4, 8),
+            padding: EdgeInsets.fromLTRB(2, 4, 2, 8),
             child: Text(
               'By Material',
               style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1E293B),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: ReportStyles.textSecondary,
               ),
             ),
           ),
@@ -251,79 +161,56 @@ class LoadingLabourTab extends StatelessWidget {
     required String title,
     required LoadingMethodBreakdown breakdown,
     required Color accentColor,
-    required Color badgeBg,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
+    final bool totalZero = ReportStyles.isZeroRupees(breakdown.totalCharge);
+
+    return ReportStyles.card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: accentColor,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    LoadingRates.formatRupees(breakdown.totalCharge),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: accentColor,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          Row(
+            children: [
+              ReportStyles.accentBar(accentColor),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(title, style: ReportStyles.cardTitleStyle),
+              ),
+              const SizedBox(width: 8),
+              ReportStyles.statusPill(
+                text: LoadingRates.formatRupees(breakdown.totalCharge),
+                semanticColor: accentColor,
+                isZero: totalZero,
+              ),
+            ],
           ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+          const SizedBox(height: 10),
+          const Divider(height: 1, thickness: 1, color: ReportStyles.divider),
           _buildMethodMetricRow(
             label: LoadingRates.rateLabel('Hand'),
             mt: breakdown.handMt,
             charge: breakdown.handCharge,
-            color: const Color(0xFFB45309),
+            amountColor: ReportStyles.handWarning,
           ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, thickness: 1, color: ReportStyles.divider),
           _buildMethodMetricRow(
             label: LoadingRates.rateLabel('Crane'),
             mt: breakdown.craneMt,
             charge: breakdown.craneCharge,
-            color: const Color(0xFF16A34A),
+            amountColor: ReportStyles.inwardGreen,
           ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
-          _buildMethodMetricRow(
-            label: 'Total Labour',
-            mt: breakdown.totalMt,
-            charge: breakdown.totalCharge,
-            color: const Color(0xFF0F172A),
-            isBold: true,
+          Container(
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: ReportStyles.border, width: 1),
+              ),
+            ),
+            child: _buildMethodMetricRow(
+              label: 'Total Labour',
+              mt: breakdown.totalMt,
+              charge: breakdown.totalCharge,
+              amountColor: ReportStyles.textPrimary,
+              isTotalRow: true,
+            ),
           ),
         ],
       ),
@@ -334,11 +221,15 @@ class LoadingLabourTab extends StatelessWidget {
     required String label,
     required double mt,
     required double charge,
-    required Color color,
-    bool isBold = false,
+    required Color amountColor,
+    bool isTotalRow = false,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+    final bool mtZero = ReportStyles.isZeroMT(mt);
+    final bool chargeZero = ReportStyles.isZeroRupees(charge);
+    final FontWeight weight = isTotalRow ? FontWeight.w600 : FontWeight.w500;
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 40),
       child: Row(
         children: [
           Expanded(
@@ -346,30 +237,37 @@ class LoadingLabourTab extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
-                color: const Color(0xFF334155),
+                fontWeight: weight,
+                color: isTotalRow
+                    ? ReportStyles.textPrimary
+                    : ReportStyles.textSecondary,
               ),
             ),
           ),
-          Text(
-            '${mt.toStringAsFixed(3)} MT',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
-              color: const Color(0xFF64748B),
-              fontFamily: 'monospace',
+          SizedBox(
+            width: 92,
+            child: Text(
+              formatDisplayMT(mt, unsigned: true),
+              textAlign: TextAlign.right,
+              style: ReportStyles.figure(
+                color: ReportStyles.textSecondary,
+                isZero: mtZero,
+                fontSize: 12.5,
+                fontWeight: isTotalRow ? FontWeight.w600 : FontWeight.w500,
+              ),
             ),
           ),
           const SizedBox(width: 12),
           SizedBox(
-            width: 84,
+            width: 78,
             child: Text(
               LoadingRates.formatRupees(charge),
               textAlign: TextAlign.right,
-              style: TextStyle(
+              style: ReportStyles.figure(
+                color: amountColor,
+                isZero: chargeZero,
                 fontSize: 13,
-                fontWeight: isBold ? FontWeight.w900 : FontWeight.w700,
-                color: color,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -379,14 +277,8 @@ class LoadingLabourTab extends StatelessWidget {
   }
 
   Widget _buildNotSpecifiedCard() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
+    final bool mtZero = ReportStyles.isZeroMT(result.notSpecifiedMt);
+    return ReportStyles.card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -397,18 +289,18 @@ class LoadingLabourTab extends StatelessWidget {
                   'Not specified',
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF475569),
+                    fontWeight: FontWeight.w600,
+                    color: ReportStyles.textSecondary,
                   ),
                 ),
               ),
               Text(
-                '${result.notSpecifiedMt.toStringAsFixed(3)} MT',
-                style: const TextStyle(
+                formatDisplayMT(result.notSpecifiedMt, unsigned: true),
+                style: ReportStyles.figure(
+                  color: ReportStyles.textSecondary,
+                  isZero: mtZero,
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF475569),
-                  fontFamily: 'monospace',
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -416,10 +308,7 @@ class LoadingLabourTab extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${result.notSpecifiedCount} entries have no loading method and are not charged.',
-            style: const TextStyle(
-              fontSize: 11.5,
-              color: Color(0xFF64748B),
-            ),
+            style: ReportStyles.captionStyle,
           ),
         ],
       ),
@@ -427,14 +316,13 @@ class LoadingLabourTab extends StatelessWidget {
   }
 
   Widget _buildMaterialSummaryCard(MaterialLabourSummary mat) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
+    final bool totalZero = ReportStyles.isZeroRupees(mat.totalCharge);
+    final bool handZero = ReportStyles.isZeroMT(mat.handMt) &&
+        ReportStyles.isZeroRupees(mat.handCharge);
+    final bool craneZero = ReportStyles.isZeroMT(mat.craneMt) &&
+        ReportStyles.isZeroRupees(mat.craneCharge);
+
+    return ReportStyles.card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -444,27 +332,17 @@ class LoadingLabourTab extends StatelessWidget {
                 child: Text(
                   mat.materialName.toUpperCase(),
                   style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: ReportStyles.textPrimary,
                   ),
                 ),
               ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Text(
-                  LoadingRates.formatRupees(mat.totalCharge),
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
-                  ),
-                ),
+              const SizedBox(width: 8),
+              ReportStyles.statusPill(
+                text: LoadingRates.formatRupees(mat.totalCharge),
+                semanticColor: ReportStyles.textPrimary,
+                isZero: totalZero,
               ),
             ],
           ),
@@ -472,37 +350,79 @@ class LoadingLabourTab extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'Hand: ${mat.handMt.toStringAsFixed(3)} MT (${LoadingRates.formatRupees(mat.handCharge)})',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFFB45309),
+                child: RichText(
+                  text: TextSpan(
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: ReportStyles.textSecondary,
+                    ),
+                    children: [
+                      TextSpan(
+                        text: 'Hand ',
+                        style: TextStyle(
+                          color: handZero
+                              ? ReportStyles.textMuted
+                              : ReportStyles.textSecondary,
+                        ),
+                      ),
+                      TextSpan(
+                        text:
+                            '${formatDisplayMT(mat.handMt, unsigned: true)} · ${LoadingRates.formatRupees(mat.handCharge)}',
+                        style: ReportStyles.figure(
+                          color: ReportStyles.handWarning,
+                          isZero: handZero,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  'Crane: ${mat.craneMt.toStringAsFixed(3)} MT (${LoadingRates.formatRupees(mat.craneCharge)})',
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF16A34A),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: RichText(
+                    textAlign: TextAlign.right,
+                    text: TextSpan(
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: ReportStyles.textSecondary,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: 'Crane ',
+                          style: TextStyle(
+                            color: craneZero
+                                ? ReportStyles.textMuted
+                                : ReportStyles.textSecondary,
+                          ),
+                        ),
+                        TextSpan(
+                          text:
+                              '${formatDisplayMT(mat.craneMt, unsigned: true)} · ${LoadingRates.formatRupees(mat.craneCharge)}',
+                          style: ReportStyles.figure(
+                            color: ReportStyles.inwardGreen,
+                            isZero: craneZero,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-          if (mat.notSpecifiedMt > 0.0001) ...[
-            const SizedBox(height: 4),
+          if (!ReportStyles.isZeroMT(mat.notSpecifiedMt)) ...[
+            const SizedBox(height: 6),
             Text(
-              'Not specified: ${mat.notSpecifiedMt.toStringAsFixed(3)} MT',
-              style: const TextStyle(
-                fontSize: 11.5,
-                color: Color(0xFF64748B),
-              ),
+              'Not specified: ${formatDisplayMT(mat.notSpecifiedMt, unsigned: true)}',
+              style: ReportStyles.captionStyle,
             ),
           ],
         ],
@@ -514,44 +434,36 @@ class LoadingLabourTab extends StatelessWidget {
     final df = DateFormat('dd MMM, hh:mm a');
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(4, 8, 4, 24),
+      padding: const EdgeInsets.only(top: 2, bottom: 20),
       itemCount: result.lines.length,
       itemBuilder: (context, index) {
         final line = result.lines[index];
         final bool isIn = line.direction == 'IN';
-        final Color dirBg =
-            isIn ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2);
-        final Color dirText =
-            isIn ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
+        final Color dirColor =
+            isIn ? ReportStyles.inwardGreen : ReportStyles.outwardRed;
 
-        final Color methodBg;
-        final Color methodText;
+        final Color methodColor;
+        final bool methodMuted;
         if (line.isNotSpecified) {
-          methodBg = const Color(0xFFF1F5F9);
-          methodText = const Color(0xFF64748B);
+          methodColor = ReportStyles.textMuted;
+          methodMuted = true;
         } else if (line.methodLabel == 'HAND') {
-          methodBg = const Color(0xFFFEF3C7);
-          methodText = const Color(0xFFB45309);
+          methodColor = ReportStyles.handWarning;
+          methodMuted = false;
         } else if (line.methodLabel == 'CRANE') {
-          methodBg = const Color(0xFFDCFCE7);
-          methodText = const Color(0xFF16A34A);
+          methodColor = ReportStyles.inwardGreen;
+          methodMuted = false;
         } else {
-          methodBg = const Color(0xFFE2E8F0);
-          methodText = const Color(0xFF1E293B);
+          methodColor = ReportStyles.textPrimary;
+          methodMuted = false;
         }
 
-        final double displayMt = line.isNotSpecified
-            ? line.qtyMt
-            : (line.handMt + line.craneMt);
+        final double displayMt =
+            line.isNotSpecified ? line.qtyMt : (line.handMt + line.craneMt);
+        final bool chargeZero =
+            line.isNotSpecified || ReportStyles.isZeroRupees(line.totalCharge);
 
-        return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
+        return ReportStyles.card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -565,19 +477,15 @@ class LoadingLabourTab extends StatelessWidget {
                         Text(
                           '${line.materialName.toUpperCase()} • ${line.size}',
                           style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: ReportStyles.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 3),
                         Text(
                           '${df.format(line.dateTime.toLocal())} • ${line.location}',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
-                            color: Color(0xFF64748B),
-                          ),
+                          style: ReportStyles.captionStyle,
                         ),
                       ],
                     ),
@@ -590,40 +498,40 @@ class LoadingLabourTab extends StatelessWidget {
                         line.isNotSpecified
                             ? '—'
                             : LoadingRates.formatRupees(line.totalCharge),
-                        style: TextStyle(
+                        style: ReportStyles.figure(
+                          color: ReportStyles.textPrimary,
+                          isZero: chargeZero,
                           fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: line.isNotSpecified
-                              ? const Color(0xFF94A3B8)
-                              : const Color(0xFF0F172A),
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${displayMt.toStringAsFixed(3)} MT',
-                        style: const TextStyle(
+                        formatDisplayMT(displayMt, unsigned: true),
+                        style: ReportStyles.figure(
+                          color: ReportStyles.textSecondary,
+                          isZero: ReportStyles.isZeroMT(displayMt),
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569),
-                          fontFamily: 'monospace',
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
                 children: [
-                  _buildBadge(line.direction, dirBg, dirText),
-                  _buildBadge(line.methodLabel, methodBg, methodText),
+                  _buildBadge(line.direction, dirColor),
+                  _buildBadge(line.methodLabel, methodColor,
+                      isMuted: methodMuted),
                   if (line.handMt > 0.0001 && line.craneMt > 0.0001)
                     _buildBadge(
-                      'H: ${line.handMt.toStringAsFixed(3)} | C: ${line.craneMt.toStringAsFixed(3)} MT',
-                      const Color(0xFFF8FAFC),
-                      const Color(0xFF475569),
+                      'H: ${formatDisplayMT(line.handMt, unsigned: true, includeUnit: false)} | C: ${formatDisplayMT(line.craneMt, unsigned: true)}',
+                      ReportStyles.textSecondary,
+                      isMuted: true,
                     ),
                 ],
               ),
@@ -634,19 +542,23 @@ class LoadingLabourTab extends StatelessWidget {
     );
   }
 
-  Widget _buildBadge(String label, Color bg, Color fg) {
+  Widget _buildBadge(String label, Color semanticColor,
+      {bool isMuted = false}) {
+    final palette =
+        ReportStyles.pillColors(semanticColor: semanticColor, isZero: isMuted);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
+        color: palette.bg,
+        borderRadius: BorderRadius.circular(ReportStyles.controlRadius),
+        border: Border.all(color: palette.border, width: 1),
       ),
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w800,
-          color: fg,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: isMuted ? ReportStyles.textSecondary : palette.fg,
         ),
       ),
     );
@@ -654,80 +566,56 @@ class LoadingLabourTab extends StatelessWidget {
 
   Widget _buildStickyBottomBar() {
     final c = result.combined;
-    final String summaryLine =
-        'Hand: ${LoadingRates.formatRupees(c.handCharge)} | '
-        'Crane: ${LoadingRates.formatRupees(c.craneCharge)} | '
-        'Total: ${LoadingRates.formatRupees(c.totalCharge)}';
+    final bool handZero = ReportStyles.isZeroRupees(c.handCharge);
+    final bool craneZero = ReportStyles.isZeroRupees(c.craneCharge);
+    final bool totalZero = ReportStyles.isZeroRupees(c.totalCharge);
 
-    return Container(
-      key: const Key('loading_labour_bottom_bar'),
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: const Border(
-          top: BorderSide(color: Color(0xFFE2E8F0), width: 1.0),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            offset: const Offset(0, -3),
-            blurRadius: 10,
+    return ReportStyles.bottomActionShell(
+      barKey: const Key('loading_labour_bottom_bar'),
+      onExportPdf: onExportPdf,
+      isPdfLoading: isPdfLoading,
+      summary: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: RichText(
+          text: TextSpan(
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: ReportStyles.textSecondary,
+            ),
+            children: [
+              const TextSpan(text: 'Hand '),
+              TextSpan(
+                text: LoadingRates.formatRupees(c.handCharge),
+                style: ReportStyles.figure(
+                  color: ReportStyles.textPrimary,
+                  isZero: handZero,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const TextSpan(text: '  ·  Crane '),
+              TextSpan(
+                text: LoadingRates.formatRupees(c.craneCharge),
+                style: ReportStyles.figure(
+                  color: ReportStyles.textPrimary,
+                  isZero: craneZero,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const TextSpan(text: '  ·  Total '),
+              TextSpan(
+                text: LoadingRates.formatRupees(c.totalCharge),
+                style: ReportStyles.figure(
+                  color: ReportStyles.textPrimary,
+                  isZero: totalZero,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                summaryLine,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFD32F2F),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  elevation: 0,
-                ),
-                icon: isPdfLoading
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.picture_as_pdf_rounded, size: 18),
-                label: Text(
-                  isPdfLoading ? 'Exporting...' : 'Export PDF',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-                onPressed: isPdfLoading ? null : onExportPdf,
-              ),
-            ),
-          ],
         ),
       ),
     );

@@ -9,10 +9,12 @@ class CategoryStockAccordion extends StatefulWidget {
   final List<Map<String, dynamic>> items;
   final bool isExpanded;
   final VoidCallback onToggleExpand;
-  final bool? categorySelectionState; // true = all, false = none, null = partial
+  final bool?
+      categorySelectionState; // true = all, false = none, null = partial
   final ValueChanged<bool?> onToggleCategorySelection;
   final bool Function(Map<String, dynamic> row) isItemSelected;
-  final void Function(Map<String, dynamic> row, bool? selected) onToggleItemSelection;
+  final void Function(Map<String, dynamic> row, bool? selected)
+      onToggleItemSelection;
   final VoidCallback? onCopyCategoryWhatsApp;
 
   const CategoryStockAccordion({
@@ -129,7 +131,8 @@ class _CategoryStockAccordionState extends State<CategoryStockAccordion> {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
                       color: selectedCount > 0
                           ? const Color(0xFFFEF2F2)
@@ -160,10 +163,14 @@ class _CategoryStockAccordionState extends State<CategoryStockAccordion> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
-                color: isDeficit ? const Color(0xFFFEF2F2) : const Color(0xFFF8FAFC),
+                color: isDeficit
+                    ? const Color(0xFFFEF2F2)
+                    : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: isDeficit ? const Color(0xFFFCA5A5) : const Color(0xFFE2E8F0),
+                  color: isDeficit
+                      ? const Color(0xFFFCA5A5)
+                      : const Color(0xFFE2E8F0),
                 ),
               ),
               child: Row(
@@ -219,7 +226,8 @@ class _CategoryStockAccordionState extends State<CategoryStockAccordion> {
               final row = widget.items[index];
               final bool isEven = index % 2 == 0;
               final bool isSelected = widget.isItemSelected(row);
-              final String itemKey = '${row['category_name']}_${row['size_label']}';
+              final String itemKey =
+                  '${row['category_name']}_${row['size_label']}';
               final bool isHovered = _hoveredItemKey == itemKey;
 
               return MouseRegion(
@@ -361,11 +369,14 @@ class _CategoryStockAccordionState extends State<CategoryStockAccordion> {
             Expanded(
               flex: 4,
               child: Text(
-                formatSizeDisplay(widget.categoryName, sizeLabel, unitWt > 0 ? unitWt : null),
+                formatSizeDisplay(
+                    widget.categoryName, sizeLabel, unitWt > 0 ? unitWt : null),
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                  color: isSelected ? const Color(0xFF0F172A) : const Color(0xFF334155),
+                  color: isSelected
+                      ? const Color(0xFF0F172A)
+                      : const Color(0xFF334155),
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -388,7 +399,8 @@ class _CategoryStockAccordionState extends State<CategoryStockAccordion> {
             // Col 3: Stock Status Indicator
             Expanded(
               flex: 2,
-              child: _buildStatusPill(isAvailable: isAvailable, isDeficit: isDeficit),
+              child: _buildStatusPill(
+                  isAvailable: isAvailable, isDeficit: isDeficit),
             ),
 
             // Col 4: Available Quantity (Strictly X.XXX MT)
@@ -410,7 +422,9 @@ class _CategoryStockAccordionState extends State<CategoryStockAccordion> {
                       fontWeight: FontWeight.w800,
                       color: isDeficit
                           ? const Color(0xFFDC2626)
-                          : (isAvailable ? const Color(0xFF0F172A) : const Color(0xFF94A3B8)),
+                          : (isAvailable
+                              ? const Color(0xFF0F172A)
+                              : const Color(0xFF94A3B8)),
                     ),
                   ),
                 ],
@@ -468,10 +482,12 @@ class _CategoryStockAccordionState extends State<CategoryStockAccordion> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    formatSizeDisplay(widget.categoryName, sizeLabel, unitWt > 0 ? unitWt : null),
+                    formatSizeDisplay(widget.categoryName, sizeLabel,
+                        unitWt > 0 ? unitWt : null),
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                      fontWeight:
+                          isSelected ? FontWeight.w700 : FontWeight.w600,
                       color: const Color(0xFF0F172A),
                     ),
                   ),
@@ -479,7 +495,8 @@ class _CategoryStockAccordionState extends State<CategoryStockAccordion> {
                     const SizedBox(height: 2),
                     Text(
                       '${unitWt.toStringAsFixed(2)} kg',
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      style: const TextStyle(
+                          fontSize: 11, color: Color(0xFF64748B)),
                     ),
                   ],
                 ],
@@ -518,7 +535,9 @@ class _CategoryStockAccordionState extends State<CategoryStockAccordion> {
                     fontWeight: FontWeight.w600,
                     color: isDeficit
                         ? const Color(0xFFDC2626)
-                        : (stockMT > 0 ? const Color(0xFF10B981) : const Color(0xFF94A3B8)),
+                        : (stockMT > 0
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFF94A3B8)),
                   ),
                 ),
               ],
@@ -530,7 +549,8 @@ class _CategoryStockAccordionState extends State<CategoryStockAccordion> {
   }
 
   // ── STATUS PILL BUILDER ──
-  Widget _buildStatusPill({required bool isAvailable, required bool isDeficit}) {
+  Widget _buildStatusPill(
+      {required bool isAvailable, required bool isDeficit}) {
     if (isDeficit) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

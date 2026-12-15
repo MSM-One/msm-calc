@@ -39,9 +39,8 @@ void main() {
       final pendingCount = mockUsers
           .where((u) => u['status']!.toUpperCase() == 'PENDING')
           .length;
-      final adminCount = mockUsers
-          .where((u) => u['role']!.toLowerCase() == 'admin')
-          .length;
+      final adminCount =
+          mockUsers.where((u) => u['role']!.toLowerCase() == 'admin').length;
       final activeCount = mockUsers
           .where((u) => u['status']!.toUpperCase() == 'APPROVED')
           .length;
@@ -52,7 +51,9 @@ void main() {
       expect(activeCount, 3);
     });
 
-    test('Search filter logic matches both email and user_name case-insensitively', () {
+    test(
+        'Search filter logic matches both email and user_name case-insensitively',
+        () {
       final mockUsers = [
         {'email': 'vikram@metarolls.com', 'user_name': 'Vikram Sharma'},
         {'email': 'rahul.steel@gmail.com', 'user_name': 'Rahul Patel'},
@@ -76,7 +77,8 @@ void main() {
   });
 
   group('ManageUsersScreen Widget Tests', () {
-    testWidgets('Renders AppBar, 4-card metric strip, section headers and tools on desktop',
+    testWidgets(
+        'Renders AppBar, 4-card metric strip, section headers and tools on desktop',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(1200, 900));
 
@@ -117,7 +119,8 @@ void main() {
       expect(find.text("Soft Reset Dashboard"), findsOneWidget);
     });
 
-    testWidgets('Renders mobile layout on narrow screen (360x780) cleanly without overflow',
+    testWidgets(
+        'Renders mobile layout on narrow screen (360x780) cleanly without overflow',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(360, 780));
 
@@ -142,7 +145,8 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Renders "No pending registrations" placeholder when pending list is empty',
+    testWidgets(
+        'Renders "No pending registrations" placeholder when pending list is empty',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(1200, 900));
 
@@ -157,7 +161,8 @@ void main() {
 
       // Verify empty state placeholder
       expect(find.text("No pending registrations"), findsOneWidget);
-      expect(find.text("New signup requests will appear here."), findsOneWidget);
+      expect(
+          find.text("New signup requests will appear here."), findsOneWidget);
       expect(find.byIcon(Icons.inbox_outlined), findsOneWidget);
     });
   });

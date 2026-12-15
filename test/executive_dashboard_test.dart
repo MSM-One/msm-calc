@@ -101,7 +101,8 @@ void main() {
   });
 
   group('CompactKpiRibbon Widget Tests', () {
-    testWidgets('renders all 4 metric cards with right formatting and indicators',
+    testWidgets(
+        'renders all 4 metric cards with right formatting and indicators',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;

@@ -297,7 +297,8 @@ class _PermissionManagerScreenState extends State<PermissionManagerScreen>
     if (_isSelf) {
       _showWarning(
         title: 'Cannot Change Own Role',
-        message: 'You cannot change your own role to prevent accidental lockout or demotion.',
+        message:
+            'You cannot change your own role to prevent accidental lockout or demotion.',
         icon: Icons.shield_rounded,
         iconColor: Colors.orange,
       );
@@ -341,8 +342,7 @@ class _PermissionManagerScreenState extends State<PermissionManagerScreen>
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(
-              backgroundColor:
-                  newRole.isAdmin ? _kAdminClr : _kAccent,
+              backgroundColor: newRole.isAdmin ? _kAdminClr : _kAccent,
             ),
             child: const Text('Confirm'),
           ),
@@ -402,7 +402,8 @@ class _PermissionManagerScreenState extends State<PermissionManagerScreen>
     if (_user.isSuperAdmin) {
       _showWarning(
         title: 'Protected Account',
-        message: 'Super Admin permissions are permanent and cannot be modified.',
+        message:
+            'Super Admin permissions are permanent and cannot be modified.',
         icon: Icons.shield_rounded,
         iconColor: _kAccent,
       );
@@ -496,7 +497,8 @@ class _PermissionManagerScreenState extends State<PermissionManagerScreen>
           .update(updated.toJson())
           .eq(targetField, targetVal);
 
-      debugPrint('DEBUG: [PermissionManagerScreen] Server update SUCCESS for target: $targetField=$targetVal');
+      debugPrint(
+          'DEBUG: [PermissionManagerScreen] Server update SUCCESS for target: $targetField=$targetVal');
 
       // ── Apply returned record to local state (no second round-trip) ────────
       UserModel finalUser = updated;
@@ -959,9 +961,8 @@ class _RoleCard extends StatelessWidget {
               final isSelected = selectedRole == role;
               final bool isDemotingLastAdmin =
                   selectedRole.isAdmin && !role.isAdmin && isLastAdmin;
-              final bool isDisabled = !canChangeRole ||
-                  isDemotingLastAdmin ||
-                  user.isSuperAdmin;
+              final bool isDisabled =
+                  !canChangeRole || isDemotingLastAdmin || user.isSuperAdmin;
               final String? tooltip = user.isSuperAdmin
                   ? 'Super Admin role is permanent'
                   : isSelf

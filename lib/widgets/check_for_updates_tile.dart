@@ -1,0 +1,75 @@
+import 'package:flutter/material.dart';
+import '../constants/app_colors.dart';
+import '../services/app_update_service.dart';
+import '../services/app_version_service.dart';
+
+/// Manual "Check for Updates" tile for Android-only direct APK builds.
+/// Automatically hides itself on web and non-Android platforms.
+class CheckForUpdatesTile extends StatefulWidget {
+  final AppUpdateService? updateService;
+
+  const CheckForUpdatesTile({
+    super.key,
+    this.updateService,
+  });
+
+  @override
+  State<CheckForUpdatesTile> createState() => _CheckForUpdatesTileState();
+}
+
+class _CheckForUpdatesTileState extends State<CheckForUpdatesTile> {
+  bool _isChecking = false;
+
+  AppUpdateService get _service =>
+      widget.updateService ?? AppUpdateService.instance;
+
+  Future<void> _onTap() async {
+    if (_isChecking) return;
+    setState(() => _isChecking = true);
+    try {
+      await AppUpdateService.checkManual(context, service: _service);
+    } finally {
+      if (mounted) {
+        setState(() => _isChecking = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_service.isUpdateSupported) {
+      return const SizedBox.shrink();
+    }
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        leading: _isChecking
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2, color: msmRed),
+              )
+            : const Icon(Icons.system_update_rounded, color: msmRed, size: 22),
+        title: const Text(
+          'Check for Updates',
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            color: textDark,
+          ),
+        ),
+        subtitle: Text(
+          AppVersionService.fullVersion,
+          style: const TextStyle(fontSize: 12, color: textGrey),
+        ),
+        enabled: !_isChecking,
+        onTap: _isChecking ? null : _onTap,
+      ),
+    );
+  }
+}

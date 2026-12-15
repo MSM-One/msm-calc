@@ -237,8 +237,7 @@ class _EnterpriseKpiCardState extends State<_EnterpriseKpiCard> {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveValueColor =
-        widget.valueColor ?? EnterpriseColors.darkNavy;
+    final effectiveValueColor = widget.valueColor ?? EnterpriseColors.darkNavy;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),

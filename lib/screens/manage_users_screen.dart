@@ -90,8 +90,7 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
       _pendingStream = ResilientSupabaseStream<List<Map<String, dynamic>>>(
         streamFactory: () => SupabaseService.client
             .from('users')
-            .stream(primaryKey: ['email'])
-            .map((rows) => rows.where((u) {
+            .stream(primaryKey: ['email']).map((rows) => rows.where((u) {
                   if (_isSuperAdmin(u)) return false;
                   final status =
                       (u['status']?.toString() ?? '').toUpperCase().trim();
@@ -277,10 +276,11 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
 
   bool _isSelfUser(dynamic u) {
     if (u == null) return false;
-    final String? userEmail = (u is Map ? u['email'] : (u is UserModel ? u.email : null))
-        ?.toString()
-        .toLowerCase()
-        .trim();
+    final String? userEmail =
+        (u is Map ? u['email'] : (u is UserModel ? u.email : null))
+            ?.toString()
+            .toLowerCase()
+            .trim();
     final String? userId = (u is Map ? u['id'] : (u is UserModel ? u.id : null))
         ?.toString()
         .trim();
@@ -333,12 +333,14 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
       return;
     }
 
-    final String? userId = (user is Map ? user['id'] : (user is UserModel ? user.id : null))
-        ?.toString()
-        .trim();
-    final String? userEmail = (user is Map ? user['email'] : (user is UserModel ? user.email : null))
-        ?.toString()
-        .trim();
+    final String? userId =
+        (user is Map ? user['id'] : (user is UserModel ? user.id : null))
+            ?.toString()
+            .trim();
+    final String? userEmail =
+        (user is Map ? user['email'] : (user is UserModel ? user.email : null))
+            ?.toString()
+            .trim();
 
     final String targetCol =
         (userId != null && userId.isNotEmpty) ? 'id' : 'email';
@@ -396,19 +398,22 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
     if (_isSelfUser(user)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Cannot change your own role to prevent accidental demotion.'),
+          content: Text(
+              'Cannot change your own role to prevent accidental demotion.'),
           backgroundColor: primaryRed,
         ),
       );
       return;
     }
 
-    final String? userId = (user is Map ? user['id'] : (user is UserModel ? user.id : null))
-        ?.toString()
-        .trim();
-    final String? userEmail = (user is Map ? user['email'] : (user is UserModel ? user.email : null))
-        ?.toString()
-        .trim();
+    final String? userId =
+        (user is Map ? user['id'] : (user is UserModel ? user.id : null))
+            ?.toString()
+            .trim();
+    final String? userEmail =
+        (user is Map ? user['email'] : (user is UserModel ? user.email : null))
+            ?.toString()
+            .trim();
 
     final String targetCol =
         (userId != null && userId.isNotEmpty) ? 'id' : 'email';
@@ -435,7 +440,8 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('User role updated to ${newRole.label} for ${userEmail ?? targetVal}'),
+          content: Text(
+              'User role updated to ${newRole.label} for ${userEmail ?? targetVal}'),
           backgroundColor: successGreen,
         ),
       );
@@ -473,12 +479,14 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
       return;
     }
 
-    final String? userId = (user is Map ? user['id'] : (user is UserModel ? user.id : null))
-        ?.toString()
-        .trim();
-    final String? userEmail = (user is Map ? user['email'] : (user is UserModel ? user.email : null))
-        ?.toString()
-        .trim();
+    final String? userId =
+        (user is Map ? user['id'] : (user is UserModel ? user.id : null))
+            ?.toString()
+            .trim();
+    final String? userEmail =
+        (user is Map ? user['email'] : (user is UserModel ? user.email : null))
+            ?.toString()
+            .trim();
 
     final String targetCol =
         (userId != null && userId.isNotEmpty) ? 'id' : 'email';
@@ -603,20 +611,22 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
     if (_isSuperAdmin(user)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content:
-              Text('Super Admin permissions are permanent and cannot be edited.'),
+          content: Text(
+              'Super Admin permissions are permanent and cannot be edited.'),
           backgroundColor: primaryRed,
         ),
       );
       return;
     }
 
-    final String? userId = (user is Map ? user['id'] : (user is UserModel ? user.id : null))
-        ?.toString()
-        .trim();
-    final String? userEmail = (user is Map ? user['email'] : (user is UserModel ? user.email : null))
-        ?.toString()
-        .trim();
+    final String? userId =
+        (user is Map ? user['id'] : (user is UserModel ? user.id : null))
+            ?.toString()
+            .trim();
+    final String? userEmail =
+        (user is Map ? user['email'] : (user is UserModel ? user.email : null))
+            ?.toString()
+            .trim();
 
     final String targetCol =
         (userId != null && userId.isNotEmpty) ? 'id' : 'email';
@@ -809,7 +819,8 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
                   ...AppRole.values
                       .where((r) =>
                           r.value !=
-                          (u['role']?.toString().toLowerCase().trim() ?? 'staff'))
+                          (u['role']?.toString().toLowerCase().trim() ??
+                              'staff'))
                       .map((targetRole) {
                     return ListTile(
                       leading: Container(
@@ -894,8 +905,8 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
                       color: Colors.grey.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child:
-                        const Icon(Icons.vpn_key_rounded, color: textGrey, size: 18),
+                    child: const Icon(Icons.vpn_key_rounded,
+                        color: textGrey, size: 18),
                   ),
                   title: const Text('Reset Password (OAuth Managed)',
                       style: TextStyle(fontSize: 13, color: textGrey)),
@@ -1046,7 +1057,8 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
                           const SizedBox(height: 12),
                           _buildSearchField(isDark: isDark),
                           const SizedBox(height: 12),
-                          _buildFilteredUsersList(filteredUsers, isDark: isDark),
+                          _buildFilteredUsersList(filteredUsers,
+                              isDark: isDark),
                           const SizedBox(height: 24),
 
                           // 4. Admin settings (Pricing Engine Configuration)
@@ -1423,9 +1435,8 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
           );
         }
 
-        final pendingUsers = (snapshot.data ?? [])
-            .where((u) => !_isSuperAdmin(u))
-            .toList();
+        final pendingUsers =
+            (snapshot.data ?? []).where((u) => !_isSuperAdmin(u)).toList();
         if (pendingUsers.isEmpty) {
           return _buildPendingEmptyContainer(isDark);
         }
@@ -1534,7 +1545,8 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
       decoration: BoxDecoration(
         color: isDark ? cardDark : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? borderDark : const Color(0xFFE2E8F0)),
+        border:
+            Border.all(color: isDark ? borderDark : const Color(0xFFE2E8F0)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1852,8 +1864,8 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
                             ),
                             child: Builder(
                               builder: (_) {
-                                final roleEnum = AppRole.fromString(
-                                    u['role']?.toString());
+                                final roleEnum =
+                                    AppRole.fromString(u['role']?.toString());
                                 return Text(
                                   '${roleEnum.icon} ${roleEnum.label.toUpperCase()}',
                                   style: TextStyle(
@@ -2181,7 +2193,8 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
             color: bgTint,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isActive ? accentColor.withValues(alpha: 0.4) : borderColor,
+              color:
+                  isActive ? accentColor.withValues(alpha: 0.4) : borderColor,
               width: isActive ? 1.5 : 1,
             ),
             boxShadow: [
@@ -2458,7 +2471,8 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      icon: const Icon(Icons.admin_panel_settings_outlined, size: 16),
+                      icon: const Icon(Icons.admin_panel_settings_outlined,
+                          size: 16),
                       label: const Text(
                         'Transfer Role',
                         style: TextStyle(
@@ -2466,7 +2480,8 @@ class ManageUsersScreenState extends State<ManageUsersScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      onPressed: () => _showTransferSuperAdminDialog(isDark: isDark),
+                      onPressed: () =>
+                          _showTransferSuperAdminDialog(isDark: isDark),
                     ),
                   ],
                 ),

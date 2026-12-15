@@ -60,9 +60,8 @@ class LowStockItemCard extends StatelessWidget {
     final IconData statusIcon = isDeficit
         ? Icons.error_outline_rounded
         : (isZero ? Icons.cancel_outlined : Icons.warning_amber_rounded);
-    final String statusText = isDeficit
-        ? "DEFICIT"
-        : (isZero ? "OUT OF STOCK" : "LOW STOCK");
+    final String statusText =
+        isDeficit ? "DEFICIT" : (isZero ? "OUT OF STOCK" : "LOW STOCK");
     final Color qtyColor =
         isZeroOrDeficit ? const Color(0xFFDC2626) : const Color(0xFF0F172A);
 
@@ -80,9 +79,8 @@ class LowStockItemCard extends StatelessWidget {
           ),
         ],
         border: Border.all(
-          color: isZeroOrDeficit
-              ? const Color(0xFFFECACA)
-              : Colors.grey.shade100,
+          color:
+              isZeroOrDeficit ? const Color(0xFFFECACA) : Colors.grey.shade100,
           width: 1,
         ),
       ),
@@ -243,10 +241,16 @@ class LowStockReportScreen extends StatelessWidget {
     Future<void> exportPdf() async {
       final List<ItemVariant> variants = items.map<ItemVariant>((m) {
         return ItemVariant(
-          itemName: (m['item_name'] ?? m['itemName'] ?? m['item'] ?? '').toString(),
+          itemName:
+              (m['item_name'] ?? m['itemName'] ?? m['item'] ?? '').toString(),
           category: (m['category_name'] ?? m['category'] ?? '').toString(),
-          size: (m['size_label'] ?? m['size_description'] ?? m['size'] ?? '').toString(),
-          currentStockMT: ((m['low_stock_qty'] ?? m['qty'] ?? m['currentStockMT'] ?? 0.0) as num).toDouble(),
+          size: (m['size_label'] ?? m['size_description'] ?? m['size'] ?? '')
+              .toString(),
+          currentStockMT: ((m['low_stock_qty'] ??
+                  m['qty'] ??
+                  m['currentStockMT'] ??
+                  0.0) as num)
+              .toDouble(),
           location: (m['location'] ?? 'ALL').toString(),
         );
       }).toList();
@@ -255,7 +259,8 @@ class LowStockReportScreen extends StatelessWidget {
         location: 'ALL',
         isDetailed: true,
       );
-      final filename = 'MSM_Low_Stock_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
+      final filename =
+          'MSM_Low_Stock_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
       if (kIsWeb) {
         download_helper.downloadFile(bytes, filename);
       } else {
@@ -263,7 +268,8 @@ class LowStockReportScreen extends StatelessWidget {
             await getApplicationDocumentsDirectory();
         final file = File('${directory.path}/$filename');
         await file.writeAsBytes(bytes);
-        await Share.shareXFiles([XFile(file.path)], text: 'MSM Low Stock Report');
+        await Share.shareXFiles([XFile(file.path)],
+            text: 'MSM Low Stock Report');
       }
     }
 
@@ -277,7 +283,8 @@ class LowStockReportScreen extends StatelessWidget {
             title: const Text("Low Stock Alert Details"),
             backgroundColor: const Color(0xFFB71C1C),
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
+              icon: const Icon(Icons.arrow_back_rounded,
+                  color: Colors.white, size: 22),
               tooltip: 'Back',
               onPressed: () {
                 if (Navigator.of(context).canPop()) {
@@ -291,7 +298,8 @@ class LowStockReportScreen extends StatelessWidget {
               if (isDesktop && items.isNotEmpty) ...[
                 Container(
                   margin: const EdgeInsets.symmetric(vertical: 10),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(6),
@@ -313,7 +321,8 @@ class LowStockReportScreen extends StatelessWidget {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: const Color(0xFFB71C1C),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -322,7 +331,8 @@ class LowStockReportScreen extends StatelessWidget {
                     icon: const Icon(Icons.picture_as_pdf_rounded, size: 16),
                     label: const Text(
                       'Export PDF',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                     ),
                     onPressed: exportPdf,
                   ),
@@ -340,131 +350,64 @@ class LowStockReportScreen extends StatelessWidget {
                   badgeTextColor: const Color(0xFFDC2626),
                   onExportPdf: exportPdf,
                 ),
-      body: items.isEmpty
-          ? const Center(
-              child: Text(
-                "All stock levels healthy",
-                style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey),
-              ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: sortedCategories.length,
-              itemBuilder: (context, index) {
-                final categoryName = sortedCategories[index];
-                final categoryProducts = groupedItems[categoryName]!;
-
-                // Sort items within category: Out of stock (0.000) & Deficit (<0) first, then lowest stock
-                categoryProducts.sort((a, b) {
-                  final double qtyA = ((a['closing_qty'] ??
-                          a['low_stock_qty'] ??
-                          a['net_stock_mt'] ??
-                          a['qty'] ??
-                          a['currentStockMT'] ??
-                          0.0) as num)
-                      .toDouble();
-                  final double qtyB = ((b['closing_qty'] ??
-                          b['low_stock_qty'] ??
-                          b['net_stock_mt'] ??
-                          b['qty'] ??
-                          b['currentStockMT'] ??
-                          0.0) as num)
-                      .toDouble();
-
-                  final bool aZeroOrDeficit = qtyA <= 0.0001;
-                  final bool bZeroOrDeficit = qtyB <= 0.0001;
-                  if (aZeroOrDeficit && !bZeroOrDeficit) return -1;
-                  if (!aZeroOrDeficit && bZeroOrDeficit) return 1;
-
-                  final qtyComp = qtyA.compareTo(qtyB);
-                  if (qtyComp != 0) return qtyComp;
-
-                  final sizeA = (a['size_label'] ??
-                          a['size_description'] ??
-                          a['size'] ??
-                          '')
-                      .toString();
-                  final sizeB = (b['size_label'] ??
-                          b['size_description'] ??
-                          b['size'] ??
-                          '')
-                      .toString();
-                  return SortingUtils.compareSizes(sizeA, sizeB);
-                });
-
-                // Calculate subtotal
-                double subtotal = 0.0;
-                for (var product in categoryProducts) {
-                  final double qty = ((product['closing_qty'] ??
-                          product['low_stock_qty'] ??
-                          product['net_stock_mt'] ??
-                          product['qty'] ??
-                          product['currentStockMT'] ??
-                          0.0) as num)
-                      .toDouble();
-                  subtotal += qty;
-                }
-                final String subtotalText = "${subtotal.toStringAsFixed(3)} MT";
-
-                return Card(
-                  color: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: Colors.grey.shade200, width: 1),
-                  ),
-                  margin: const EdgeInsets.only(bottom: 12),
-                  clipBehavior: Clip.antiAlias,
-                  child: ExpansionTile(
-                    title: Text(
-                      categoryName.toUpperCase(),
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, color: Colors.black87),
-                    ),
-                    subtitle: Text(
-                      subtotalText,
-                      style: const TextStyle(
+          body: items.isEmpty
+              ? const Center(
+                  child: Text(
+                    "All stock levels healthy",
+                    style: TextStyle(
+                        fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFFB71C1C),
-                        fontSize: 13,
-                      ),
-                    ),
-                    leading: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFEE2E2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.warning_amber_rounded,
-                        color: Color(0xFFB71C1C),
-                        size: 20,
-                      ),
-                    ),
-                    trailing: const Icon(Icons.keyboard_arrow_down,
                         color: Colors.grey),
-                    shape: const Border(),
-                    collapsedShape: const Border(),
-                    childrenPadding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    children: categoryProducts.map((product) {
-                      final String rawSize = (product['size_label'] ??
-                              product['size_description'] ??
-                              product['size'] ??
-                              'N/A')
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: sortedCategories.length,
+                  itemBuilder: (context, index) {
+                    final categoryName = sortedCategories[index];
+                    final categoryProducts = groupedItems[categoryName]!;
+
+                    // Sort items within category: Out of stock (0.000) & Deficit (<0) first, then lowest stock
+                    categoryProducts.sort((a, b) {
+                      final double qtyA = ((a['closing_qty'] ??
+                              a['low_stock_qty'] ??
+                              a['net_stock_mt'] ??
+                              a['qty'] ??
+                              a['currentStockMT'] ??
+                              0.0) as num)
+                          .toDouble();
+                      final double qtyB = ((b['closing_qty'] ??
+                              b['low_stock_qty'] ??
+                              b['net_stock_mt'] ??
+                              b['qty'] ??
+                              b['currentStockMT'] ??
+                              0.0) as num)
+                          .toDouble();
+
+                      final bool aZeroOrDeficit = qtyA <= 0.0001;
+                      final bool bZeroOrDeficit = qtyB <= 0.0001;
+                      if (aZeroOrDeficit && !bZeroOrDeficit) return -1;
+                      if (!aZeroOrDeficit && bZeroOrDeficit) return 1;
+
+                      final qtyComp = qtyA.compareTo(qtyB);
+                      if (qtyComp != 0) return qtyComp;
+
+                      final sizeA = (a['size_label'] ??
+                              a['size_description'] ??
+                              a['size'] ??
+                              '')
                           .toString();
+                      final sizeB = (b['size_label'] ??
+                              b['size_description'] ??
+                              b['size'] ??
+                              '')
+                          .toString();
+                      return SortingUtils.compareSizes(sizeA, sizeB);
+                    });
 
-                      final String sizeLabelFormatted = getFormattedSizeDisplay(
-                        rawSize,
-                        product['weight'] ??
-                            product['unit_weight_kg'] ??
-                            product['weight_pcs'] ??
-                            product['weight_val'],
-                      );
-
+                    // Calculate subtotal
+                    double subtotal = 0.0;
+                    for (var product in categoryProducts) {
                       final double qty = ((product['closing_qty'] ??
                               product['low_stock_qty'] ??
                               product['net_stock_mt'] ??
@@ -472,75 +415,146 @@ class LowStockReportScreen extends StatelessWidget {
                               product['currentStockMT'] ??
                               0.0) as num)
                           .toDouble();
+                      subtotal += qty;
+                    }
+                    final String subtotalText =
+                        "${subtotal.toStringAsFixed(3)} MT";
 
-                      final String itemName = (product['item_name'] ??
-                              product['itemName'] ??
-                              product['item'] ??
-                              'Unknown')
-                          .toString();
-
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.grey.shade100),
+                    return Card(
+                      color: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: Colors.grey.shade200, width: 1),
+                      ),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      clipBehavior: Clip.antiAlias,
+                      child: ExpansionTile(
+                        title: Text(
+                          categoryName.toUpperCase(),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87),
                         ),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 2),
-                          title: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  "$itemName - $sizeLabelFormatted",
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.bold, fontSize: 13),
-                                ),
+                        subtitle: Text(
+                          subtotalText,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFFB71C1C),
+                            fontSize: 13,
+                          ),
+                        ),
+                        leading: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFEE2E2),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.warning_amber_rounded,
+                            color: Color(0xFFB71C1C),
+                            size: 20,
+                          ),
+                        ),
+                        trailing: const Icon(Icons.keyboard_arrow_down,
+                            color: Colors.grey),
+                        shape: const Border(),
+                        collapsedShape: const Border(),
+                        childrenPadding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 8),
+                        children: categoryProducts.map((product) {
+                          final String rawSize = (product['size_label'] ??
+                                  product['size_description'] ??
+                                  product['size'] ??
+                                  'N/A')
+                              .toString();
+
+                          final String sizeLabelFormatted =
+                              getFormattedSizeDisplay(
+                            rawSize,
+                            product['weight'] ??
+                                product['unit_weight_kg'] ??
+                                product['weight_pcs'] ??
+                                product['weight_val'],
+                          );
+
+                          final double qty = ((product['closing_qty'] ??
+                                  product['low_stock_qty'] ??
+                                  product['net_stock_mt'] ??
+                                  product['qty'] ??
+                                  product['currentStockMT'] ??
+                                  0.0) as num)
+                              .toDouble();
+
+                          final String itemName = (product['item_name'] ??
+                                  product['itemName'] ??
+                                  product['item'] ??
+                                  'Unknown')
+                              .toString();
+
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.grey.shade100),
+                            ),
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 2),
+                              title: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      "$itemName - $sizeLabelFormatted",
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: qty <= 0.0001
+                                          ? const Color(0xFFFEE2E2)
+                                          : const Color(0xFFFEF3C7),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      qty < -0.0001
+                                          ? "DEFICIT"
+                                          : (qty.abs() <= 0.0001
+                                              ? "OUT OF STOCK"
+                                              : "LOW STOCK"),
+                                      style: TextStyle(
+                                        color: qty <= 0.0001
+                                            ? const Color(0xFFDC2626)
+                                            : const Color(0xFFD97706),
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: qty <= 0.0001
-                                      ? const Color(0xFFFEE2E2)
-                                      : const Color(0xFFFEF3C7),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  qty < -0.0001
-                                      ? "DEFICIT"
-                                      : (qty.abs() <= 0.0001
-                                          ? "OUT OF STOCK"
-                                          : "LOW STOCK"),
-                                  style: TextStyle(
+                              trailing: Text(
+                                "${qty.toStringAsFixed(3)} MT",
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
                                     color: qty <= 0.0001
                                         ? const Color(0xFFDC2626)
-                                        : const Color(0xFFD97706),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                                        : Colors.black87),
                               ),
-                            ],
-                          ),
-                          trailing: Text(
-                            "${qty.toStringAsFixed(3)} MT",
-                            style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                                color: qty <= 0.0001
-                                    ? const Color(0xFFDC2626)
-                                    : Colors.black87),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                );
-              },
-            ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    );
+                  },
+                ),
         );
       },
     );

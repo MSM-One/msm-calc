@@ -3,7 +3,9 @@ import 'package:msm_calc/models/stock_models.dart';
 
 void main() {
   group('Factory Stock Calculation & Location Normalization Tests', () {
-    test('StockUtils.normalizeLocation correctly handles all location variations', () {
+    test(
+        'StockUtils.normalizeLocation correctly handles all location variations',
+        () {
       expect(StockUtils.normalizeLocation('factory'), equals('FACTORY'));
       expect(StockUtils.normalizeLocation('Factory'), equals('FACTORY'));
       expect(StockUtils.normalizeLocation('FACTORY'), equals('FACTORY'));
@@ -23,7 +25,9 @@ void main() {
       expect(StockUtils.normalizeLocation(''), equals(''));
     });
 
-    test('Factory and Yard stock summation accurately computes positive MT values', () {
+    test(
+        'Factory and Yard stock summation accurately computes positive MT values',
+        () {
       final mockItems = [
         ItemVariant(
           itemName: 'MS Angle',
@@ -79,9 +83,12 @@ void main() {
         return loc == 'FACTORY';
       }).toList();
 
-      final double yardTotal = yardItems.fold(0.0, (s, v) => s + v.currentStockMT);
-      final double factoryTotal = factoryItems.fold(0.0, (s, v) => s + v.currentStockMT);
-      final double grandTotal = mockItems.fold(0.0, (s, v) => s + v.currentStockMT);
+      final double yardTotal =
+          yardItems.fold(0.0, (s, v) => s + v.currentStockMT);
+      final double factoryTotal =
+          factoryItems.fold(0.0, (s, v) => s + v.currentStockMT);
+      final double grandTotal =
+          mockItems.fold(0.0, (s, v) => s + v.currentStockMT);
 
       expect(yardTotal, closeTo(195.705, 0.001));
       expect(factoryTotal, closeTo(160.805, 0.001));
@@ -133,10 +140,12 @@ void main() {
         ),
       ];
 
-      final factoryItems = mockItems.where((v) =>
-          StockUtils.normalizeLocation(v.location) == 'FACTORY').toList();
+      final factoryItems = mockItems
+          .where((v) => StockUtils.normalizeLocation(v.location) == 'FACTORY')
+          .toList();
 
-      final double factoryTotal = factoryItems.fold(0.0, (s, v) => s + v.currentStockMT);
+      final double factoryTotal =
+          factoryItems.fold(0.0, (s, v) => s + v.currentStockMT);
       final int factoryCatCount = factoryItems
           .where((v) => v.currentStockMT > 0)
           .map((v) => v.category)

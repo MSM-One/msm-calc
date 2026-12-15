@@ -117,12 +117,17 @@ class PermissionSnapshot {
       canCheckRates: isAdmin || AccessGuard.can(Permissions.ratesView),
       canViewReports: isAdmin || AccessGuard.can(Permissions.reportsView),
       canVendorPurchase: isAdmin || AccessGuard.can(Permissions.vendorPurchase),
-      canViewStockMovement: isAdmin || AccessGuard.can(Permissions.reportsMovement),
-      canViewNonMoving: isAdmin || AccessGuard.can(Permissions.reportsNonMoving),
-      canViewTodaySummary: isAdmin || AccessGuard.can(Permissions.reportsTodaySummary),
-      canViewStockLedger: isAdmin || AccessGuard.can(Permissions.reportStockLedger),
+      canViewStockMovement:
+          isAdmin || AccessGuard.can(Permissions.reportsMovement),
+      canViewNonMoving:
+          isAdmin || AccessGuard.can(Permissions.reportsNonMoving),
+      canViewTodaySummary:
+          isAdmin || AccessGuard.can(Permissions.reportsTodaySummary),
+      canViewStockLedger:
+          isAdmin || AccessGuard.can(Permissions.reportStockLedger),
       canViewLowStock: isAdmin || AccessGuard.can(Permissions.reportLowStock),
-      canViewStockOverview: isAdmin || AccessGuard.can(Permissions.reportsOverview),
+      canViewStockOverview:
+          isAdmin || AccessGuard.can(Permissions.reportsOverview),
       role: isAdmin ? StockRole.ADMIN : UserSession.currentRole,
       // Field-level guards via new AccessGuard
       canViewInventoryQuantity:
@@ -181,7 +186,10 @@ class PermissionSnapshot {
   }
 
   bool get effectiveCanViewReports =>
-      isAdmin || role == StockRole.ADMIN || canViewReports || canAccess('Reports Only');
+      isAdmin ||
+      role == StockRole.ADMIN ||
+      canViewReports ||
+      canAccess('Reports Only');
 
   @override
   bool operator ==(Object other) =>
@@ -336,7 +344,9 @@ class UserSessionNotifier extends ChangeNotifier {
       UserSession.currentAppRole = completeUser.role;
       UserSession.currentRole = completeUser.isAdmin
           ? StockRole.ADMIN
-          : (completeUser.role.isManager ? StockRole.MANAGER : StockRole.VIEWER);
+          : (completeUser.role.isManager
+              ? StockRole.MANAGER
+              : StockRole.VIEWER);
       UserSession.roleId = completeUser.role.value;
       UserSession.applyPermissions(completeUser.permissions
           .map((k, v) => MapEntry(k, Permission(slug: k, isAllowed: v))));
@@ -364,8 +374,7 @@ class UserSessionNotifier extends ChangeNotifier {
       try {
         await SupabaseService.client.removeChannel(_userChannel!);
       } catch (e) {
-        debugPrint(
-            '[UserSessionNotifier] Error removing realtime channel: $e');
+        debugPrint('[UserSessionNotifier] Error removing realtime channel: $e');
       }
       _userChannel = null;
     }

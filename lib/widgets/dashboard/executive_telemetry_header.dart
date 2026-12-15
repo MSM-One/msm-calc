@@ -126,8 +126,7 @@ class _ExecutiveTelemetryHeaderState extends State<ExecutiveTelemetryHeader>
   Widget _buildWideLayout() {
     final displayName =
         widget.userName.isNotEmpty ? widget.userName : 'Operations Manager';
-    final initial =
-        displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U';
+    final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U';
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -202,8 +201,7 @@ class _ExecutiveTelemetryHeaderState extends State<ExecutiveTelemetryHeader>
   Widget _buildNarrowLayout() {
     final displayName =
         widget.userName.isNotEmpty ? widget.userName : 'Operations Manager';
-    final initial =
-        displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U';
+    final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : 'U';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -17,11 +17,13 @@ String getCanonicalCategory(String? raw) {
 
   // 2. Differentiate Channel sub-types explicitly:
   if (s.contains('GATE CHANNEL')) return 'GATE CHANNEL';
-  if (s.contains('ISMC') || s.contains('MS STRUCTURE ISMC')) return 'MS STRUCTURE ISMC';
+  if (s.contains('ISMC') || s.contains('MS STRUCTURE ISMC'))
+    return 'MS STRUCTURE ISMC';
   if (s == 'MS CHANNEL' || s == 'CHANNEL') return 'MS CHANNEL';
 
   // 3. Differentiate Beams / Structures:
-  if (s.contains('ISMB') || s.contains('HEAVY STRUCTURE')) return 'HEAVY STRUCTURE ISMB';
+  if (s.contains('ISMB') || s.contains('HEAVY STRUCTURE'))
+    return 'HEAVY STRUCTURE ISMB';
 
   // 4. Bars & Standard Structural Categories:
   if (s.contains('SQR') || s.contains('SQUARE')) return 'SQR BAR';
@@ -43,14 +45,15 @@ bool isSizeInCategory(dynamic sizeItem, String targetCategory) {
   String? rawCat;
   if (sizeItem is Map) {
     rawCat = (sizeItem['material_name'] ??
-              sizeItem['category'] ??
-              sizeItem['materialName'] ??
-              sizeItem['item_name'])?.toString();
+            sizeItem['category'] ??
+            sizeItem['materialName'] ??
+            sizeItem['item_name'])
+        ?.toString();
   } else if (sizeItem != null) {
     try {
       rawCat = sizeItem.category?.toString() ??
-               sizeItem.materialName?.toString() ??
-               sizeItem.name?.toString();
+          sizeItem.materialName?.toString() ??
+          sizeItem.name?.toString();
     } catch (_) {
       rawCat = sizeItem.toString();
     }

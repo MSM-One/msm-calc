@@ -4,9 +4,9 @@ import '../../services/data_repository.dart';
 import '../../utils/formatters.dart';
 import '../../utils/item_order_util.dart';
 import '../../utils/sorting_utils.dart';
-import '../../widgets/m_loader.dart';
 import '../../widgets/reports/enterprise_stock_movement_table.dart';
 import '../../widgets/reports/report_bottom_action_bar.dart';
+import '../../widgets/reports/report_styles.dart';
 
 enum TransactionFlowFilter { inward, outward, net }
 
@@ -199,18 +199,16 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
     }
   }
 
-  (Color bg, Color text) _getFlowBadgeColors(double qty) {
+  Color _getFlowSemanticColor(double qty) {
     switch (_selectedFlow) {
       case TransactionFlowFilter.inward:
-        return (const Color(0xFFDCFCE7), const Color(0xFF16A34A));
+        return ReportStyles.inwardGreen;
       case TransactionFlowFilter.outward:
-        return (const Color(0xFFFEE2E2), const Color(0xFFDC2626));
+        return ReportStyles.outwardRed;
       case TransactionFlowFilter.net:
-        if (isNegativeDisplayMT(qty)) {
-          return (const Color(0xFFFEE2E2), const Color(0xFFDC2626));
-        } else {
-          return (const Color(0xFFDCFCE7), const Color(0xFF16A34A));
-        }
+        return isNegativeDisplayMT(qty)
+            ? ReportStyles.outwardRed
+            : ReportStyles.inwardGreen;
     }
   }
 
@@ -306,7 +304,7 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.isLoading) return const Center(child: MLoader());
+    if (widget.isLoading) return ReportStyles.skeletonList();
     if (widget.filteredDailyMovement.isEmpty) return widget.emptyState;
 
     final categories = _processCategories();
@@ -330,38 +328,34 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
 
   Widget _buildNetQtyLegend() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 7,
-            height: 7,
+            width: 6,
+            height: 6,
             decoration: const BoxDecoration(
-              color: Color(0xFF16A34A),
+              color: ReportStyles.inwardGreen,
               shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: 6),
           const Flexible(
             child: Text(
               'Green: Net Inward | Red: Net Outward',
               key: Key('net_qty_color_legend'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF64748B),
-              ),
+              style: ReportStyles.captionStyle,
             ),
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: 6),
           Container(
-            width: 7,
-            height: 7,
+            width: 6,
+            height: 6,
             decoration: const BoxDecoration(
-              color: Color(0xFFDC2626),
+              color: ReportStyles.outwardRed,
               shape: BoxShape.circle,
             ),
           ),
@@ -377,19 +371,9 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
             ? 'No outward stock movements recorded on this date.'
             : 'No stock movements recorded on this date.');
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Text(
-          emptyMsg,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF64748B),
-          ),
-        ),
-      ),
+    return ReportStyles.emptyCard(
+      message: emptyMsg,
+      icon: Icons.swap_vert_rounded,
     );
   }
 
@@ -405,61 +389,40 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
 
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
+      padding: const EdgeInsets.only(top: 2, bottom: 16),
       itemCount: categories.length,
       itemBuilder: (context, index) {
         final cat = categories[index];
         final double qty = _getCategoryQty(cat);
-        final (pillBgColor, pillTextColor) = _getFlowBadgeColors(qty);
+        final Color semanticColor = _getFlowSemanticColor(qty);
+        final bool isZero = ReportStyles.isZeroMT(qty);
 
-        return Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
-                blurRadius: 4,
-                offset: const Offset(0, 1),
-              ),
-            ],
-          ),
+        return ReportStyles.card(
+          padding: EdgeInsets.zero,
+          clip: true,
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(ReportStyles.cardRadius),
+            hoverColor: ReportStyles.textPrimary.withValues(alpha: 0.02),
             onTap: () => widget.onTabChanged?.call('Detailed'),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: const EdgeInsets.all(ReportStyles.cardPadding),
               child: Row(
                 children: [
+                  ReportStyles.accentBar(
+                    isZero ? ReportStyles.textMuted : semanticColor,
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       cat.name.toUpperCase(),
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
-                        letterSpacing: -0.2,
-                      ),
+                      style: ReportStyles.cardTitleStyle,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: pillBgColor,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      formatDisplayMT(qty, unsigned: isUnsignedFlow),
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: pillTextColor,
-                      ),
-                    ),
+                  ReportStyles.statusPill(
+                    text: formatDisplayMT(qty, unsigned: isUnsignedFlow),
+                    semanticColor: semanticColor,
+                    isZero: isZero,
                   ),
                 ],
               ),
@@ -482,94 +445,68 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
 
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
+      padding: const EdgeInsets.only(top: 2, bottom: 16),
       itemCount: categories.length,
       itemBuilder: (context, index) {
         final categoryData = categories[index];
         final double qty = _getCategoryQty(categoryData);
         final displaySizes = _filterSizesByFlow(categoryData.sizes);
-        final (pillBgColor, pillTextColor) = _getFlowBadgeColors(qty);
+        final Color semanticColor = _getFlowSemanticColor(qty);
+        final bool isZero = ReportStyles.isZeroMT(qty);
 
-        return Container(
-          margin: const EdgeInsets.only(bottom: 14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
-                blurRadius: 4,
-                offset: const Offset(0, 1),
-              ),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
+        return ReportStyles.card(
+          clip: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Category Header
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        categoryData.name.toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFFDC2626),
-                          letterSpacing: -0.2,
-                        ),
-                      ),
+              Row(
+                children: [
+                  ReportStyles.accentBar(
+                    isZero ? ReportStyles.textMuted : semanticColor,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      categoryData.name.toUpperCase(),
+                      style: ReportStyles.cardTitleStyle,
                     ),
-                    const SizedBox(width: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: pillBgColor,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        formatDisplayMT(qty, unsigned: isUnsignedFlow),
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: pillTextColor,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 12),
+                  ReportStyles.statusPill(
+                    text: formatDisplayMT(qty, unsigned: isUnsignedFlow),
+                    semanticColor: semanticColor,
+                    isZero: isZero,
+                  ),
+                ],
               ),
 
-              // Size Rows
+              // Size Rows (~40px min height with 1px #F1F5F9 dividers)
               if (displaySizes.isNotEmpty) ...[
+                const SizedBox(height: 10),
                 for (int sIdx = 0; sIdx < displaySizes.length; sIdx++) ...[
                   const Divider(
                     height: 1,
                     thickness: 1,
-                    color: Color(0xFFF1F5F9),
+                    color: ReportStyles.divider,
                   ),
                   Builder(
                     builder: (context) {
                       final size = displaySizes[sIdx];
                       final double sizeQty = _getSizeQty(size);
+                      final bool sizeZero = ReportStyles.isZeroMT(sizeQty);
                       final Color sizeColor;
                       switch (_selectedFlow) {
                         case TransactionFlowFilter.inward:
-                          sizeColor = const Color(0xFF16A34A);
+                          sizeColor = ReportStyles.inwardGreen;
                           break;
                         case TransactionFlowFilter.outward:
-                          sizeColor = const Color(0xFFDC2626);
+                          sizeColor = ReportStyles.outwardRed;
                           break;
                         case TransactionFlowFilter.net:
                           sizeColor = isNegativeDisplayMT(sizeQty)
-                              ? const Color(0xFFDC2626)
-                              : const Color(0xFF16A34A);
+                              ? ReportStyles.outwardRed
+                              : ReportStyles.inwardGreen;
                           break;
                       }
 
@@ -577,28 +514,33 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
                           EnterpriseStockMovementTable.appendKgSuffix(
                               categoryData.name, size.sizeLabel);
 
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 12),
+                      return ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 40),
                         child: Row(
                           children: [
                             Expanded(
                               child: Text(
                                 formattedLabel,
                                 style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF0F172A),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: ReportStyles.textSecondary,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 12),
-                            Text(
-                              formatDisplayMT(sizeQty, unsigned: isUnsignedFlow),
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: sizeColor,
+                            SizedBox(
+                              width: 108,
+                              child: Text(
+                                formatDisplayMT(sizeQty,
+                                    unsigned: isUnsignedFlow),
+                                textAlign: TextAlign.right,
+                                style: ReportStyles.figure(
+                                  color: sizeColor,
+                                  isZero: sizeZero,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
@@ -620,31 +562,29 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
   // ───────────────────────────────────────────────────────────────────────────
   Widget _buildBottomActionBar({required double totalQty}) {
     final String flowTitle;
-    final Color badgeBgColor;
-    final Color badgeTextColor;
+    final Color semanticColor;
 
     switch (_selectedFlow) {
       case TransactionFlowFilter.inward:
         flowTitle = 'Total Inward Qty';
-        badgeBgColor = const Color(0xFFDCFCE7);
-        badgeTextColor = const Color(0xFF16A34A);
+        semanticColor = ReportStyles.inwardGreen;
         break;
       case TransactionFlowFilter.outward:
         flowTitle = 'Total Outward Qty';
-        badgeBgColor = const Color(0xFFFEE2E2);
-        badgeTextColor = const Color(0xFFDC2626);
+        semanticColor = ReportStyles.outwardRed;
         break;
       case TransactionFlowFilter.net:
         flowTitle = 'Total Net Qty';
-        if (isNegativeDisplayMT(totalQty)) {
-          badgeBgColor = const Color(0xFFFEE2E2);
-          badgeTextColor = const Color(0xFFDC2626);
-        } else {
-          badgeBgColor = const Color(0xFFDCFCE7);
-          badgeTextColor = const Color(0xFF16A34A);
-        }
+        semanticColor = isNegativeDisplayMT(totalQty)
+            ? ReportStyles.outwardRed
+            : ReportStyles.inwardGreen;
         break;
     }
+
+    final palette = ReportStyles.pillColors(
+      semanticColor: semanticColor,
+      isZero: ReportStyles.isZeroMT(totalQty),
+    );
 
     return ReportBottomActionBar(
       barKey: const Key('today_total_qty_bottom_bar'),
@@ -653,8 +593,8 @@ class _TodaySummaryTabState extends State<TodaySummaryTab> {
       unsignedQty: _selectedFlow != TransactionFlowFilter.net,
       onExportPdf: widget.onExportPdf,
       isPdfLoading: widget.isPdfLoading,
-      badgeColor: badgeBgColor,
-      badgeTextColor: badgeTextColor,
+      badgeColor: palette.bg,
+      badgeTextColor: palette.fg,
     );
   }
 }

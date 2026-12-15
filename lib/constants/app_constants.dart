@@ -5,5 +5,6 @@ class AppConstants {
   static const String buildNumber = '3';
   static const String fallbackVersion = 'v1.0.2';
   static const String fallbackBuildNumber = '3';
-  static const String copyright = '© 2026 Metaroll Steel Mart. All rights reserved.';
+  static const String copyright =
+      '© 2026 Metaroll Steel Mart. All rights reserved.';
 }

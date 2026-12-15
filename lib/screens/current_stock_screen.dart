@@ -102,7 +102,8 @@ class _CurrentStockScreenState extends State<CurrentStockScreen> {
     Map<String, dynamic>? locationData;
     for (var l in locs) {
       if (l is Map &&
-          StockUtils.normalizeLocation(l['location']?.toString()) == activeLocNorm) {
+          StockUtils.normalizeLocation(l['location']?.toString()) ==
+              activeLocNorm) {
         locationData = Map<String, dynamic>.from(l);
         break;
       }
@@ -386,17 +387,23 @@ class _CurrentStockScreenState extends State<CurrentStockScreen> {
 
           final yardItems = list.where((v) {
             final loc = StockUtils.normalizeLocation(v.location);
-            return loc == 'YARD' || (v.location.toLowerCase().contains('yard') || v.location.toLowerCase().contains('wh'));
+            return loc == 'YARD' ||
+                (v.location.toLowerCase().contains('yard') ||
+                    v.location.toLowerCase().contains('wh'));
           }).toList();
 
           final factoryItems = list.where((v) {
             final loc = StockUtils.normalizeLocation(v.location);
-            return loc == 'FACTORY' || (v.location.toLowerCase().contains('factory') || v.location.toLowerCase().contains('plant'));
+            return loc == 'FACTORY' ||
+                (v.location.toLowerCase().contains('factory') ||
+                    v.location.toLowerCase().contains('plant'));
           }).toList();
 
           double grandTotal = list.fold(0.0, (s, v) => s + v.currentStockMT);
-          double yardTotal = yardItems.fold(0.0, (s, v) => s + v.currentStockMT);
-          double factoryTotal = factoryItems.fold(0.0, (s, v) => s + v.currentStockMT);
+          double yardTotal =
+              yardItems.fold(0.0, (s, v) => s + v.currentStockMT);
+          double factoryTotal =
+              factoryItems.fold(0.0, (s, v) => s + v.currentStockMT);
 
           int yardCatCount = yardItems
               .where((v) => v.currentStockMT > 0)
@@ -644,14 +651,18 @@ class _CurrentStockScreenState extends State<CurrentStockScreen> {
             children: [
               Expanded(
                   child: _buildSummaryCard(
-                      yardCategories > 0 ? "Yard ($yardCategories cat)" : "Yard",
+                      yardCategories > 0
+                          ? "Yard ($yardCategories cat)"
+                          : "Yard",
                       "${yard.toStringAsFixed(3)} MT",
                       Icons.warehouse_rounded,
                       Colors.white)),
               const SizedBox(width: 12),
               Expanded(
                   child: _buildSummaryCard(
-                      factoryCategories > 0 ? "Factory ($factoryCategories cat)" : "Factory",
+                      factoryCategories > 0
+                          ? "Factory ($factoryCategories cat)"
+                          : "Factory",
                       "${factory.toStringAsFixed(3)} MT",
                       Icons.factory_rounded,
                       Colors.white)),

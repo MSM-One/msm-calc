@@ -26,7 +26,8 @@ void main() {
   });
 
   group('Vendor Purchase Calculations & Math Unit Tests', () {
-    test('Calculates purchase valuation accurately from Qty and Basic Rate', () {
+    test('Calculates purchase valuation accurately from Qty and Basic Rate',
+        () {
       const double qty = 25.500; // 25.5 MT
       const double rate = 48500.0; // ₹48,500 / MT
 
@@ -34,7 +35,8 @@ void main() {
       expect(valuation, 1236750.0);
     });
 
-    test('Calculates weighted average rate across multiple purchase entries', () {
+    test('Calculates weighted average rate across multiple purchase entries',
+        () {
       const entries = [
         {'ord': 10.0, 'rate': 50000.0}, // 500,000
         {'ord': 20.0, 'rate': 47000.0}, // 940,000
@@ -56,8 +58,17 @@ void main() {
       expect(weightedAvgRate, 48250.0);
     });
 
-    test('Case-insensitively deduplicates regions and vendors into uppercase sorted lists', () {
-      final rawRegions = ['Nagpur', 'NAGPUR', '  raipur  ', 'Jalna', 'JALNA', ''];
+    test(
+        'Case-insensitively deduplicates regions and vendors into uppercase sorted lists',
+        () {
+      final rawRegions = [
+        'Nagpur',
+        'NAGPUR',
+        '  raipur  ',
+        'Jalna',
+        'JALNA',
+        ''
+      ];
       final Set<String> seenReg = {};
       final List<String> uniqueRegions = [];
       for (final r in rawRegions) {
@@ -70,7 +81,12 @@ void main() {
 
       expect(uniqueRegions, ['JALNA', 'NAGPUR', 'RAIPUR']);
 
-      final rawVendors = ['Shruti Steel', 'SHRUTI STEEL', 'shruti steel ', 'Tata Steel'];
+      final rawVendors = [
+        'Shruti Steel',
+        'SHRUTI STEEL',
+        'shruti steel ',
+        'Tata Steel'
+      ];
       final Set<String> seenVend = {};
       final List<String> uniqueVendors = [];
       for (final v in rawVendors) {
@@ -107,7 +123,8 @@ void main() {
   });
 
   group('SaudaEntryScreen Widget Tests', () {
-    testWidgets('Renders all form sections, fields, valuation banner and action buttons',
+    testWidgets(
+        'Renders all form sections, fields, valuation banner and action buttons',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(1200, 900));
 
@@ -166,8 +183,7 @@ void main() {
   });
 
   group('VendorPurchaseReportScreen Widget Tests', () {
-    testWidgets('Renders 4-card KPI strip and filter toolbar',
-        (tester) async {
+    testWidgets('Renders 4-card KPI strip and filter toolbar', (tester) async {
       tester.view.physicalSize = const Size(1200, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -192,7 +208,8 @@ void main() {
       expect(find.text('+ Inward'), findsOneWidget);
     });
 
-    testWidgets('Renders mobile layout with collapsible header, tabs, and actions',
+    testWidgets(
+        'Renders mobile layout with collapsible header, tabs, and actions',
         (tester) async {
       tester.view.physicalSize = const Size(380, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -223,7 +240,8 @@ void main() {
   });
 
   group('VendorSearchAutocomplete Widget Tests', () {
-    testWidgets('Performs case-insensitive substring search and matches vendors',
+    testWidgets(
+        'Performs case-insensitive substring search and matches vendors',
         (tester) async {
       final controller = TextEditingController();
       final vendors = [
@@ -261,7 +279,8 @@ void main() {
   });
 
   group('SearchableVendorModal Widget Tests', () {
-    testWidgets('Sanitizes vendor names, extracts avatar initial, and filters live',
+    testWidgets(
+        'Sanitizes vendor names, extracts avatar initial, and filters live',
         (tester) async {
       final vendors = [
         "'SAT KEERAT SAGAR'",

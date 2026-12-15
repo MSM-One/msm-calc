@@ -28,7 +28,8 @@ class SaudaBookingScreen extends StatefulWidget {
 class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
   final TextEditingController _dealerNameController = TextEditingController();
   final TextEditingController _billingNameController = TextEditingController();
-  final TextEditingController _consigneeNameController = TextEditingController();
+  final TextEditingController _consigneeNameController =
+      TextEditingController();
 
   TextEditingController get firmNameCtrl => _dealerNameController;
   TextEditingController get billingNameCtrl => _billingNameController;
@@ -105,8 +106,7 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
       final savedFirm = (prefs.getString('sauda_firm') ?? "").trim();
-      final savedBilling =
-          (prefs.getString('sauda_billing_name') ?? "").trim();
+      final savedBilling = (prefs.getString('sauda_billing_name') ?? "").trim();
       final savedConsignee =
           (prefs.getString('sauda_consignee_name') ?? "").trim();
 
@@ -193,8 +193,7 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
     await prefs.setString('sauda_billing_name', billingNameCtrl.text);
     await prefs.setString('sauda_billing_address', billingAddressCtrl.text);
     await prefs.setString('sauda_consignee_name', consigneeNameCtrl.text);
-    await prefs.setString(
-        'sauda_shipping_address', shippingAddressCtrl.text);
+    await prefs.setString('sauda_shipping_address', shippingAddressCtrl.text);
     await prefs.setString('sauda_vehicle', vehicleCtrl.text);
     await prefs.setString('sauda_remarks', remarksCtrl.text);
     await prefs.setString('sauda_document_title', _documentTitle);
@@ -205,8 +204,7 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
           ? shippingAddressCtrl.text.trim()
           : billingAddressCtrl.text.trim();
       if (addr.isNotEmpty) {
-        DataRepository.saveCustomerAddress(
-            firmNameCtrl.text.trim(), addr);
+        DataRepository.saveCustomerAddress(firmNameCtrl.text.trim(), addr);
       }
     }
   }
@@ -420,10 +418,12 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
         if (item.freightType == 'PER_MT') {
           msg.writeln("Freight: ₹${item.freightCharge.toStringAsFixed(0)}/MT");
         } else {
-          msg.writeln("Freight: ₹${formatIndianCurrency(item.freightCharge)} (Fixed)");
+          msg.writeln(
+              "Freight: ₹${formatIndianCurrency(item.freightCharge)} (Fixed)");
         }
         if (item.getEffectiveLandedRate() > 0) {
-          msg.writeln("Landed Net Rate: ₹${formatIndianCurrency(item.getEffectiveLandedRate())}/MT");
+          msg.writeln(
+              "Landed Net Rate: ₹${formatIndianCurrency(item.getEffectiveLandedRate())}/MT");
         }
       }
       msg.writeln("*Total Qty: $totalQtyStr $unit*");
@@ -472,9 +472,11 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
 
     if (totalFreight > 0) {
       if (effectiveFreightType == 'PER_MT') {
-        msg.writeln("🚚 Freight: ₹${effectiveFreightCharge.toStringAsFixed(0)}/MT (Total: ₹${formatIndianCurrency(totalFreight)})");
+        msg.writeln(
+            "🚚 Freight: ₹${effectiveFreightCharge.toStringAsFixed(0)}/MT (Total: ₹${formatIndianCurrency(totalFreight)})");
       } else {
-        msg.writeln("🚚 Freight: ₹${formatIndianCurrency(totalFreight)} (Fixed)");
+        msg.writeln(
+            "🚚 Freight: ₹${formatIndianCurrency(totalFreight)} (Fixed)");
       }
     } else {
       msg.writeln("🚚 Freight: To-Pay (Extra)");
@@ -483,7 +485,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
     final double baseVal = getBaseMaterialValue();
     if (baseVal > 0) {
       msg.writeln("Base Material Value: ₹${formatIndianCurrency(baseVal)}");
-      msg.writeln("*Total Order Value: ₹${formatIndianCurrency(getTotalOrderValue())}*");
+      msg.writeln(
+          "*Total Order Value: ₹${formatIndianCurrency(getTotalOrderValue())}*");
     }
 
     if (remarksCtrl.text.isNotEmpty) {
@@ -537,8 +540,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
           double nos = s.nos;
           double weight = s.weight;
           if (weight <= 0) {
-            weight = SteelHelper.extractWeightKg(s.size,
-                category: item.itemType);
+            weight =
+                SteelHelper.extractWeightKg(s.size, category: item.itemType);
           }
           String bdStr = "";
           if (item.isPiecesItem()) {
@@ -665,7 +668,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
     }
     _saveData();
     final activeItemsCount = items
-        .where((i) => i.itemType != null && (i.getTotalQty() > 0 || i.manualMode))
+        .where(
+            (i) => i.itemType != null && (i.getTotalQty() > 0 || i.manualMode))
         .length;
     final totalQtyStr = "${getTotalEffectiveQty().toStringAsFixed(3)} MT";
 
@@ -1074,11 +1078,13 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
       final defaultAddr = DataRepository.getCustomerAddress(trimmed);
       if (defaultAddr != null && defaultAddr.trim().isNotEmpty) {
         final cleanAddr = defaultAddr.trim();
-        if (billingAddressCtrl.text.trim().isEmpty || _isBillingAddressAutoFilled) {
+        if (billingAddressCtrl.text.trim().isEmpty ||
+            _isBillingAddressAutoFilled) {
           billingAddressCtrl.text = cleanAddr;
           _isBillingAddressAutoFilled = true;
         }
-        if (shippingAddressCtrl.text.trim().isEmpty || _isShippingAddressAutoFilled) {
+        if (shippingAddressCtrl.text.trim().isEmpty ||
+            _isShippingAddressAutoFilled) {
           shippingAddressCtrl.text = cleanAddr;
           _isShippingAddressAutoFilled = true;
         }
@@ -1150,8 +1156,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
           children: [
             if (isOverridden)
               IconButton(
-                icon: const Icon(Icons.sync,
-                    size: 18, color: Color(0xFF0284C7)),
+                icon:
+                    const Icon(Icons.sync, size: 18, color: Color(0xFF0284C7)),
                 tooltip: "Re-sync to Dealer Name",
                 onPressed: () {
                   setState(() {
@@ -1163,8 +1169,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
               ),
             if (_billingNameController.text.isNotEmpty)
               IconButton(
-                icon: const Icon(Icons.clear_rounded,
-                    size: 16, color: textGrey),
+                icon:
+                    const Icon(Icons.clear_rounded, size: 16, color: textGrey),
                 tooltip: "Clear billing name",
                 onPressed: () {
                   setState(() {
@@ -1203,8 +1209,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
       ).copyWith(
         suffixIcon: billingAddressCtrl.text.isNotEmpty
             ? IconButton(
-                icon: const Icon(Icons.clear_rounded,
-                    size: 16, color: textGrey),
+                icon:
+                    const Icon(Icons.clear_rounded, size: 16, color: textGrey),
                 tooltip: "Clear billing address",
                 onPressed: () {
                   setState(() {
@@ -1230,7 +1236,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
 
   Widget _buildConsigneeNameField() {
     final bool isOverridden = !_isConsigneeUntouched &&
-        _consigneeNameController.text.trim() != _dealerNameController.text.trim();
+        _consigneeNameController.text.trim() !=
+            _dealerNameController.text.trim();
 
     return TextField(
       controller: _consigneeNameController,
@@ -1246,8 +1253,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
           children: [
             if (isOverridden)
               IconButton(
-                icon: const Icon(Icons.sync,
-                    size: 18, color: Color(0xFF0284C7)),
+                icon:
+                    const Icon(Icons.sync, size: 18, color: Color(0xFF0284C7)),
                 tooltip: "Re-sync to Dealer Name",
                 onPressed: () {
                   setState(() {
@@ -1259,8 +1266,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
               ),
             if (_consigneeNameController.text.isNotEmpty)
               IconButton(
-                icon: const Icon(Icons.clear_rounded,
-                    size: 16, color: textGrey),
+                icon:
+                    const Icon(Icons.clear_rounded, size: 16, color: textGrey),
                 tooltip: "Clear consignee name",
                 onPressed: () {
                   setState(() {
@@ -1406,8 +1413,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
       ).copyWith(
         suffixIcon: shippingAddressCtrl.text.isNotEmpty
             ? IconButton(
-                icon: const Icon(Icons.clear_rounded,
-                    size: 16, color: textGrey),
+                icon:
+                    const Icon(Icons.clear_rounded, size: 16, color: textGrey),
                 tooltip: "Clear address",
                 onPressed: () {
                   setState(() {
@@ -1662,15 +1669,13 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
 
   Widget _buildSidebarFooter() {
     final summary = calculateBookingSummary();
-    final double totalBookedTonnage = summary['tonnage']! > 0
-        ? summary['tonnage']!
-        : getTotalEffectiveQty();
+    final double totalBookedTonnage =
+        summary['tonnage']! > 0 ? summary['tonnage']! : getTotalEffectiveQty();
     final double baseAndSd = summary['baseAndSd']!;
     final double loading = summary['loading']!;
     final double ncDiscount = summary['ncDiscount']!;
-    final double totalFreight = summary['freight']! > 0
-        ? summary['freight']!
-        : getTotalFreight();
+    final double totalFreight =
+        summary['freight']! > 0 ? summary['freight']! : getTotalFreight();
     final double gstAmount = summary['gst']!;
     final double effectiveNetRate = summary['effectiveNetRate'] ?? 0.0;
     final double totalOrder = totalBookedTonnage > 0 && effectiveNetRate > 0
@@ -1678,7 +1683,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
         : (summary['totalOrderValue']! > 0
             ? summary['totalOrderValue']!
             : getTotalOrderValue());
-    final bool hasNc = items.any((i) => i.orderType?.trim().toUpperCase() == 'NC');
+    final bool hasNc =
+        items.any((i) => i.orderType?.trim().toUpperCase() == 'NC');
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1747,9 +1753,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
                       ? "₹ ${formatIndianCurrency(totalFreight)}"
                       : "₹ 0 (To-Pay)",
                   isBold: totalFreight > 0,
-                  valueColor: totalFreight > 0
-                      ? msmRed
-                      : const Color(0xFF64748B),
+                  valueColor:
+                      totalFreight > 0 ? msmRed : const Color(0xFF64748B),
                 ),
                 const SizedBox(height: 6),
                 _buildSummaryLine(
@@ -1839,15 +1844,13 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
 
   void _showMobileSummarySheet() {
     final summary = calculateBookingSummary();
-    final double totalBookedTonnage = summary['tonnage']! > 0
-        ? summary['tonnage']!
-        : getTotalEffectiveQty();
+    final double totalBookedTonnage =
+        summary['tonnage']! > 0 ? summary['tonnage']! : getTotalEffectiveQty();
     final double baseAndSd = summary['baseAndSd']!;
     final double loading = summary['loading']!;
     final double ncDiscount = summary['ncDiscount']!;
-    final double totalFreight = summary['freight']! > 0
-        ? summary['freight']!
-        : getTotalFreight();
+    final double totalFreight =
+        summary['freight']! > 0 ? summary['freight']! : getTotalFreight();
     final double gstAmount = summary['gst']!;
     final double totalOrder = summary['totalOrderValue']! > 0
         ? summary['totalOrderValue']!
@@ -1910,9 +1913,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
             const SizedBox(height: 6),
             _buildSummaryLine(
               label: "Loading Charges",
-              value: loading > 0
-                  ? "₹ ${formatIndianCurrency(loading)}"
-                  : "₹ 0.00",
+              value:
+                  loading > 0 ? "₹ ${formatIndianCurrency(loading)}" : "₹ 0.00",
               valueColor: const Color(0xFF475569),
             ),
             if (hasNc) ...[
@@ -1973,12 +1975,10 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
 
   Widget _buildMobileFooter() {
     final summary = calculateBookingSummary();
-    final double totalQty = summary['tonnage']! > 0
-        ? summary['tonnage']!
-        : getTotalEffectiveQty();
-    final double totalFreight = summary['freight']! > 0
-        ? summary['freight']!
-        : getTotalFreight();
+    final double totalQty =
+        summary['tonnage']! > 0 ? summary['tonnage']! : getTotalEffectiveQty();
+    final double totalFreight =
+        summary['freight']! > 0 ? summary['freight']! : getTotalFreight();
     final double totalOrder = summary['totalOrderValue']! > 0
         ? summary['totalOrderValue']!
         : getTotalOrderValue();
@@ -2017,88 +2017,88 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
                 children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      "${totalQty.toStringAsFixed(3)} MT",
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        color: msmRed,
-                      ),
-                    ),
-                    Text(
-                      totalFreight > 0
-                          ? "Freight: ₹${formatIndianCurrency(totalFreight)}"
-                          : "Freight: To-Pay",
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
-                      ),
-                    ),
-                  ],
-                ),
-                if (effectiveNetRate > 0)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFFA7F3D0)),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          "₹${effectiveNetRate.round()}/MT",
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF065F46),
-                          ),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        "${totalQty.toStringAsFixed(3)} MT",
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: msmRed,
                         ),
-                        const Text(
-                          "Net Rate",
-                          style: TextStyle(
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF047857),
-                          ),
+                      ),
+                      Text(
+                        totalFreight > 0
+                            ? "Freight: ₹${formatIndianCurrency(totalFreight)}"
+                            : "Freight: To-Pay",
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF64748B),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      totalOrder > 0
-                          ? "₹ ${formatIndianCurrency(totalOrder)}"
-                          : "₹ 0.00",
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF059669),
+                  if (effectiveNetRate > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFECFDF5),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFFA7F3D0)),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            "₹${effectiveNetRate.round()}/MT",
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF065F46),
+                            ),
+                          ),
+                          const Text(
+                            "Net Rate",
+                            style: TextStyle(
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF047857),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const Text(
-                      "Total Order Value",
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        totalOrder > 0
+                            ? "₹ ${formatIndianCurrency(totalOrder)}"
+                            : "₹ 0.00",
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF059669),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      const Text(
+                        "Total Order Value",
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        // Balanced Action Buttons Row
+          // Balanced Action Buttons Row
           Row(
             children: [
               Expanded(
@@ -2107,8 +2107,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFF0F172A),
                     side: const BorderSide(color: Color(0xFFCBD5E1)),
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 10, horizontal: 6),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -2131,8 +2131,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: msmRed,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 10, horizontal: 6),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -2142,8 +2142,7 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
                   onPressed: _showDeliveryOrderPrintDialog,
                   label: const Text(
                     "Print Order",
-                    style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -2396,8 +2395,7 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
                     tooltip: "Remove Item",
                     onPressed: () => removeItem(index),
                   ),
-                const Icon(Icons.expand_more_rounded,
-                    color: Color(0xFF64748B)),
+                const Icon(Icons.expand_more_rounded, color: Color(0xFF64748B)),
               ],
             ),
             childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
@@ -2460,8 +2458,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
                   Expanded(
                     child: TextField(
                       controller: item.rateCtrl,
-                      keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
                       style: const TextStyle(
                           fontSize: 12.5, fontWeight: FontWeight.w600),
                       decoration: msmInputDeco("Rate (₹)"),
@@ -2545,8 +2543,7 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
                     Switch(
                       value: item.manualMode,
                       activeThumbColor: msmRed,
-                      onChanged: (v) =>
-                          setState(() => item.manualMode = v),
+                      onChanged: (v) => setState(() => item.manualMode = v),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -2690,8 +2687,7 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
                                       decimal: true),
                               textAlign: TextAlign.center,
                               style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600),
+                                  fontSize: 11.5, fontWeight: FontWeight.w600),
                               decoration: msmTableInputDeco(hint: "0.000"),
                               onChanged: (v) {
                                 final provider =
@@ -2699,8 +2695,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
                                 setState(() {
                                   size.total = double.tryParse(v) ?? 0;
                                   _recalcNosFromMT(item, size);
-                                  item.calculateAll(provider.sheetLoading,
-                                      provider.sheetGst);
+                                  item.calculateAll(
+                                      provider.sheetLoading, provider.sheetGst);
                                 });
                               },
                             ),
@@ -2718,8 +2714,7 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
                                       decimal: true),
                               textAlign: TextAlign.center,
                               style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600),
+                                  fontSize: 11.5, fontWeight: FontWeight.w600),
                               decoration: msmTableInputDeco(hint: "0"),
                               onChanged: (v) {
                                 final provider =
@@ -2727,8 +2722,8 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
                                 setState(() {
                                   size.nos = double.tryParse(v) ?? 0;
                                   _recalcMTFromNos(item, size);
-                                  item.calculateAll(provider.sheetLoading,
-                                      provider.sheetGst);
+                                  item.calculateAll(
+                                      provider.sheetLoading, provider.sheetGst);
                                 });
                               },
                             ),
@@ -2897,9 +2892,7 @@ class _SaudaBookingScreenState extends State<SaudaBookingScreen> {
                 style: const TextStyle(
                     fontSize: 12.5, fontWeight: FontWeight.w600),
                 decoration: msmInputDeco(
-                  isPerMt
-                      ? "Freight Charge (₹ / MT)"
-                      : "Freight (₹)",
+                  isPerMt ? "Freight Charge (₹ / MT)" : "Freight (₹)",
                   hint: "e.g. 850 or 0",
                   prefix: const Icon(Icons.currency_rupee,
                       size: 14, color: Color(0xFF64748B)),

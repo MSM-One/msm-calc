@@ -11,7 +11,9 @@ void main() {
       expect(formatSizeDisplay('Binding Wire', '18G 10 kg'), '18G 10 kg');
     });
 
-    test('formatMaterialSize overrides conflicting embedded weight with row weight', () {
+    test(
+        'formatMaterialSize overrides conflicting embedded weight with row weight',
+        () {
       expect(formatMaterialSize('18G 10kg', 25.0), '18G 25kg');
       expect(formatMaterialSize('18G 25kg', 10.0), '18G 10kg');
       expect(formatMaterialSize('18G (10kg)', 25.0), '18G 25kg');
@@ -20,7 +22,9 @@ void main() {
       expect(formatMaterialSize('100x50', 6.2), '100x50 6.2kg');
     });
 
-    test('getFormattedSizeDisplay overrides conflicting embedded weight with row weight', () {
+    test(
+        'getFormattedSizeDisplay overrides conflicting embedded weight with row weight',
+        () {
       expect(getFormattedSizeDisplay('18G 10kg', 25.0), '18G 25kg');
       expect(getFormattedSizeDisplay('18G 25kg', 10.0), '18G 10kg');
       expect(getFormattedSizeDisplay('18G (10kg)', 25.0), '18G 25kg');
@@ -29,7 +33,9 @@ void main() {
       expect(getFormattedSizeDisplay('100x50', 6.2), '100x50 6.2kg');
     });
 
-    test('SteelHelper.normalizeSizeText normalizes whitespace without collapsing variants', () {
+    test(
+        'SteelHelper.normalizeSizeText normalizes whitespace without collapsing variants',
+        () {
       final norm10 = SteelHelper.normalizeSizeText('18G 10kg');
       final norm25 = SteelHelper.normalizeSizeText('18G 25kg');
       final norm10Spaced = SteelHelper.normalizeSizeText(' 18g   10 kg ');

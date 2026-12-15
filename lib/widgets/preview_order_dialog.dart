@@ -330,7 +330,8 @@ class _PreviewOrderDialogState extends State<PreviewOrderDialog> {
               color: Color(0xFFF0FDF4), // Light emerald
               border: Border(
                 bottom: BorderSide(color: Color(0xFFDCFCE7), width: 1),
-                left: BorderSide(color: Color(0xFF16A34A), width: 4), // Accent stripe
+                left: BorderSide(
+                    color: Color(0xFF16A34A), width: 4), // Accent stripe
               ),
             ),
             child: Row(
@@ -426,8 +427,8 @@ class _PreviewOrderDialogState extends State<PreviewOrderDialog> {
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: _isCopied
-                                  ? const Color(0xFF16A34A)
-                                  : const Color(0xFF64748B),
+                                    ? const Color(0xFF16A34A)
+                                    : const Color(0xFF64748B),
                               ),
                             ),
                           ],
@@ -497,9 +498,8 @@ class _PreviewOrderDialogState extends State<PreviewOrderDialog> {
                 color: line.startsWith('•')
                     ? const Color(0xFF1E293B)
                     : const Color(0xFF334155),
-                fontWeight: line.startsWith('•')
-                    ? FontWeight.w500
-                    : FontWeight.normal,
+                fontWeight:
+                    line.startsWith('•') ? FontWeight.w500 : FontWeight.normal,
               ),
             ),
           );
@@ -526,7 +526,8 @@ class _PreviewOrderDialogState extends State<PreviewOrderDialog> {
             foregroundColor: const Color(0xFF1E293B),
             borderColor: const Color(0xFFCBD5E1),
             icon: _isCopied ? Icons.check_rounded : Icons.copy_rounded,
-            iconColor: _isCopied ? const Color(0xFF16A34A) : const Color(0xFF475569),
+            iconColor:
+                _isCopied ? const Color(0xFF16A34A) : const Color(0xFF475569),
             label: _isCopied ? "Copied!" : "Copy",
           ),
         ),

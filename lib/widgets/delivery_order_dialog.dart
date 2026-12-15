@@ -178,7 +178,8 @@ class _DeliveryOrderPrintDialogState extends State<DeliveryOrderPrintDialog> {
                     color: msmRed.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.print_rounded, color: msmRed, size: 24),
+                  child:
+                      const Icon(Icons.print_rounded, color: msmRed, size: 24),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -296,7 +297,8 @@ class _DeliveryOrderPrintDialogState extends State<DeliveryOrderPrintDialog> {
                       initialValue: _documentTitle,
                       decoration: InputDecoration(
                         labelText: "Document Title",
-                        labelStyle: const TextStyle(color: textGrey, fontSize: 13),
+                        labelStyle:
+                            const TextStyle(color: textGrey, fontSize: 13),
                         filled: true,
                         fillColor: Colors.grey[50],
                         contentPadding: const EdgeInsets.symmetric(
@@ -311,7 +313,8 @@ class _DeliveryOrderPrintDialogState extends State<DeliveryOrderPrintDialog> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: msmRed, width: 1.5),
+                          borderSide:
+                              const BorderSide(color: msmRed, width: 1.5),
                         ),
                       ),
                       dropdownColor: Colors.white,
@@ -425,8 +428,8 @@ class _DeliveryOrderPrintDialogState extends State<DeliveryOrderPrintDialog> {
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(
-                                    color: msmRed, width: 1.5),
+                                borderSide:
+                                    const BorderSide(color: msmRed, width: 1.5),
                               ),
                             ),
                             onChanged: (_) => setState(() {}),
@@ -453,8 +456,8 @@ class _DeliveryOrderPrintDialogState extends State<DeliveryOrderPrintDialog> {
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(
-                                    color: msmRed, width: 1.5),
+                                borderSide:
+                                    const BorderSide(color: msmRed, width: 1.5),
                               ),
                             ),
                             items: const [
@@ -520,8 +523,8 @@ class _DeliveryOrderPrintDialogState extends State<DeliveryOrderPrintDialog> {
                   label: const Text("Share PDF"),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: textDark,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -544,8 +547,8 @@ class _DeliveryOrderPrintDialogState extends State<DeliveryOrderPrintDialog> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: msmRed,
                     foregroundColor: Colors.white,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 22, vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -593,7 +596,8 @@ class _DeliveryOrderPrintDialogState extends State<DeliveryOrderPrintDialog> {
         labelText: label,
         labelStyle: const TextStyle(fontSize: 12, color: textGrey),
         isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(color: Colors.grey.shade300),

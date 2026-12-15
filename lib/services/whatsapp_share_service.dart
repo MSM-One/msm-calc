@@ -26,7 +26,8 @@ class WhatsappShareService {
     // ── 1. HEADER ──
     buffer.writeln('🏢 *METAROLL / MSM ONE*');
     buffer.writeln('📋 *AVAILABLE DEALER STOCK SHEET*');
-    buffer.writeln('📍 *Location:* ${location.toUpperCase()} | 📅 *Date:* $dateStr ($timeStr)');
+    buffer.writeln(
+        '📍 *Location:* ${location.toUpperCase()} | 📅 *Date:* $dateStr ($timeStr)');
     buffer.writeln('═══════════════════════════');
     buffer.writeln();
 
@@ -56,12 +57,15 @@ class WhatsappShareService {
       totalItemsCount += activeRows.length;
 
       // Category Header
-      buffer.writeln('📦 *${category.toUpperCase()}* [Total: ${catTotalMT.toStringAsFixed(3)} MT]');
+      buffer.writeln(
+          '📦 *${category.toUpperCase()}* [Total: ${catTotalMT.toStringAsFixed(3)} MT]');
 
       for (final row in activeRows) {
         final sizeLabel = row['size_label']?.toString() ?? '';
-        final double stockMT = (row['current_stock_mt'] as num?)?.toDouble() ?? 0.0;
-        final double unitWt = (row['unit_weight_kg'] as num?)?.toDouble() ?? 0.0;
+        final double stockMT =
+            (row['current_stock_mt'] as num?)?.toDouble() ?? 0.0;
+        final double unitWt =
+            (row['unit_weight_kg'] as num?)?.toDouble() ?? 0.0;
         final double sd = (row['size_difference'] as num?)?.toDouble() ?? 0.0;
 
         final formattedSize =
@@ -90,9 +94,11 @@ class WhatsappShareService {
 
     // ── 3. FOOTER SUMMARY ──
     buffer.writeln();
-    buffer.writeln('📊 *TOTAL AVAILABLE STOCK:* ${grandTotalMT.toStringAsFixed(3)} MT');
+    buffer.writeln(
+        '📊 *TOTAL AVAILABLE STOCK:* ${grandTotalMT.toStringAsFixed(3)} MT');
     buffer.writeln('🔢 *TOTAL SIZES LISTED:* $totalItemsCount');
-    buffer.writeln('⚡ *Rates:* Standard Base Rate + SD applicable as per terms.');
+    buffer
+        .writeln('⚡ *Rates:* Standard Base Rate + SD applicable as per terms.');
     buffer.writeln('📞 *MSM Sales & Yard Dispatch Desk*');
     buffer.writeln('_Generated via MSM ERP Precision Console_');
 
@@ -124,12 +130,14 @@ class WhatsappShareService {
 
     final StringBuffer buffer = StringBuffer();
     buffer.writeln('🏢 *MSM ONE* | 📍 *${location.toUpperCase()}* ($dateStr)');
-    buffer.writeln('📦 *${category.toUpperCase()}* — *${catTotalMT.toStringAsFixed(3)} MT*');
+    buffer.writeln(
+        '📦 *${category.toUpperCase()}* — *${catTotalMT.toStringAsFixed(3)} MT*');
     buffer.writeln('───────────────────────────');
 
     for (final row in activeRows) {
       final sizeLabel = row['size_label']?.toString() ?? '';
-      final double stockMT = (row['current_stock_mt'] as num?)?.toDouble() ?? 0.0;
+      final double stockMT =
+          (row['current_stock_mt'] as num?)?.toDouble() ?? 0.0;
       final double unitWt = (row['unit_weight_kg'] as num?)?.toDouble() ?? 0.0;
       final double sd = (row['size_difference'] as num?)?.toDouble() ?? 0.0;
 

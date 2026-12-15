@@ -112,7 +112,8 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
       try {
         final response = await Supabase.instance.client
             .from('vendors')
-            .select('id, vendor_name, phone, gstin, city, region, business_type, is_active')
+            .select(
+                'id, vendor_name, phone, gstin, city, region, business_type, is_active')
             .eq('is_active', true)
             .order('vendor_name', ascending: true);
 
@@ -140,7 +141,8 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
         // Fallback only if Supabase returned 0 records (offline/tests)
         final txns = await SheetService.fetchTransactions(limit: 50);
         for (final t in txns) {
-          final raw = t['partyName']?.toString() ?? t['party_name']?.toString() ?? "";
+          final raw =
+              t['partyName']?.toString() ?? t['party_name']?.toString() ?? "";
           final name = cleanVendorName(raw).toUpperCase();
           if (name.isNotEmpty && seen.add(name)) {
             allVendors.add({
@@ -178,8 +180,7 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
   }
 
   Future<void> _triggerSizePicker(BuildContext context, String itemType) async {
-    final selectedMaterialId =
-        DataRepository.getMaterialIdByName(itemType);
+    final selectedMaterialId = DataRepository.getMaterialIdByName(itemType);
     final result = await ResponsiveSizePicker.show(
       context,
       itemType: itemType,
@@ -196,8 +197,7 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
         _selectedSize =
             getFormattedSizeDisplay(rawLabel, weight > 0 ? weight : null);
         final rawId = result['id'];
-        _selectedSizeId =
-            rawId != null ? int.tryParse(rawId.toString()) : null;
+        _selectedSizeId = rawId != null ? int.tryParse(rawId.toString()) : null;
       });
     }
   }
@@ -420,7 +420,8 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
                         ),
                         child: Icon(
                           Icons.arrow_back_rounded,
-                          color: isDark ? Colors.white : const Color(0xFF1E293B),
+                          color:
+                              isDark ? Colors.white : const Color(0xFF1E293B),
                           size: 18,
                         ),
                       ),
@@ -449,8 +450,9 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: isNarrow ? 15 : 18,
-                              color:
-                                  isDark ? Colors.white : const Color(0xFF1E293B),
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF1E293B),
                               letterSpacing: -0.3,
                             ),
                             overflow: TextOverflow.ellipsis,
@@ -680,13 +682,12 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
                               isDark: isDark,
                               prefixIcon: Icons.map_outlined,
                             ),
-                            validator: (v) => v!.trim().isEmpty
-                                ? "Region is required"
-                                : null,
+                            validator: (v) =>
+                                v!.trim().isEmpty ? "Region is required" : null,
                           );
 
-                          final locationSelector = _buildLocationPillSelector(
-                              isDark, cardColor);
+                          final locationSelector =
+                              _buildLocationPillSelector(isDark, cardColor);
 
                           if (isNarrow) {
                             return Column(
@@ -787,8 +788,8 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
                           final sizePickerField = InkWell(
                             onTap: _selectedItem == null
                                 ? null
-                                : () => _triggerSizePicker(
-                                    context, _selectedItem!),
+                                : () =>
+                                    _triggerSizePicker(context, _selectedItem!),
                             borderRadius: BorderRadius.circular(10),
                             child: InputDecorator(
                               decoration: _fieldDeco(
@@ -880,9 +881,8 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
                           final bool isNarrow = constraints.maxWidth < 450;
                           final qtyField = TextFormField(
                             controller: _qtyCtrl,
-                            keyboardType:
-                                const TextInputType.numberWithOptions(
-                                    decimal: true),
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -905,9 +905,8 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
 
                           final rateField = TextFormField(
                             controller: _rateCtrl,
-                            keyboardType:
-                                const TextInputType.numberWithOptions(
-                                    decimal: true),
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -1512,7 +1511,7 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
 
                           final recentList = sorted.take(5).toList();
 
-                      return ListView.separated(
+                          return ListView.separated(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             padding: EdgeInsets.zero,
@@ -1521,9 +1520,8 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
                                 const SizedBox(height: 8),
                             itemBuilder: (context, i) {
                               final item = recentList[i];
-                              final rawDate = item['date_time'] ??
-                                  item['created_at'] ??
-                                  '';
+                              final rawDate =
+                                  item['date_time'] ?? item['created_at'] ?? '';
                               String formattedDate = 'N/A';
                               if (rawDate.isNotEmpty) {
                                 try {
@@ -1731,8 +1729,8 @@ class _SaudaEntryScreenState extends State<SaudaEntryScreen> {
                   onTap: () => setState(() => _selectedLocation = loc),
                   borderRadius: BorderRadius.circular(6),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: isSelected
                           ? brandRed

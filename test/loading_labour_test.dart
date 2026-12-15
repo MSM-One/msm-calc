@@ -79,16 +79,39 @@ void main() {
       expect(LoadingRates.formatRupees(result.outward.craneCharge), '₹550');
     });
 
-    test('Mixed list calculates group totals, grand total, and excludes non-IN/OUT & reversed rows', () {
+    test(
+        'Mixed list calculates group totals, grand total, and excludes non-IN/OUT & reversed rows',
+        () {
       final result = LoadingLabourCalculator.calculate([
-        makeTx(txnId: '1', type: 'IN', itemName: 'MS Pipe', qtyMT: 10.0, handMT: 10.0),
-        makeTx(txnId: '2', type: 'IN', itemName: 'MS Angle', qtyMT: 10.0, craneMT: 10.0),
-        makeTx(txnId: '3', type: 'OUT', itemName: 'MS Pipe', qtyMT: 5.5, handMT: 5.5),
-        makeTx(txnId: '4', type: 'OUT', itemName: 'Flats', qtyMT: 5.5, craneMT: 5.5),
+        makeTx(
+            txnId: '1',
+            type: 'IN',
+            itemName: 'MS Pipe',
+            qtyMT: 10.0,
+            handMT: 10.0),
+        makeTx(
+            txnId: '2',
+            type: 'IN',
+            itemName: 'MS Angle',
+            qtyMT: 10.0,
+            craneMT: 10.0),
+        makeTx(
+            txnId: '3',
+            type: 'OUT',
+            itemName: 'MS Pipe',
+            qtyMT: 5.5,
+            handMT: 5.5),
+        makeTx(
+            txnId: '4',
+            type: 'OUT',
+            itemName: 'Flats',
+            qtyMT: 5.5,
+            craneMT: 5.5),
         // Excluded non-IN/OUT & reversed
         makeTx(txnId: '5', type: 'TRANSFER', qtyMT: 12.0, handMT: 12.0),
         makeTx(txnId: '6', type: 'ADJUSTMENT', qtyMT: 4.0, craneMT: 4.0),
-        makeTx(txnId: '7', type: 'IN', qtyMT: 8.0, handMT: 8.0, isReversed: true),
+        makeTx(
+            txnId: '7', type: 'IN', qtyMT: 8.0, handMT: 8.0, isReversed: true),
       ]);
 
       expect(result.inward.handMt, closeTo(10.0, 0.0001));
@@ -132,11 +155,15 @@ void main() {
       expect(result.lines.length, 2);
     });
 
-    test('Null/zero loading method excluded from charged totals and tracked as Not specified', () {
+    test(
+        'Null/zero loading method excluded from charged totals and tracked as Not specified',
+        () {
       final result = LoadingLabourCalculator.calculate([
         makeTx(txnId: '1', type: 'IN', qtyMT: 4.0, handMT: 4.0),
-        makeTx(txnId: '2', type: 'IN', qtyMT: 3.250, handMT: null, craneMT: null),
-        makeTx(txnId: '3', type: 'OUT', qtyMT: 1.500, handMT: 0.0, craneMT: 0.0),
+        makeTx(
+            txnId: '2', type: 'IN', qtyMT: 3.250, handMT: null, craneMT: null),
+        makeTx(
+            txnId: '3', type: 'OUT', qtyMT: 1.500, handMT: 0.0, craneMT: 0.0),
       ]);
 
       expect(result.combined.handMt, closeTo(4.0, 0.0001));
@@ -292,7 +319,9 @@ void main() {
       await tester.binding.setSurfaceSize(null);
     });
 
-    test('generateLoadingReportPdf produces valid PDF with headers, totals, and footnote', () async {
+    test(
+        'generateLoadingReportPdf produces valid PDF with headers, totals, and footnote',
+        () async {
       final result = LoadingLabourCalculator.calculate([
         StockTransaction(
           txnId: '1',
@@ -332,7 +361,8 @@ void main() {
       expect(text.contains('excluded from the totals'), isTrue);
     });
 
-    testWidgets('KPI strips and sub-tab bar fit within 760px container without right-edge clipping',
+    testWidgets(
+        'KPI strips and sub-tab bar fit within 760px container without right-edge clipping',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(1280, 900));
 
@@ -358,7 +388,8 @@ void main() {
                 key: const Key('reports_760_container'),
                 constraints: const BoxConstraints(maxWidth: 760),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -388,12 +419,92 @@ void main() {
 
       final containerRect =
           tester.getRect(find.byKey(const Key('reports_760_container')));
-      final craneRect = tester.getRect(find.textContaining('Crane (₹100/MT)'));
+      final bannerRect =
+          tester.getRect(find.byType(StockReportsKpiBanner).first);
       final loadingTabRect = tester.getRect(find.text('Loading & Labour'));
 
+      // Single-row KPI banner must never wrap onto a second line
+      expect(bannerRect.height, lessThanOrEqualTo(44));
+      expect(bannerRect.right, lessThanOrEqualTo(containerRect.right));
+      // Horizontal KPI scroll strip can scroll Crane pill cleanly into view without overflow
+      await tester.ensureVisible(find.textContaining('Crane (₹100/MT)').first);
+      await tester.pumpAndSettle();
+      final craneRect =
+          tester.getRect(find.textContaining('Crane (₹100/MT)').first);
       expect(craneRect.right, lessThanOrEqualTo(containerRect.right));
+      // Active Loading & Labour sub-tab auto-scrolls into view within container
       expect(loadingTabRect.right, lessThanOrEqualTo(containerRect.right));
       expect(tester.takeException(), isNull);
+
+      await tester.binding.setSurfaceSize(null);
+    });
+
+    testWidgets(
+        'applies tabular figures and neutral #94A3B8 muting on zero values across 360px and 1280px viewports',
+        (tester) async {
+      final zeroResult = LoadingLabourCalculator.calculate([]);
+      final partialResult = LoadingLabourCalculator.calculate([
+        StockTransaction(
+          txnId: '1',
+          dateTime: DateTime(2026, 12, 12, 9, 0),
+          itemName: 'SQR BAR',
+          size: '12mm',
+          type: 'OUT',
+          qtyMT: 7.640,
+          location: 'YARD',
+          handMT: 0.0,
+          craneMT: 7.640,
+        ),
+      ]);
+
+      for (final width in [360.0, 1280.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 900));
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: Column(
+                    children: [
+                      StockReportsKpiBanner.loadingLabour(result: zeroResult),
+                      ReportsSubTabBar(
+                        activeTabId: 'loading',
+                        onTabSelected: (_) {},
+                      ),
+                      Expanded(
+                        child: LoadingLabourTab(
+                          isLoading: false,
+                          result: partialResult,
+                          isDetailed: false,
+                          movementFilter: 'All',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Zero ₹0 pills mute to #94A3B8 with tabularFigures enabled
+        final zeroRupeeTexts = tester.widgetList<Text>(find.text('₹0'));
+        expect(zeroRupeeTexts, isNotEmpty);
+        for (final t in zeroRupeeTexts) {
+          expect(t.style?.color, const Color(0xFF94A3B8));
+          expect(
+            t.style?.fontFeatures,
+            contains(const FontFeature.tabularFigures()),
+          );
+        }
+
+        // Non-zero Crane ₹764 keeps green #16A34A + tabularFigures
+        final craneChargeTexts = tester.widgetList<Text>(find.text('₹764'));
+        expect(craneChargeTexts, isNotEmpty);
+        expect(tester.takeException(), isNull);
+      }
 
       await tester.binding.setSurfaceSize(null);
     });

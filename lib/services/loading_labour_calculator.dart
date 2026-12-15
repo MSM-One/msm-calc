@@ -193,7 +193,8 @@ class LoadingLabourCalculator {
     if (scopedRows.isEmpty) return LoadingLabourResult.empty;
 
     // 2. Deduplicate batch-level handMT / craneMT once per (batchId, direction)
-    final Map<String, List<({StockTransaction tx, String dir})>> batchGroups = {};
+    final Map<String, List<({StockTransaction tx, String dir})>> batchGroups =
+        {};
     final List<_AllocatedSplit> allocated = [];
 
     for (final entry in scopedRows) {
@@ -227,15 +228,16 @@ class LoadingLabourCalculator {
         continue;
       }
 
-      final firstHand =
-          (group.first.tx.handMT ?? 0.0) > 0.0001 ? group.first.tx.handMT! : 0.0;
-      final firstCrane =
-          (group.first.tx.craneMT ?? 0.0) > 0.0001 ? group.first.tx.craneMT! : 0.0;
+      final firstHand = (group.first.tx.handMT ?? 0.0) > 0.0001
+          ? group.first.tx.handMT!
+          : 0.0;
+      final firstCrane = (group.first.tx.craneMT ?? 0.0) > 0.0001
+          ? group.first.tx.craneMT!
+          : 0.0;
       final bool hasBatchValues = (firstHand + firstCrane) > 0.0001;
       final bool allIdentical = hasBatchValues &&
           group.every((item) {
-            final h =
-                (item.tx.handMT ?? 0.0) > 0.0001 ? item.tx.handMT! : 0.0;
+            final h = (item.tx.handMT ?? 0.0) > 0.0001 ? item.tx.handMT! : 0.0;
             final c =
                 (item.tx.craneMT ?? 0.0) > 0.0001 ? item.tx.craneMT! : 0.0;
             return (h - firstHand).abs() < 0.0001 &&
@@ -243,8 +245,8 @@ class LoadingLabourCalculator {
           });
 
       if (allIdentical) {
-        final double totalQty = group.fold<double>(
-            0.0, (sum, item) => sum + (item.tx.qtyMT > 0 ? item.tx.qtyMT : 0.0));
+        final double totalQty = group.fold<double>(0.0,
+            (sum, item) => sum + (item.tx.qtyMT > 0 ? item.tx.qtyMT : 0.0));
         for (int i = 0; i < group.length; i++) {
           final item = group[i];
           final double weightRatio = totalQty > 0.0001
@@ -325,7 +327,8 @@ class LoadingLabourCalculator {
         handCharge: (prev?.handCharge ?? 0.0) + hCharge,
         craneMt: (prev?.craneMt ?? 0.0) + cMt,
         craneCharge: (prev?.craneCharge ?? 0.0) + cCharge,
-        notSpecifiedMt: (prev?.notSpecifiedMt ?? 0.0) + (isUnspecified ? qtyMt : 0.0),
+        notSpecifiedMt:
+            (prev?.notSpecifiedMt ?? 0.0) + (isUnspecified ? qtyMt : 0.0),
       );
 
       lines.add(LoadingTransactionLine(

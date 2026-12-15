@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'vendor_search_autocomplete.dart';
 
-
 /// Extract the first alphabetic letter so quotes or symbols never appear in avatar.
 String getAvatarInitial(String name) {
   final cleaned = cleanVendorName(name);
@@ -49,8 +48,7 @@ class SearchableVendorModal extends StatefulWidget {
           insetPadding:
               const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           child: ConstrainedBox(
-            constraints:
-                const BoxConstraints(maxWidth: 520, maxHeight: 620),
+            constraints: const BoxConstraints(maxWidth: 520, maxHeight: 620),
             child: SearchableVendorModal(
               allVendors: allVendors,
               selectedVendor: selectedVendor,
@@ -118,7 +116,8 @@ class _SearchableVendorModalState extends State<SearchableVendorModal> {
     try {
       final response = await Supabase.instance.client
           .from('vendors')
-          .select('id, vendor_name, phone, gstin, city, region, business_type, is_active')
+          .select(
+              'id, vendor_name, phone, gstin, city, region, business_type, is_active')
           .eq('is_active', true)
           .order('vendor_name', ascending: true);
 
@@ -243,8 +242,8 @@ class _SearchableVendorModalState extends State<SearchableVendorModal> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded,
-                      color: Color(0xFF6B7280)),
+                  icon:
+                      const Icon(Icons.close_rounded, color: Color(0xFF6B7280)),
                   onPressed: () => Navigator.of(context).pop(),
                   splashRadius: 20,
                 ),
@@ -254,8 +253,7 @@ class _SearchableVendorModalState extends State<SearchableVendorModal> {
 
           // Pinned Search TextField
           Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             child: Container(
               decoration: BoxDecoration(
                 color: const Color(0xFFF3F4F6),
@@ -270,12 +268,11 @@ class _SearchableVendorModalState extends State<SearchableVendorModal> {
                     _query = val;
                   });
                 },
-                style: const TextStyle(
-                    fontSize: 14, color: Color(0xFF111827)),
+                style: const TextStyle(fontSize: 14, color: Color(0xFF111827)),
                 decoration: InputDecoration(
                   hintText: "Search vendor name...",
-                  hintStyle: TextStyle(
-                      fontSize: 13, color: Colors.grey.shade500),
+                  hintStyle:
+                      TextStyle(fontSize: 13, color: Colors.grey.shade500),
                   prefixIcon: const Icon(Icons.search_rounded,
                       color: primaryRed, size: 20),
                   suffixIcon: _query.isNotEmpty
@@ -291,8 +288,8 @@ class _SearchableVendorModalState extends State<SearchableVendorModal> {
                         )
                       : null,
                   border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 12),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
               ),
             ),
@@ -303,8 +300,7 @@ class _SearchableVendorModalState extends State<SearchableVendorModal> {
           // "All Vendors" option pinned at top when search is empty or matches
           if (_query.isEmpty) ...[
             Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 16, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
               child: Material(
                 color: isAllSelected
                     ? const Color(0xFFFEF2F2)
@@ -373,8 +369,8 @@ class _SearchableVendorModalState extends State<SearchableVendorModal> {
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                     itemCount: filteredVendors.length,
-                    separatorBuilder: (_, __) => const Divider(
-                        height: 1, color: Color(0xFFF3F4F6)),
+                    separatorBuilder: (_, __) =>
+                        const Divider(height: 1, color: Color(0xFFF3F4F6)),
                     itemBuilder: (context, index) {
                       final vendor = filteredVendors[index];
                       final isSelected = widget.selectedVendor != null &&
@@ -400,8 +396,7 @@ class _SearchableVendorModalState extends State<SearchableVendorModal> {
                                 CircleAvatar(
                                   radius: 15,
                                   backgroundColor: isSelected
-                                      ? primaryRed
-                                          .withValues(alpha: 0.15)
+                                      ? primaryRed.withValues(alpha: 0.15)
                                       : Colors.grey.shade100,
                                   child: Text(
                                     getAvatarInitial(vendor),

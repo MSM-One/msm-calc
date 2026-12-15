@@ -19,7 +19,8 @@ class SupabaseService {
   Future<List<Map<String, dynamic>>> fetchItemSizes() async {
     final response = await _client
         .from('item_sizes')
-        .select('id, material_id, size_label, unit_weight_kg, size_difference, current_stock_in')
+        .select(
+            'id, material_id, size_label, unit_weight_kg, size_difference, current_stock_in')
         .limit(10000);
     return List<Map<String, dynamic>>.from(response);
   }

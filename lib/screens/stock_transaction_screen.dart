@@ -83,12 +83,12 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
       return isSizeInCategory(size, selectedCategory);
     }).map((s) {
       String label = (s['size_label'] ?? s['label'] ?? '').toString().trim();
-      double sheetSD =
-          double.tryParse((s['size_difference'] ?? s['sd'] ?? '0').toString()) ??
-              0.0;
-      double sheetW =
-          double.tryParse((s['unit_weight_kg'] ?? s['weight'] ?? '0').toString()) ??
-              0.0;
+      double sheetSD = double.tryParse(
+              (s['size_difference'] ?? s['sd'] ?? '0').toString()) ??
+          0.0;
+      double sheetW = double.tryParse(
+              (s['unit_weight_kg'] ?? s['weight'] ?? '0').toString()) ??
+          0.0;
       double extractedW = extractUnitWeight(label);
 
       double weight = 0.0;
@@ -139,12 +139,12 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
       final rawSizes = item['sizes'] as List? ?? [];
       final parsedSizes = rawSizes.map((s) {
         String label = (s['size_label'] ?? s['label'] ?? '').toString().trim();
-        double sheetSD =
-            double.tryParse((s['size_difference'] ?? s['sd'] ?? '0').toString()) ??
-                0.0;
-        double sheetW =
-            double.tryParse((s['unit_weight_kg'] ?? s['weight'] ?? '0').toString()) ??
-                0.0;
+        double sheetSD = double.tryParse(
+                (s['size_difference'] ?? s['sd'] ?? '0').toString()) ??
+            0.0;
+        double sheetW = double.tryParse(
+                (s['unit_weight_kg'] ?? s['weight'] ?? '0').toString()) ??
+            0.0;
         double extractedW = extractUnitWeight(label);
 
         double weight = 0.0;
@@ -239,8 +239,10 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
       if (widget.initialSize != null) {
         for (final s in block.availableSizes) {
           final sLabel = (s['label'] ?? s['size_label'] ?? '').toString();
-          if (sLabel.trim().toLowerCase() == widget.initialSize!.trim().toLowerCase() ||
-              SteelHelper.normalizeSizeText(sLabel) == SteelHelper.normalizeSizeText(widget.initialSize!)) {
+          if (sLabel.trim().toLowerCase() ==
+                  widget.initialSize!.trim().toLowerCase() ||
+              SteelHelper.normalizeSizeText(sLabel) ==
+                  SteelHelper.normalizeSizeText(widget.initialSize!)) {
             final rawId = s['id'];
             if (rawId != null) {
               initialSizeId = int.tryParse(rawId.toString());
@@ -348,7 +350,9 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
                 (v['qty'] as num?)?.toDouble() ??
                 0.0;
             _currentStockMap["$iName|$rawSize|$locName"] = qty;
-            _currentStockMap["$iName|${SteelHelper.normalizeSizeText(rawSize)}|$locName"] = qty;
+            _currentStockMap[
+                    "$iName|${SteelHelper.normalizeSizeText(rawSize)}|$locName"] =
+                qty;
           }
         }
       }
@@ -637,14 +641,14 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
       for (var sz in item.sizes) {
         final sizeId = sz.selectedSizeId ??
             findSupabaseSizeId(item.selectedItemName!, sz.selectedSizeLabel!);
-        final matId = DataRepository.getMaterialIdByName(item.selectedItemName!) ??
-            (sizeId != null
-                ? DataRepository.instance.itemSizes
-                    .firstWhere(
-                      (s) => s['id']?.toString() == sizeId.toString(),
-                      orElse: () => <String, dynamic>{},
-                    )['material_id'] as int?
-                : null);
+        final matId =
+            DataRepository.getMaterialIdByName(item.selectedItemName!) ??
+                (sizeId != null
+                    ? DataRepository.instance.itemSizes.firstWhere(
+                        (s) => s['id']?.toString() == sizeId.toString(),
+                        orElse: () => <String, dynamic>{},
+                      )['material_id'] as int?
+                    : null);
 
         final txId =
             "${DateTime.now().millisecondsSinceEpoch}_${newTransactions.length}";
@@ -759,13 +763,14 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 860),
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildTypeSwitcher(), // [ IN | OUT | TRANSFER | ADJUSTMENT ]
                         const SizedBox(height: 16),
-                        _buildDetailsCard(),  // Location, Date, Bill/Invoice, Lorry
+                        _buildDetailsCard(), // Location, Date, Bill/Invoice, Lorry
                         const SizedBox(height: 16),
                         _buildTransportAccordion(),
                         const SizedBox(height: 16),
@@ -846,7 +851,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
 
   Widget _buildTypeSwitcher() => _buildTypeSelector(context);
   Widget _buildDetailsCard() => _buildTransactionDetailsCard(context);
-  Widget _buildTransportAccordion() => _buildAdvancedTransportAccordion(context);
+  Widget _buildTransportAccordion() =>
+      _buildAdvancedTransportAccordion(context);
   Widget _buildProductsSection() => _buildProductsAndItemsSection(context);
   Widget _buildSplitLoadingCard() => _buildSplitLoadingSection(context);
 
@@ -873,9 +879,11 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
                 ),
               ),
               ListTile(
-                leading: const Icon(Icons.refresh_rounded, color: Color(0xFF0284C7)),
+                leading:
+                    const Icon(Icons.refresh_rounded, color: Color(0xFF0284C7)),
                 title: const Text("Refresh Master Data",
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                    style:
+                        TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _loadMasterData();
@@ -883,9 +891,13 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.clear_all_rounded, color: Color(0xFFDC2626)),
+                leading: const Icon(Icons.clear_all_rounded,
+                    color: Color(0xFFDC2626)),
                 title: const Text("Clear Form",
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Color(0xFFDC2626))),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        color: Color(0xFFDC2626))),
                 onTap: () {
                   Navigator.pop(ctx);
                   _showClearFormDialog();
@@ -907,7 +919,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
           children: [
             Icon(Icons.restore_rounded, color: Colors.orange),
             SizedBox(width: 8),
-            Text("Clear Form?", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text("Clear Form?",
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           ],
         ),
         content: const Text(
@@ -927,7 +940,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFDC2626),
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
             ),
             child: const Text("Clear"),
           ),
@@ -969,7 +983,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
                   duration: const Duration(milliseconds: 200),
                   curve: Curves.easeInOut,
                   alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 18),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 8, horizontal: 18),
                   decoration: BoxDecoration(
                     color: isSelected ? Colors.white : Colors.transparent,
                     borderRadius: BorderRadius.circular(24),
@@ -987,7 +1002,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
                     t,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                      fontWeight:
+                          isSelected ? FontWeight.bold : FontWeight.w600,
                       color: isSelected
                           ? const Color(0xFFD32F2F)
                           : const Color(0xFF64748B),
@@ -1195,8 +1211,7 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
             final today = DateTime(now.year, now.month, now.day, 23, 59, 59);
             final d = await showDatePicker(
               context: context,
-              initialDate:
-                  _selectedDate.isAfter(today) ? now : _selectedDate,
+              initialDate: _selectedDate.isAfter(today) ? now : _selectedDate,
               firstDate: DateTime(2020),
               lastDate: today,
               builder: (context, child) {
@@ -1258,16 +1273,21 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
         const SizedBox(height: 5),
         TextFormField(
           controller: _invoiceCtrl,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+          style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF0F172A)),
           decoration: InputDecoration(
             hintText: "Invoice No.",
             hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
             isDense: true,
             filled: true,
             fillColor: const Color(0xFFF8FAFC),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             suffixIcon: IconButton(
-              icon: const Icon(Icons.qr_code_scanner_rounded, color: Color(0xFFDC2626), size: 20),
+              icon: const Icon(Icons.qr_code_scanner_rounded,
+                  color: Color(0xFFDC2626), size: 20),
               tooltip: "Scan Code",
               onPressed: () {
                 MotionToast.show(
@@ -1287,7 +1307,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.5),
+              borderSide:
+                  const BorderSide(color: Color(0xFFDC2626), width: 1.5),
             ),
           ),
         ),
@@ -1310,14 +1331,18 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
         const SizedBox(height: 5),
         TextFormField(
           controller: _lorryCtrl,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
+          style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF0F172A)),
           decoration: InputDecoration(
             hintText: "Lorry Number",
             hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
             isDense: true,
             filled: true,
             fillColor: const Color(0xFFF8FAFC),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -1328,7 +1353,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.5),
+              borderSide:
+                  const BorderSide(color: Color(0xFFDC2626), width: 1.5),
             ),
           ),
         ),
@@ -1356,7 +1382,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
         child: Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
-            tilePadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+            tilePadding:
+                const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
             childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
             iconColor: const Color(0xFF1E293B),
             collapsedIconColor: const Color(0xFF64748B),
@@ -1428,7 +1455,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
       labelText: label,
       hintText: hint,
       isDense: true,
-      labelStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w600),
+      labelStyle: const TextStyle(
+          color: Color(0xFF64748B), fontSize: 12, fontWeight: FontWeight.w600),
       filled: true,
       fillColor: const Color(0xFFF8FAFC),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1482,7 +1510,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
         Center(
           child: ElevatedButton.icon(
             onPressed: _addItem,
-            icon: const Icon(Icons.add_circle_outline, color: Color(0xFF0284C7), size: 18),
+            icon: const Icon(Icons.add_circle_outline,
+                color: Color(0xFF0284C7), size: 18),
             label: const Text(
               "ADD ITEM",
               style: TextStyle(
@@ -1497,7 +1526,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
               foregroundColor: const Color(0xFF0284C7),
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24)),
             ),
           ),
         ),
@@ -1505,7 +1535,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
     );
   }
 
-  Widget _buildProductCard(BuildContext context, int idx, _StockItemBlock item) {
+  Widget _buildProductCard(
+      BuildContext context, int idx, _StockItemBlock item) {
     double totalMT = item.sizes
         .fold(0.0, (sum, sz) => sum + (double.tryParse(sz.mtCtrl.text) ?? 0.0));
     double rate = double.tryParse(item.basicRateCtrl.text) ?? 0.0;
@@ -1573,7 +1604,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFFEF2F2),
                                 borderRadius: BorderRadius.circular(12),
@@ -1619,13 +1651,18 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text("PRODUCT TYPE", style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF64748B))),
+                  const Text("PRODUCT TYPE",
+                      style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF64748B))),
                   const SizedBox(height: 6),
                   InkWell(
                     onTap: () => _openCategoryPicker(idx),
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF8FAFC),
                         borderRadius: BorderRadius.circular(12),
@@ -1644,25 +1681,34 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
                                   : const Color(0xFF0F172A),
                             ),
                           ),
-                          const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFFDC2626), size: 20),
+                          const Icon(Icons.keyboard_arrow_down_rounded,
+                              color: Color(0xFFDC2626), size: 20),
                         ],
                       ),
                     ),
                   ),
                   const SizedBox(height: 14),
                   ...item.sizes.asMap().entries.map((entry) =>
-                      _buildSizeVariantRow(context, idx, item, entry.key, entry.value)),
+                      _buildSizeVariantRow(
+                          context, idx, item, entry.key, entry.value)),
                   const SizedBox(height: 12),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: InkWell(
                       onTap: () => setState(() => item.sizes.add(_StockSizeRow(
-                          id: DateTime.now().millisecondsSinceEpoch.toString()))),
+                          id: DateTime.now()
+                              .millisecondsSinceEpoch
+                              .toString()))),
                       child: const Row(
                         children: [
-                          Icon(Icons.add_circle_outline, color: Color(0xFFDC2626), size: 18),
+                          Icon(Icons.add_circle_outline,
+                              color: Color(0xFFDC2626), size: 18),
                           SizedBox(width: 6),
-                          Text("Add Size", style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold, fontSize: 13)),
+                          Text("Add Size",
+                              style: TextStyle(
+                                  color: Color(0xFFDC2626),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13)),
                         ],
                       ),
                     ),
@@ -1681,14 +1727,16 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
     final hasCategory =
         currentItem.category != null && currentItem.category!.isNotEmpty;
     final sizes = currentItem.availableSizes;
-    final _StockSizeRow? sizeRow =
-        sizeRowIndex < currentItem.sizes.length ? currentItem.sizes[sizeRowIndex] : null;
+    final _StockSizeRow? sizeRow = sizeRowIndex < currentItem.sizes.length
+        ? currentItem.sizes[sizeRowIndex]
+        : null;
 
     final String? selectedLabel = sizeRow?.label ??
         (sizeRowIndex == 0 ? currentItem.selectedSize?.label : null);
 
     return InkWell(
-      onTap: !hasCategory ? null : () => _openSizePicker(itemIndex, sizeRowIndex),
+      onTap:
+          !hasCategory ? null : () => _openSizePicker(itemIndex, sizeRowIndex),
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -1709,7 +1757,9 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
                         : 'Select Category first'),
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: selectedLabel != null ? FontWeight.w600 : FontWeight.normal,
+                  fontWeight: selectedLabel != null
+                      ? FontWeight.w600
+                      : FontWeight.normal,
                   color: selectedLabel != null
                       ? const Color(0xFF0F172A)
                       : const Color(0xFF94A3B8),
@@ -1725,8 +1775,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
     );
   }
 
-  Widget _buildSizeVariantRow(
-      BuildContext context, int itemIndex, _StockItemBlock item, int szIndex, _StockSizeRow sz) {
+  Widget _buildSizeVariantRow(BuildContext context, int itemIndex,
+      _StockItemBlock item, int szIndex, _StockSizeRow sz) {
     double avail =
         _getAvailableStock(item.selectedItemName, sz.selectedSizeLabel);
 
@@ -1754,7 +1804,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
             ),
           ),
           _buildSizeSelector(itemIndex, szIndex),
-          if (item.selectedItemName != null && sz.selectedSizeLabel != null) ...[
+          if (item.selectedItemName != null &&
+              sz.selectedSizeLabel != null) ...[
             const SizedBox(height: 4),
             Text(
               "Stock: ${avail.toStringAsFixed(3)} MT",
@@ -1813,13 +1864,15 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
                     children: [
                       TextFormField(
                         controller: _handMTCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
                         decoration: _styledInputDeco("Hand MT", hint: "0.000"),
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _craneMTCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
                         decoration: _styledInputDeco("Crane MT", hint: "0.000"),
                       ),
                     ],
@@ -1829,16 +1882,20 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
                       Expanded(
                         child: TextFormField(
                           controller: _handMTCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: _styledInputDeco("Hand MT", hint: "0.000"),
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          decoration:
+                              _styledInputDeco("Hand MT", hint: "0.000"),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: TextFormField(
                           controller: _craneMTCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: _styledInputDeco("Crane MT", hint: "0.000"),
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          decoration:
+                              _styledInputDeco("Crane MT", hint: "0.000"),
                         ),
                       ),
                     ],
@@ -2040,7 +2097,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
     }).toList();
   }
 
-  Future<void> _openCategoryPicker(int itemIndex, {bool isNewItem = false}) async {
+  Future<void> _openCategoryPicker(int itemIndex,
+      {bool isNewItem = false}) async {
     final allCategories = _getAllCategoryItems();
     final String? currentCat = (!isNewItem && itemIndex < _items.length)
         ? _items[itemIndex].category
@@ -2078,8 +2136,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
           _items.add(newBlock);
         } else {
           _items[itemIndex].category = categoryName;
-          _items[itemIndex].selectedSize = null; 
-          
+          _items[itemIndex].selectedSize = null;
+
           final allMasterSizes = DataRepository.itemSizesNotifier.value;
           final queriedSizes = getSizesForCategory(categoryName);
           _items[itemIndex].availableSizes = queriedSizes.isNotEmpty
@@ -2290,9 +2348,8 @@ class _ProductCategoryPickerSheetState
   String _searchQuery = '';
 
   Widget _buildCategoryIcon(dynamic cat, bool isSelected) {
-    final String name = cat is CategoryItem
-        ? cat.name
-        : (cat is String ? cat : cat.toString());
+    final String name =
+        cat is CategoryItem ? cat.name : (cat is String ? cat : cat.toString());
     final iconPath = getItemIconPath(name);
 
     return Container(
@@ -2377,9 +2434,7 @@ class _ProductCategoryPickerSheetState
                     : (cat is String ? cat : cat.toString());
                 final int variantsCount = cat is CategoryItem
                     ? cat.variantsCount
-                    : (cat is Map
-                        ? (cat['variantsCount'] ?? 0)
-                        : 0);
+                    : (cat is Map ? (cat['variantsCount'] ?? 0) : 0);
                 final isSelected = widget.selectedCategory != null &&
                     widget.selectedCategory!.trim().toUpperCase() ==
                         catName.trim().toUpperCase();
@@ -2398,8 +2453,7 @@ class _ProductCategoryPickerSheetState
                   ),
                   subtitle: Text(
                     '$variantsCount size variants',
-                    style:
-                        TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                   ),
                   trailing: isSelected
                       ? const Icon(Icons.check_circle, color: Color(0xFFDC2626))
@@ -2461,5 +2515,6 @@ class _StockSizeRow {
   set label(String? val) => selectedSizeLabel = val;
   final TextEditingController mtCtrl = TextEditingController();
   final TextEditingController noteCtrl = TextEditingController();
-  _StockSizeRow({required this.id, this.selectedSizeLabel, this.selectedSizeId});
+  _StockSizeRow(
+      {required this.id, this.selectedSizeLabel, this.selectedSizeId});
 }

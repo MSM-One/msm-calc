@@ -158,8 +158,8 @@ InputDecoration msmInputDeco(String label,
         color: Color(0xFF374151), fontSize: 13, fontWeight: FontWeight.w500),
     hintStyle: const TextStyle(
         color: Color(0xFF9CA3AF), fontSize: 13, fontWeight: FontWeight.w400),
-    floatingLabelStyle:
-        const TextStyle(color: msmRed, fontWeight: FontWeight.bold, fontSize: 13),
+    floatingLabelStyle: const TextStyle(
+        color: msmRed, fontWeight: FontWeight.bold, fontSize: 13),
   );
 }
 

@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import '../../constants/loading_rates.dart';
 import '../../services/loading_labour_calculator.dart';
 import '../../utils/formatters.dart';
+import 'report_styles.dart';
 
-/// Compact Metric Ribbon for Stock Reports & Analytics (including Loading & Labour).
-/// Wraps pills cleanly inside the 760px centered container with zero clipping.
+/// Compact single-row KPI ribbon for Stock & Inventory Reports.
+/// Scrolls horizontally on narrow screens so pills never wrap onto a second line.
 class StockReportsKpiBanner extends StatelessWidget {
   final double totalStockMT;
   final double inwardMT;
@@ -50,183 +51,211 @@ class StockReportsKpiBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labour = loadingResult;
+    final List<Widget> pills =
+        labour != null ? _buildLabourPills(labour) : _buildStockPills();
+
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
-        color: Colors.white,
         border: Border(
-          bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.0),
+          bottom: BorderSide(color: ReportStyles.border, width: 1.0),
         ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: labour != null
-            ? [
-                _buildMetricPill(
-                  label: 'Total Labour',
-                  value: LoadingRates.formatRupees(labour.combined.totalCharge),
-                  valueColor: const Color(0xFF0F172A),
-                  badgeBg: const Color(0xFFF1F5F9),
-                  badgeBorder: const Color(0xFFCBD5E1),
-                  icon: Icons.payments_outlined,
-                  iconColor: const Color(0xFF475569),
-                ),
-                _buildMetricPill(
-                  label: LoadingRates.rateLabel('Hand'),
-                  value:
-                      '${formatDisplayMT(labour.combined.handMt, unsigned: true)} • ${LoadingRates.formatRupees(labour.combined.handCharge)}',
-                  valueColor: const Color(0xFFB45309),
-                  badgeBg: const Color(0xFFFEF3C7),
-                  badgeBorder: const Color(0xFFFDE68A),
-                  icon: Icons.pan_tool_alt_outlined,
-                  iconColor: const Color(0xFFD97706),
-                ),
-                _buildMetricPill(
-                  label: LoadingRates.rateLabel('Crane'),
-                  value:
-                      '${formatDisplayMT(labour.combined.craneMt, unsigned: true)} • ${LoadingRates.formatRupees(labour.combined.craneCharge)}',
-                  valueColor: const Color(0xFF16A34A),
-                  badgeBg: const Color(0xFFECFDF5),
-                  badgeBorder: const Color(0xFFA7F3D0),
-                  icon: Icons.precision_manufacturing_outlined,
-                  iconColor: const Color(0xFF16A34A),
-                ),
-              ]
-            : [
-                // 1. Total Stock Pill
-                _buildMetricPill(
-                  label: 'Total Stock',
-                  value: formatDisplayMT(totalStockMT),
-                  valueColor: isNegativeDisplayMT(totalStockMT)
-                      ? const Color(0xFFDC2626)
-                      : const Color(0xFF0F172A), // Slate 900
-                  badgeBg: const Color(0xFFF1F5F9), // Slate 100
-                  badgeBorder: const Color(0xFFCBD5E1),
-                  icon: Icons.inventory_2_rounded,
-                  iconColor: const Color(0xFF475569),
-                  onTap: onTotalStockTap,
-                ),
-
-                // 2. Period In Pill
-                _buildMetricPill(
-                  label: 'Period In',
-                  value: formatDisplayMT(inwardMT, unsigned: true),
-                  valueColor: const Color(0xFF16A34A), // Green 600
-                  badgeBg: const Color(0xFFDCFCE7), // Green 100
-                  badgeBorder: const Color(0xFFA7F3D0),
-                  icon: Icons.arrow_downward_rounded,
-                  iconColor: const Color(0xFF16A34A),
-                  onTap: onInwardTap,
-                ),
-
-                // 3. Period Out Pill
-                _buildMetricPill(
-                  label: 'Period Out',
-                  value: formatDisplayMT(outwardMT, unsigned: true),
-                  valueColor: const Color(0xFFDC2626), // Crimson Red
-                  badgeBg: const Color(0xFFFEF2F2), // Red 50
-                  badgeBorder: const Color(0xFFFECACA),
-                  icon: Icons.arrow_upward_rounded,
-                  iconColor: const Color(0xFFDC2626),
-                  onTap: onOutwardTap,
-                ),
-
-                // 4. Alerts Pill
-                _buildAlertPill(
-                  count: criticalAlertsCount,
-                  onTap: onAlertsTap,
-                ),
-
-                if (locationLabel != 'All Locations' &&
-                    locationLabel.isNotEmpty)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.location_on_outlined,
-                            size: 13, color: Color(0xFF64748B)),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            locationLabel,
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF475569),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+      padding: const EdgeInsets.only(bottom: 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Row(
+          children: [
+            for (int i = 0; i < pills.length; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              pills[i],
+            ],
+          ],
+        ),
       ),
     );
+  }
+
+  List<Widget> _buildLabourPills(LoadingLabourResult labour) {
+    final c = labour.combined;
+    final bool totalZero = ReportStyles.isZeroRupees(c.totalCharge);
+    final bool handZero = ReportStyles.isZeroMT(c.handMt) &&
+        ReportStyles.isZeroRupees(c.handCharge);
+    final bool craneZero = ReportStyles.isZeroMT(c.craneMt) &&
+        ReportStyles.isZeroRupees(c.craneCharge);
+
+    return [
+      _buildMetricPill(
+        label: 'Total Labour',
+        value: LoadingRates.formatRupees(c.totalCharge),
+        semanticColor: ReportStyles.textPrimary,
+        isZero: totalZero,
+        isPrimary: true,
+        icon: Icons.payments_outlined,
+      ),
+      _buildMetricPill(
+        label: LoadingRates.rateLabel('Hand'),
+        value:
+            '${formatDisplayMT(c.handMt, unsigned: true)} • ${LoadingRates.formatRupees(c.handCharge)}',
+        semanticColor: ReportStyles.handWarning,
+        isZero: handZero,
+        icon: Icons.pan_tool_alt_outlined,
+      ),
+      _buildMetricPill(
+        label: LoadingRates.rateLabel('Crane'),
+        value:
+            '${formatDisplayMT(c.craneMt, unsigned: true)} • ${LoadingRates.formatRupees(c.craneCharge)}',
+        semanticColor: ReportStyles.inwardGreen,
+        isZero: craneZero,
+        icon: Icons.precision_manufacturing_outlined,
+      ),
+    ];
+  }
+
+  List<Widget> _buildStockPills() {
+    final bool stockZero = ReportStyles.isZeroMT(totalStockMT);
+    final bool stockNeg = isNegativeDisplayMT(totalStockMT);
+    final bool inwardZero = ReportStyles.isZeroMT(inwardMT);
+    final bool outwardZero = ReportStyles.isZeroMT(outwardMT);
+
+    return [
+      _buildMetricPill(
+        label: 'Total Stock',
+        value: formatDisplayMT(totalStockMT),
+        semanticColor:
+            stockNeg ? ReportStyles.outwardRed : ReportStyles.textPrimary,
+        isZero: stockZero,
+        isPrimary: true,
+        icon: Icons.inventory_2_rounded,
+        onTap: onTotalStockTap,
+      ),
+      _buildMetricPill(
+        label: 'Period In',
+        value: formatDisplayMT(inwardMT, unsigned: true),
+        semanticColor: ReportStyles.inwardGreen,
+        isZero: inwardZero,
+        icon: Icons.arrow_downward_rounded,
+        onTap: onInwardTap,
+      ),
+      _buildMetricPill(
+        label: 'Period Out',
+        value: formatDisplayMT(outwardMT, unsigned: true),
+        semanticColor: ReportStyles.outwardRed,
+        isZero: outwardZero,
+        icon: Icons.arrow_upward_rounded,
+        onTap: onOutwardTap,
+      ),
+      _buildAlertPill(
+        count: criticalAlertsCount,
+        onTap: onAlertsTap,
+      ),
+      if (locationLabel != 'All Locations' && locationLabel.isNotEmpty)
+        Container(
+          height: 30,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: ReportStyles.surface,
+            borderRadius: BorderRadius.circular(ReportStyles.controlRadius),
+            border: Border.all(color: ReportStyles.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.location_on_outlined,
+                  size: 14, color: ReportStyles.textSecondary),
+              const SizedBox(width: 5),
+              Text(
+                locationLabel,
+                maxLines: 1,
+                softWrap: false,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: ReportStyles.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+    ];
   }
 
   Widget _buildMetricPill({
     required String label,
     required String value,
-    required Color valueColor,
-    required Color badgeBg,
-    required Color badgeBorder,
+    required Color semanticColor,
+    required bool isZero,
     required IconData icon,
-    required Color iconColor,
+    bool isPrimary = false,
     VoidCallback? onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(
-          color: badgeBg,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: badgeBorder, width: 1),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 13, color: iconColor),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                '$label: ',
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF64748B),
-                ),
-              ),
+    final palette = isPrimary &&
+            !isZero &&
+            semanticColor == ReportStyles.textPrimary
+        ? (
+            bg: ReportStyles.trackBg,
+            border: ReportStyles.border,
+            fg: ReportStyles.textPrimary,
+          )
+        : ReportStyles.pillColors(semanticColor: semanticColor, isZero: isZero);
+
+    final Color iconColor = isZero
+        ? ReportStyles.textMuted
+        : (semanticColor == ReportStyles.textPrimary
+            ? ReportStyles.textSecondary
+            : semanticColor);
+
+    final Widget pill = Container(
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: palette.bg,
+        borderRadius: BorderRadius.circular(ReportStyles.controlRadius),
+        border: Border.all(color: palette.border, width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: iconColor),
+          const SizedBox(width: 6),
+          Text(
+            '$label: ',
+            maxLines: 1,
+            softWrap: false,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: ReportStyles.textSecondary,
             ),
-            Text(
-              value,
-              maxLines: 1,
-              softWrap: false,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-                color: valueColor,
-              ),
+          ),
+          Text(
+            value,
+            maxLines: 1,
+            softWrap: false,
+            style: ReportStyles.figure(
+              color: palette.fg,
+              isZero: isZero,
+              fontSize: 12,
+              fontWeight: isPrimary ? FontWeight.w700 : FontWeight.w600,
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+
+    if (onTap == null) return pill;
+    return Semantics(
+      button: true,
+      label: '$label $value',
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(ReportStyles.controlRadius),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(ReportStyles.controlRadius),
+          hoverColor: ReportStyles.textPrimary.withValues(alpha: 0.04),
+          child: pill,
         ),
       ),
     );
@@ -237,57 +266,68 @@ class StockReportsKpiBanner extends StatelessWidget {
     VoidCallback? onTap,
   }) {
     final bool hasAlerts = count > 0;
-    final Color bg =
-        hasAlerts ? const Color(0xFFFEF2F2) : const Color(0xFFF8FAFC);
-    final Color border =
-        hasAlerts ? const Color(0xFFFECACA) : const Color(0xFFE2E8F0);
-    final IconData icon = hasAlerts
-        ? Icons.warning_amber_rounded
-        : Icons.check_circle_outline_rounded;
-    final Color iconCol =
-        hasAlerts ? const Color(0xFFDC2626) : const Color(0xFF10B981);
+    final palette = ReportStyles.pillColors(
+      semanticColor: ReportStyles.outwardRed,
+      isZero: !hasAlerts,
+    );
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: border, width: 1),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: iconCol),
-            const SizedBox(width: 6),
-            const Text(
-              'Alerts: ',
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF64748B),
-              ),
+    final Widget pill = Container(
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: palette.bg,
+        borderRadius: BorderRadius.circular(ReportStyles.controlRadius),
+        border: Border.all(color: palette.border, width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            hasAlerts
+                ? Icons.warning_amber_rounded
+                : Icons.check_circle_outline_rounded,
+            size: 14,
+            color:
+                hasAlerts ? ReportStyles.outwardRed : ReportStyles.inwardGreen,
+          ),
+          const SizedBox(width: 6),
+          const Text(
+            'Alerts: ',
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: ReportStyles.textSecondary,
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              decoration: BoxDecoration(
-                color: hasAlerts
-                    ? const Color(0xFFDC2626)
-                    : const Color(0xFFE2E8F0),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                '$count',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: hasAlerts ? Colors.white : const Color(0xFF475569),
-                ),
-              ),
+          ),
+          Text(
+            '$count',
+            maxLines: 1,
+            softWrap: false,
+            style: ReportStyles.figure(
+              color: palette.fg,
+              isZero: !hasAlerts,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+
+    if (onTap == null) return pill;
+    return Semantics(
+      button: true,
+      label: 'Alerts $count',
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(ReportStyles.controlRadius),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(ReportStyles.controlRadius),
+          hoverColor: ReportStyles.textPrimary.withValues(alpha: 0.04),
+          child: pill,
         ),
       ),
     );

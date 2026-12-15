@@ -29,13 +29,16 @@ void main() {
   });
 
   group('Sales Document Center Calculations & Logic', () {
-    test('AmountToWords converts correctly to Indian English currency words', () {
+    test('AmountToWords converts correctly to Indian English currency words',
+        () {
       expect(AmountToWords.convert(0), equals('Zero'));
       expect(AmountToWords.convert(1500), equals('One Thousand Five Hundred'));
       expect(AmountToWords.convert(54321),
           equals('Fifty Four Thousand Three Hundred and Twenty One'));
-      expect(AmountToWords.convert(1234567),
-          equals('Twelve Lakh Thirty Four Thousand Five Hundred and Sixty Seven'));
+      expect(
+          AmountToWords.convert(1234567),
+          equals(
+              'Twelve Lakh Thirty Four Thousand Five Hundred and Sixty Seven'));
     });
 
     test('SalesSizeRow and SalesProductGroup dynamic calculations', () {
@@ -63,12 +66,16 @@ void main() {
       group.sizes.addAll([size1, size2]);
 
       expect(group.totalQty, closeTo(3.1, 0.001));
-      expect(group.totalAmount, equals((50500 * 2.2).roundToDouble() + (50000 * 0.9).roundToDouble()));
+      expect(
+          group.totalAmount,
+          equals(
+              (50500 * 2.2).roundToDouble() + (50000 * 0.9).roundToDouble()));
     });
   });
 
   group('SalesDocumentCenterScreen Widget Tests', () {
-    testWidgets('renders document switcher, document info, customer fields, line items, and PDF action',
+    testWidgets(
+        'renders document switcher, document info, customer fields, line items, and PDF action',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1400, 1000);
       tester.view.devicePixelRatio = 1.0;
@@ -119,11 +126,13 @@ void main() {
       await tester.tap(find.text('Proforma Invoice'));
       await tester.pump();
 
-      final piSrNoField = find.widgetWithText(TextFormField, 'MSMPL/26-27/PI/05');
+      final piSrNoField =
+          find.widgetWithText(TextFormField, 'MSMPL/26-27/PI/05');
       expect(piSrNoField, findsOneWidget);
     });
 
-    testWidgets('renders mobile layout on narrow viewport cleanly without overflow',
+    testWidgets(
+        'renders mobile layout on narrow viewport cleanly without overflow',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;

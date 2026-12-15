@@ -21,7 +21,9 @@ void main() {
   });
 
   group('Netrate Calculation & Formula Unit Tests', () {
-    test('Calculates net rate with base, SD, loading charge, NC discount, and GST', () {
+    test(
+        'Calculates net rate with base, SD, loading charge, NC discount, and GST',
+        () {
       final item = ItemEntry(itemName: 'MS Pipe', basic: 50000);
       final size = SizeEntry(label: '25x25x2.0', sd: 500, unitWeight: 1.5);
       item.selectedSizes.add(size);
@@ -92,7 +94,8 @@ void main() {
   });
 
   group('CalculatorScreen (Netrate Mode) Widget Tests', () {
-    testWidgets('Renders Netrate Calc header, pricing parameters, and action buttons',
+    testWidgets(
+        'Renders Netrate Calc header, pricing parameters, and action buttons',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(1200, 900));
 

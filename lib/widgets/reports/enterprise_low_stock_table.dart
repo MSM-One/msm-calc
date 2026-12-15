@@ -101,7 +101,8 @@ class EnterpriseLowStockTable extends StatelessWidget {
           (sum, item) => sum + item.currentStockMT,
         );
 
-        final bool isExpanded = isDetailed || expandedCategories.contains(category);
+        final bool isExpanded =
+            isDetailed || expandedCategories.contains(category);
         final bool isDownloading = categoryDownloading[category] == true;
 
         return Container(
@@ -110,7 +111,9 @@ class EnterpriseLowStockTable extends StatelessWidget {
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isExpanded ? const Color(0xFFFECACA) : const Color(0xFFE2E8F0),
+              color: isExpanded
+                  ? const Color(0xFFFECACA)
+                  : const Color(0xFFE2E8F0),
               width: 1.0,
             ),
             boxShadow: const [
@@ -129,8 +132,11 @@ class EnterpriseLowStockTable extends StatelessWidget {
               InkWell(
                 onTap: isDetailed ? null : () => onCategoryToggle(category),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  color: isExpanded ? const Color(0xFFFFF7F7) : const Color(0xFFF8FAFC),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  color: isExpanded
+                      ? const Color(0xFFFFF7F7)
+                      : const Color(0xFFF8FAFC),
                   child: Row(
                     children: [
                       // Warning / Alert Icon Badge
@@ -139,7 +145,8 @@ class EnterpriseLowStockTable extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: const Color(0xFFFEE2E2),
                           shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFFECACA), width: 0.5),
+                          border: Border.all(
+                              color: const Color(0xFFFECACA), width: 0.5),
                         ),
                         child: const Icon(
                           Icons.warning_amber_rounded,
@@ -177,7 +184,8 @@ class EnterpriseLowStockTable extends StatelessWidget {
                                     color: const Color(0xFFFEE2E2),
                                     borderRadius: BorderRadius.circular(4),
                                     border: Border.all(
-                                        color: const Color(0xFFFECACA), width: 0.5),
+                                        color: const Color(0xFFFECACA),
+                                        width: 0.5),
                                   ),
                                   child: Text(
                                     '${categoryItems.length} ${categoryItems.length == 1 ? 'item' : 'items'} low',
@@ -279,14 +287,16 @@ class EnterpriseLowStockTable extends StatelessWidget {
 
               // ── Inline Expanded Nested Items List ──
               if (isExpanded) ...[
-                const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+                const Divider(
+                    height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
                 ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   itemCount: categoryItems.length,
-                  separatorBuilder: (context, idx) =>
-                      const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+                  separatorBuilder: (context, idx) => const Divider(
+                      height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
                   itemBuilder: (context, idx) {
                     final item = categoryItems[idx];
                     return _buildNestedSizeRow(item);
@@ -303,7 +313,8 @@ class EnterpriseLowStockTable extends StatelessWidget {
   Widget _buildNestedSizeRow(ItemVariant item) {
     final String formattedSize = getFormattedSizeDisplay(item.size, null);
     final bool showItemName = item.itemName.isNotEmpty &&
-        item.itemName.trim().toLowerCase() != item.category.trim().toLowerCase();
+        item.itemName.trim().toLowerCase() !=
+            item.category.trim().toLowerCase();
 
     final double qty = item.currentStockMT;
     final bool isDeficit = qty < -0.0001;
@@ -319,9 +330,8 @@ class EnterpriseLowStockTable extends StatelessWidget {
     final IconData statusIcon = isDeficit
         ? Icons.error_outline_rounded
         : (isZero ? Icons.cancel_outlined : Icons.warning_amber_rounded);
-    final String statusLabel = isDeficit
-        ? 'DEFICIT'
-        : (isZero ? 'OUT OF STOCK' : 'CRITICAL LOW');
+    final String statusLabel =
+        isDeficit ? 'DEFICIT' : (isZero ? 'OUT OF STOCK' : 'CRITICAL LOW');
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -378,8 +388,8 @@ class EnterpriseLowStockTable extends StatelessWidget {
                 Row(
                   children: [
                     Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 1.5),
                       decoration: BoxDecoration(
                         color: badgeBg,
                         borderRadius: BorderRadius.circular(4),

@@ -67,12 +67,10 @@ class DeliveryOrderPrintService {
       baseLabel = itemOrSize.trim();
     } else if (itemOrSize != null) {
       try {
-        baseLabel = (itemOrSize.sizeLabel ??
-                itemOrSize.name ??
-                itemOrSize.size ??
-                '')
-            .toString()
-            .trim();
+        baseLabel =
+            (itemOrSize.sizeLabel ?? itemOrSize.name ?? itemOrSize.size ?? '')
+                .toString()
+                .trim();
         weight ??= (itemOrSize.unitWeightKg ??
             itemOrSize.pieceWeight ??
             itemOrSize.unitWeight);
@@ -90,10 +88,13 @@ class DeliveryOrderPrintService {
           RegExp('^${RegExp.escape(cat)}[:\\s-]*', caseSensitive: false);
       baseLabel = baseLabel.replaceFirst(catRegex, '').trim();
     }
-    baseLabel = baseLabel.replaceFirst(
-        RegExp(r'^(MS\s+PIPE|PIPE|MS\s+TUBE|ANGLE|CHANNELS?|ROUNDS?|SQUARE\s+BAR|SQR\s+BAR)\s*',
-            caseSensitive: false),
-        '').trim();
+    baseLabel = baseLabel
+        .replaceFirst(
+            RegExp(
+                r'^(MS\s+PIPE|PIPE|MS\s+TUBE|ANGLE|CHANNELS?|ROUNDS?|SQUARE\s+BAR|SQR\s+BAR)\s*',
+                caseSensitive: false),
+            '')
+        .trim();
 
     // Check Flat category prefix
     bool isFlat = false;
@@ -122,11 +123,14 @@ class DeliveryOrderPrintService {
 
     // If weight was not provided explicitly, check if baseLabel ends with an explicit kg suffix (e.g. "6.0kg", "8.5kg", "6kg")
     if (weight == null || weight <= 0) {
-      final kgMatch = RegExp(r'\(?\s*(\d+(?:\.\d+)?)\s*kg\s*\)?$', caseSensitive: false).firstMatch(baseLabel);
+      final kgMatch =
+          RegExp(r'\(?\s*(\d+(?:\.\d+)?)\s*kg\s*\)?$', caseSensitive: false)
+              .firstMatch(baseLabel);
       if (kgMatch != null) {
         final parsed = double.tryParse(kgMatch.group(1)!);
         if (parsed != null && parsed > 0) {
-          final cleanW = parsed % 1 == 0 ? parsed.toInt().toString() : parsed.toString();
+          final cleanW =
+              parsed % 1 == 0 ? parsed.toInt().toString() : parsed.toString();
           final prefix = baseLabel.substring(0, kgMatch.start).trim();
           return prefix.isNotEmpty ? '$prefix $cleanW' : cleanW;
         }
@@ -144,10 +148,7 @@ class DeliveryOrderPrintService {
         baseLabel.endsWith('(${weightStr}kg)')) {
       return baseLabel
           .replaceAll(
-              RegExp(
-                  r'\s*\(?\s*' +
-                      RegExp.escape(weightStr) +
-                      r'\s*kg\s*\)?$',
+              RegExp(r'\s*\(?\s*' + RegExp.escape(weightStr) + r'\s*kg\s*\)?$',
                   caseSensitive: false),
               ' $weightStr')
           .replaceAll(RegExp(r'kg$', caseSensitive: false), '')
@@ -168,7 +169,10 @@ class DeliveryOrderPrintService {
     dynamic thickness,
     dynamic weight,
   }) {
-    if (inch != null || dimension != null || thickness != null || weight != null) {
+    if (inch != null ||
+        dimension != null ||
+        thickness != null ||
+        weight != null) {
       return formatFromComponents(
         inch: inch,
         dimension: dimension,
@@ -219,7 +223,8 @@ class DeliveryOrderPrintService {
         if (match != null) {
           final numVal = double.tryParse(match.group(1)!);
           if (numVal != null && numVal > 0) {
-            final val = (numVal % 1 == 0) ? '${numVal.toInt()}' : numVal.toString();
+            final val =
+                (numVal % 1 == 0) ? '${numVal.toInt()}' : numVal.toString();
             wtStr = ' $val';
           }
         }
@@ -300,9 +305,10 @@ class DeliveryOrderPrintService {
   static String formatFreightDisplay(DeliveryOrderDataModel model) {
     if (model.freightCharge > 0) {
       if (model.freightType == 'PER_MT') {
-        final rateStr = model.freightCharge == model.freightCharge.roundToDouble()
-            ? model.freightCharge.toStringAsFixed(0)
-            : model.freightCharge.toStringAsFixed(2);
+        final rateStr =
+            model.freightCharge == model.freightCharge.roundToDouble()
+                ? model.freightCharge.toStringAsFixed(0)
+                : model.freightCharge.toStringAsFixed(2);
         return "Rs. $rateStr/MT";
       }
       return "Rs. ${formatIndianCurrency(model.freightCharge)} Fixed";
@@ -342,7 +348,9 @@ class DeliveryOrderPrintService {
     if (item.freightCharge > 0) {
       return item.freightType == 'PER_MT'
           ? item.freightCharge
-          : (item.totalQty > 0 ? item.freightCharge / item.totalQty : item.freightCharge);
+          : (item.totalQty > 0
+              ? item.freightCharge / item.totalQty
+              : item.freightCharge);
     }
     return defaultOrderFreightPerMt;
   }
@@ -406,7 +414,8 @@ class DeliveryOrderPrintService {
     }
     if (shippingAddress.isNotEmpty) {
       if (rightPartyRows.isNotEmpty) rightPartyRows.add(pw.SizedBox(height: 2));
-      rightPartyRows.add(_buildPartyField("Shipping Address:", shippingAddress));
+      rightPartyRows
+          .add(_buildPartyField("Shipping Address:", shippingAddress));
     }
     if (freight.isNotEmpty) {
       if (rightPartyRows.isNotEmpty) rightPartyRows.add(pw.SizedBox(height: 2));
@@ -440,8 +449,8 @@ class DeliveryOrderPrintService {
                 pw.Padding(
                   padding:
                       const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-                  child: _buildMetaFieldSpan("Date:",
-                      formattedDate.isNotEmpty ? formattedDate : "-"),
+                  child: _buildMetaFieldSpan(
+                      "Date:", formattedDate.isNotEmpty ? formattedDate : "-"),
                 ),
               ],
             ),
@@ -457,8 +466,7 @@ class DeliveryOrderPrintService {
                 pw.Padding(
                   padding:
                       const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-                  child: _buildMetaFieldSpan(
-                      "OB:", ob.isNotEmpty ? ob : "-"),
+                  child: _buildMetaFieldSpan("OB:", ob.isNotEmpty ? ob : "-"),
                 ),
               ],
             ),
@@ -498,7 +506,9 @@ class DeliveryOrderPrintService {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: leftPartyRows.isNotEmpty
                         ? leftPartyRows
-                        : [pw.Text("-", style: const pw.TextStyle(fontSize: 8))],
+                        : [
+                            pw.Text("-", style: const pw.TextStyle(fontSize: 8))
+                          ],
                   ),
                 ),
                 pw.Padding(
@@ -507,7 +517,9 @@ class DeliveryOrderPrintService {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: rightPartyRows.isNotEmpty
                         ? rightPartyRows
-                        : [pw.Text("-", style: const pw.TextStyle(fontSize: 8))],
+                        : [
+                            pw.Text("-", style: const pw.TextStyle(fontSize: 8))
+                          ],
                   ),
                 ),
               ],
@@ -638,7 +650,8 @@ class DeliveryOrderPrintService {
           if (rightRate.isNotEmpty &&
               rightRate != "-" &&
               double.tryParse(rightRate) != null) {
-            rightRate = NumberFormat("#,##,##0").format(double.parse(rightRate));
+            rightRate =
+                NumberFormat("#,##,##0").format(double.parse(rightRate));
           }
           rightQty = "${right.totalQty.toStringAsFixed(3)} MT";
         }
@@ -762,8 +775,7 @@ class DeliveryOrderPrintService {
 
         final double sd = DataRepository.getSizeSD(item.item, size.size);
 
-        final double effectiveSaudaRate =
-            saudaRate > 0 ? saudaRate : size.rate;
+        final double effectiveSaudaRate = saudaRate > 0 ? saudaRate : size.rate;
         String breakdownStr = size.bd;
         String netRateStr = "-";
 
@@ -928,8 +940,7 @@ class DeliveryOrderPrintService {
             pw.Table(
               border: const pw.TableBorder(
                 left: pw.BorderSide(color: _borderColor, width: 0.8),
-                verticalInside:
-                    pw.BorderSide(color: _borderColor, width: 0.8),
+                verticalInside: pw.BorderSide(color: _borderColor, width: 0.8),
               ),
               children: [
                 pw.TableRow(
@@ -1001,9 +1012,8 @@ class DeliveryOrderPrintService {
         textAlign: align,
         style: pw.TextStyle(
           fontSize: isHeader ? 7.5 : 8,
-          fontWeight: (isHeader || isBold)
-              ? pw.FontWeight.bold
-              : pw.FontWeight.normal,
+          fontWeight:
+              (isHeader || isBold) ? pw.FontWeight.bold : pw.FontWeight.normal,
         ),
       ),
     );
@@ -1061,7 +1071,8 @@ class DeliveryOrderPrintService {
       rightPartyHtml.writeln('<strong>Freight:</strong> $freight<br>');
     }
     if (model.note.trim().isNotEmpty) {
-      rightPartyHtml.writeln('<strong>Remarks:</strong> ${model.note.trim()}<br>');
+      rightPartyHtml
+          .writeln('<strong>Remarks:</strong> ${model.note.trim()}<br>');
     }
 
     final validItems = model.items
@@ -1168,8 +1179,7 @@ class DeliveryOrderPrintService {
 
         final double sd = DataRepository.getSizeSD(item.item, size.size);
 
-        final double effectiveSaudaRate =
-            saudaRate > 0 ? saudaRate : size.rate;
+        final double effectiveSaudaRate = saudaRate > 0 ? saudaRate : size.rate;
         String breakdownStr = size.bd;
         String netRateStr = "-";
 

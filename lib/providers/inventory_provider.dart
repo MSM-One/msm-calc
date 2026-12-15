@@ -178,8 +178,10 @@ class InventoryProvider extends ChangeNotifier {
     _isLoadingSampleRates = true;
 
     try {
-      debugPrint("DEBUG: [SampleRate-Dynamic] Starting dynamic data fetch (force: $force)");
-      final grouped = await SampleRateService.fetchSampleRateCategories(force: force);
+      debugPrint(
+          "DEBUG: [SampleRate-Dynamic] Starting dynamic data fetch (force: $force)");
+      final grouped =
+          await SampleRateService.fetchSampleRateCategories(force: force);
 
       int totalMatched = 0;
       grouped.forEach((cat, sizes) {
@@ -216,11 +218,14 @@ class InventoryProvider extends ChangeNotifier {
 
     for (final s in DataRepository.itemSizesNotifier.value) {
       final sMatId = s['material_id'] ?? s['materialId'];
-      final sMatName = (s['material_name'] ?? s['category'] ?? s['item_name'] ?? '').toString();
+      final sMatName =
+          (s['material_name'] ?? s['category'] ?? s['item_name'] ?? '')
+              .toString();
       bool matchCat = (matId != null && sMatId == matId) ||
           (sMatName.isNotEmpty && _normalizeCategory(sMatName) == normCat);
       if (matchCat) {
-        final sLabel = (s['size_label'] ?? s['label'] ?? s['size'] ?? '').toString();
+        final sLabel =
+            (s['size_label'] ?? s['label'] ?? s['size'] ?? '').toString();
         if (_cleanSizeForMatch(sLabel) == clean) {
           final id = s['id'];
           return (id is int) ? id : int.tryParse(id?.toString() ?? '');
@@ -318,8 +323,8 @@ class InventoryProvider extends ChangeNotifier {
     for (final s in sizes) {
       final cleanLabel = _cleanSizeForMatch(s.label);
       final targetId = s.id ?? _resolveSizeId(targetCat, s.label);
-      if (!list.any((existing) =>
-          _cleanSizeForMatch(existing.label) == cleanLabel)) {
+      if (!list.any(
+          (existing) => _cleanSizeForMatch(existing.label) == cleanLabel)) {
         list.add(s.copyWith(
           id: targetId,
           isCustom: true,
@@ -374,14 +379,16 @@ class InventoryProvider extends ChangeNotifier {
             .update({'is_sample_rate_active': false})
             .eq('size_label', size.sizeLabel.trim())
             .select();
-        debugPrint('SUPABASE REMOVE SUCCESS (by label ${size.sizeLabel}): $res');
+        debugPrint(
+            'SUPABASE REMOVE SUCCESS (by label ${size.sizeLabel}): $res');
       }
 
       // Sync DataRepository in-memory cache
       final List<Map<String, dynamic>> updatedCache =
           List.from(DataRepository.itemSizesNotifier.value);
       final idx = updatedCache.indexWhere((s) {
-        if (targetId != null && targetId > 0 && s['id'] == targetId) return true;
+        if (targetId != null && targetId > 0 && s['id'] == targetId)
+          return true;
         final sLabel = (s['size_label'] ?? s['label'] ?? '').toString().trim();
         return sLabel == size.sizeLabel.trim() ||
             _cleanSizeForMatch(sLabel) == _cleanSizeForMatch(size.label);
@@ -399,7 +406,8 @@ class InventoryProvider extends ChangeNotifier {
       final List<Map<String, dynamic>> updatedCache =
           List.from(DataRepository.itemSizesNotifier.value);
       final idx = updatedCache.indexWhere((s) {
-        if (targetId != null && targetId > 0 && s['id'] == targetId) return true;
+        if (targetId != null && targetId > 0 && s['id'] == targetId)
+          return true;
         final sLabel = (s['size_label'] ?? s['label'] ?? '').toString().trim();
         return sLabel == size.sizeLabel.trim() ||
             _cleanSizeForMatch(sLabel) == _cleanSizeForMatch(size.label);
@@ -475,14 +483,16 @@ class InventoryProvider extends ChangeNotifier {
       }
     }
 
-    final List<String> aliases = _sampleRateAliases[targetCatName] ?? [targetCatName];
+    final List<String> aliases =
+        _sampleRateAliases[targetCatName] ?? [targetCatName];
     final String normCatName = _normalizeCategory(targetCatName);
     final int? matId = SampleRateService.categoryToMaterialId[targetCatName];
 
     final List rawSizes = [];
 
     // 1. From Google Sheets (sheetDataNotifier)
-    final items = DataRepository.sheetDataNotifier.value['items'] as List? ?? [];
+    final items =
+        DataRepository.sheetDataNotifier.value['items'] as List? ?? [];
     final categoryItemsFromSheet = items.where((catItem) {
       final String sheetCatName = (catItem['name'] ?? '').toString();
       final String normSheetCat = _normalizeCategory(sheetCatName);
@@ -502,8 +512,8 @@ class InventoryProvider extends ChangeNotifier {
         return false;
       }
 
-      bool matchesAlias = aliases
-          .any((alias) => alias.toUpperCase().trim() == upperSheetCat);
+      bool matchesAlias =
+          aliases.any((alias) => alias.toUpperCase().trim() == upperSheetCat);
       bool matchesNorm = normSheetCat == normCatName;
       return matchesAlias || matchesNorm;
     }).toList();
@@ -516,12 +526,15 @@ class InventoryProvider extends ChangeNotifier {
     // 2. From Supabase master table item_sizes (itemSizesNotifier)
     if (DataRepository.itemSizesNotifier.value.isNotEmpty) {
       for (final s in DataRepository.itemSizesNotifier.value) {
-        final String matName = (s['material_name'] ?? s['category'] ?? s['item_name'] ?? '').toString();
+        final String matName =
+            (s['material_name'] ?? s['category'] ?? s['item_name'] ?? '')
+                .toString();
         final String upperMat = matName.toUpperCase().trim();
         final String normMat = _normalizeCategory(matName);
         final sMatId = s['material_id'] ?? s['materialId'];
 
-        bool matchesAlias = aliases.any((alias) => alias.toUpperCase().trim() == upperMat);
+        bool matchesAlias =
+            aliases.any((alias) => alias.toUpperCase().trim() == upperMat);
         bool matchesNorm = normMat == normCatName;
         bool matchesMatId = matId != null && sMatId == matId;
         if (matchesAlias || matchesNorm || matchesMatId) {
@@ -538,21 +551,28 @@ class InventoryProvider extends ChangeNotifier {
       if (rawLabel.isEmpty) continue;
 
       final rawId = s['id'];
-      final int? parsedId = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
+      final int? parsedId =
+          rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
       final rawMatId = s['material_id'] ?? s['materialId'];
-      final int? parsedMatId = rawMatId is int ? rawMatId : int.tryParse(rawMatId?.toString() ?? '');
+      final int? parsedMatId =
+          rawMatId is int ? rawMatId : int.tryParse(rawMatId?.toString() ?? '');
 
-      final rawSd = s['size_difference'] ?? s['sd'] ?? s['diffRate'] ?? s['diff_rate'];
-      final rawWeight = s['unit_weight_kg'] ?? s['weight'] ?? s['std_weight'] ?? s['std_wt'];
+      final rawSd =
+          s['size_difference'] ?? s['sd'] ?? s['diffRate'] ?? s['diff_rate'];
+      final rawWeight =
+          s['unit_weight_kg'] ?? s['weight'] ?? s['std_weight'] ?? s['std_wt'];
 
       num parsedSd = 0;
       if (rawSd != null) {
-        parsedSd = (rawSd is num) ? rawSd : (num.tryParse(rawSd.toString()) ?? 0);
+        parsedSd =
+            (rawSd is num) ? rawSd : (num.tryParse(rawSd.toString()) ?? 0);
       }
 
       num parsedWeight = 0;
       if (rawWeight != null) {
-        parsedWeight = (rawWeight is num) ? rawWeight : (num.tryParse(rawWeight.toString()) ?? 0);
+        parsedWeight = (rawWeight is num)
+            ? rawWeight
+            : (num.tryParse(rawWeight.toString()) ?? 0);
       }
 
       final bool isAct = s['is_sample_rate_active'] == true;

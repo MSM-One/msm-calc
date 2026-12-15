@@ -212,5 +212,3 @@ String formatMaterialSize(String sizeLabel, dynamic weightKg) {
   if (sizeLabel.isEmpty) return '';
   return getFormattedSizeDisplay(sizeLabel, weightKg);
 }
-
-

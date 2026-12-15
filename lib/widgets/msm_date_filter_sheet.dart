@@ -164,8 +164,13 @@ class MsmDateFilterSheet extends StatelessWidget {
                     if (pickedRange != null) {
                       final startNormalized = DateTime(pickedRange.start.year,
                           pickedRange.start.month, pickedRange.start.day);
-                      final endNormalized = DateTime(pickedRange.end.year,
-                          pickedRange.end.month, pickedRange.end.day, 23, 59, 59);
+                      final endNormalized = DateTime(
+                          pickedRange.end.year,
+                          pickedRange.end.month,
+                          pickedRange.end.day,
+                          23,
+                          59,
+                          59);
                       onRangeSelected(DateTimeRange(
                           start: startNormalized, end: endNormalized));
                     }

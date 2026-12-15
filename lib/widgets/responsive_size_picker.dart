@@ -144,8 +144,10 @@ class _ResponsiveSizePickerState extends State<ResponsiveSizePicker> {
       if (mounted) {
         final sortedSizes = List<Map<String, dynamic>>.from(rawSizes);
         sortedSizes.sort((a, b) {
-          final labelA = (a['size_label'] ?? a['label'] ?? a['size'] ?? '').toString();
-          final labelB = (b['size_label'] ?? b['label'] ?? b['size'] ?? '').toString();
+          final labelA =
+              (a['size_label'] ?? a['label'] ?? a['size'] ?? '').toString();
+          final labelB =
+              (b['size_label'] ?? b['label'] ?? b['size'] ?? '').toString();
           return SortingUtils.compareSizes(labelA, labelB);
         });
         setState(() {
@@ -168,13 +170,16 @@ class _ResponsiveSizePickerState extends State<ResponsiveSizePicker> {
     if (_query.isEmpty) return _allSizes;
     final q = _query.toLowerCase().trim();
     return _allSizes.where((s) {
-      final rawLabel = (s['size_label'] ?? s['label'] ?? s['size'] ?? '').toString();
+      final rawLabel =
+          (s['size_label'] ?? s['label'] ?? s['size'] ?? '').toString();
       final double weight = (s['unit_weight_kg'] as num?)?.toDouble() ??
           double.tryParse(s['unit_weight_kg']?.toString() ?? '') ??
           (s['weight'] as num?)?.toDouble() ??
           double.tryParse(s['weight']?.toString() ?? '') ??
           0.0;
-      final display = getFormattedSizeDisplay(rawLabel, weight > 0 ? weight : null).toLowerCase();
+      final display =
+          getFormattedSizeDisplay(rawLabel, weight > 0 ? weight : null)
+              .toLowerCase();
       return display.contains(q) || rawLabel.toLowerCase().contains(q);
     }).toList();
   }
@@ -367,7 +372,8 @@ class _ResponsiveSizePickerState extends State<ResponsiveSizePicker> {
                     decoration: BoxDecoration(
                       color: Colors.red.shade50,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: Colors.red.shade200, width: 0.7),
+                      border:
+                          Border.all(color: Colors.red.shade200, width: 0.7),
                     ),
                     child: Text(
                       "Weight: ${weight.toStringAsFixed(1)} kg",

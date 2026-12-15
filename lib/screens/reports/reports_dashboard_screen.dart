@@ -25,6 +25,7 @@ import '../../widgets/motion_toast.dart';
 import '../../widgets/reports/enterprise_low_stock_table.dart';
 import '../../widgets/reports/enterprise_stock_movement_table.dart';
 import '../../widgets/reports/report_bottom_action_bar.dart';
+import '../../widgets/reports/report_styles.dart';
 import '../../widgets/reports/reports_export_toolbar.dart';
 import '../../widgets/reports/reports_sub_tab_bar.dart';
 import '../../widgets/reports/stock_reports_kpi_banner.dart';
@@ -92,7 +93,8 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
 
   // Filtered Datasets
   List<StockMovementEntry> _filteredStockReport = [];
-  Map<String, Map<String, List<StockMovementEntry>>> _filteredGroupedReport = {};
+  Map<String, Map<String, List<StockMovementEntry>>> _filteredGroupedReport =
+      {};
   List<ItemVariant> _filteredLowStock = [];
   List<DeadStockEntry> _filteredDeadStock = [];
   List<DailyMovementEntry> _filteredDailyMovement = [];
@@ -268,13 +270,13 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
 
     final DateTimeRange? picked = await showDateRangePicker(
       context: context,
-      initialDateRange: (_endDate.isBefore(todayEnd) ||
-              _endDate.isAtSameMomentAs(todayEnd))
-          ? DateTimeRange(start: _startDate, end: _endDate)
-          : DateTimeRange(
-              start: now.subtract(const Duration(days: 7)),
-              end: now,
-            ),
+      initialDateRange:
+          (_endDate.isBefore(todayEnd) || _endDate.isAtSameMomentAs(todayEnd))
+              ? DateTimeRange(start: _startDate, end: _endDate)
+              : DateTimeRange(
+                  start: now.subtract(const Duration(days: 7)),
+                  end: now,
+                ),
       firstDate: DateTime(2020),
       lastDate: todayEnd,
       builder: (context, child) {
@@ -402,10 +404,8 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
   void _recomputeKpis() {
     _kpiTotalStockMT =
         _stockReport.fold(0.0, (sum, item) => sum + item.closing);
-    _kpiInwardMT =
-        _stockReport.fold(0.0, (sum, item) => sum + item.inQty);
-    _kpiOutwardMT =
-        _stockReport.fold(0.0, (sum, item) => sum + item.outQty);
+    _kpiInwardMT = _stockReport.fold(0.0, (sum, item) => sum + item.inQty);
+    _kpiOutwardMT = _stockReport.fold(0.0, (sum, item) => sum + item.outQty);
 
     // Synchronize top Alerts KPI with low stock count matching locationFilter
     final lowStockForLocation = ReportCalculators.calculateLowStock(
@@ -620,8 +620,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
         final fromStr = DateFormat('yyyyMMdd').format(_startDate);
         final toStr = DateFormat('yyyyMMdd').format(_endDate);
         final filename = 'MSM_Loading_Report_${fromStr}_$toStr.pdf';
-        await _saveAndSharePdf(
-            bytes, filename, 'MSM Loading & Labour Report');
+        await _saveAndSharePdf(bytes, filename, 'MSM Loading & Labour Report');
       }
     } catch (e, st) {
       debugPrint('[ReportsDashboardScreen] PDF Export error: $e');
@@ -756,7 +755,8 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
       }).toList();
 
       if (catEntries.isEmpty) {
-        MotionToast.show(context, 'No data to export for $category', isError: true);
+        MotionToast.show(context, 'No data to export for $category',
+            isError: true);
         return;
       }
 
@@ -772,14 +772,18 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
         activeOnly: showActiveOnly,
       );
 
-      final safeName = category.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_').toLowerCase();
-      final filename = 'MSM_${safeName}_daily_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
-      await _saveAndSharePdf(bytes, filename, 'MSM $category Daily Summary Report');
+      final safeName =
+          category.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_').toLowerCase();
+      final filename =
+          'MSM_${safeName}_daily_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
+      await _saveAndSharePdf(
+          bytes, filename, 'MSM $category Daily Summary Report');
     } catch (e, st) {
       debugPrint('[ReportsDashboardScreen] category daily PDF error: $e');
       debugPrint('[ReportsDashboardScreen] stackTrace: $st');
       if (mounted) {
-        MotionToast.show(context, 'Failed to export $category report', isError: true);
+        MotionToast.show(context, 'Failed to export $category report',
+            isError: true);
       }
     } finally {
       if (mounted) {
@@ -857,57 +861,61 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
         _activeTabId == 'loading' ? _computeLoadingResult() : null;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC), // Slate 50
+      backgroundColor: ReportStyles.pageBg,
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded,
-              color: Color(0xFF0F172A), size: 22),
-          tooltip: 'Back to Dashboard',
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              Navigator.of(context).pushReplacementNamed('/home');
-            }
-          },
+        leading: Semantics(
+          button: true,
+          label: 'Back to Dashboard',
+          child: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded,
+                color: ReportStyles.textPrimary, size: 22),
+            tooltip: 'Back to Dashboard',
+            onPressed: () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              } else {
+                Navigator.of(context).pushReplacementNamed('/home');
+              }
+            },
+          ),
         ),
         title: const Text(
           "Stock & Inventory Reports",
-          style: TextStyle(
-            color: Color(0xFF0F172A),
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
-            letterSpacing: -0.2,
-          ),
+          style: ReportStyles.pageTitleStyle,
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: ReportStyles.surface,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         shape: const Border(
           bottom: BorderSide(
-            color: Color(0xFFE2E8F0),
+            color: ReportStyles.border,
           ),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded,
-                color: Color(0xFF0F172A), size: 20),
-            tooltip: "Refresh Reports",
-            onPressed: () => _loadReports(forceRefresh: true),
+          Semantics(
+            button: true,
+            label: 'Refresh Reports',
+            child: IconButton(
+              icon: const Icon(Icons.refresh_rounded,
+                  color: ReportStyles.textPrimary, size: 20),
+              tooltip: "Refresh Reports",
+              onPressed: () => _loadReports(forceRefresh: true),
+            ),
           ),
         ],
       ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
+            constraints:
+                const BoxConstraints(maxWidth: ReportStyles.contentMaxWidth),
             child: Padding(
               padding: EdgeInsets.symmetric(
-                  horizontal: isWide ? 20 : 12, vertical: 12),
+                  horizontal: isWide ? 16 : 12, vertical: 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. Compact Metric Ribbon (wraps cleanly across widths)
+                  // 1. Compact Horizontal KPI Ribbon
                   if (_activeTabId == 'loading' && loadingResult != null)
                     StockReportsKpiBanner.loadingLabour(result: loadingResult)
                   else
@@ -939,7 +947,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                       },
                       onAlertsTap: () => _onTabSelected('low'),
                     ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
 
                   // 2. Sub-Report Tab Switcher Bar
                   ReportsSubTabBar(
@@ -947,9 +955,9 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                     tabs: _availableTabs,
                     onTabSelected: _onTabSelected,
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
 
-                  // 3. Compact Export Toolbar
+                  // 3. Pinned Filter Card
                   ReportsExportToolbar(
                     startDate: _startDate,
                     endDate: _endDate,
@@ -1022,11 +1030,7 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                   // Main Sub-Report Body
                   Expanded(
                     child: _isLoading
-                        ? const Center(
-                            child: CircularProgressIndicator(
-                              color: Color(0xFFD32F2F),
-                            ),
-                          )
+                        ? ReportStyles.skeletonList()
                         : _buildActiveTabContent(loadingResult),
                   ),
                 ],
@@ -1089,7 +1093,8 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
           activeOnly: showActiveOnly,
           emptyState: _buildEmptyState(
             title: 'No stock movement records',
-            subtitle: 'No transactions found for the selected period & location',
+            subtitle:
+                'No transactions found for the selected period & location',
           ),
         );
 
@@ -1197,40 +1202,29 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
       children: [
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+            padding: const EdgeInsets.only(top: 2, bottom: 16),
             itemCount: _filteredDeadStock.length,
             itemBuilder: (context, index) {
               final item = _filteredDeadStock[index];
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x04000000),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
+              final bool qtyZero = ReportStyles.isZeroMT(item.currentQty);
+              final bool qtyNeg = isNegativeDisplayMT(item.currentQty);
+              return ReportStyles.card(
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(10),
+                        color: ReportStyles.trackBg,
+                        borderRadius:
+                            BorderRadius.circular(ReportStyles.controlRadius),
                       ),
                       child: const Icon(
                         Icons.hourglass_empty_rounded,
-                        size: 20,
-                        color: Color(0xFF64748B),
+                        size: 18,
+                        color: ReportStyles.textSecondary,
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1239,53 +1233,42 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
                             '${item.itemName} - ${item.size}',
                             style: const TextStyle(
                               fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
+                              fontWeight: FontWeight.w600,
+                              color: ReportStyles.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'Category: ${item.category} • Inactive for ${item.daysSinceLastMovement} days',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFF64748B),
-                            ),
+                            style: ReportStyles.captionStyle,
                           ),
                           if (item.lastMovementDate != null)
                             Text(
                               'Last moved: ${df.format(item.lastMovementDate!)}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF94A3B8),
-                              ),
+                              style: ReportStyles.captionStyle,
                             ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 12),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
                           formatDisplayMT(item.currentQty),
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                            color: isNegativeDisplayMT(item.currentQty)
-                                ? const Color(0xFFDC2626)
-                                : const Color(0xFF0F172A),
-                            fontFamily: 'monospace',
+                          style: ReportStyles.figure(
+                            color: qtyNeg
+                                ? ReportStyles.outwardRed
+                                : ReportStyles.textPrimary,
+                            isZero: qtyZero,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 2),
                         const Text(
                           'Balance',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF94A3B8),
-                          ),
+                          style: ReportStyles.captionStyle,
                         ),
                       ],
                     ),
@@ -1312,46 +1295,9 @@ class _ReportsDashboardScreenState extends State<ReportsDashboardScreen> {
     required String title,
     required String subtitle,
   }) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: const BoxDecoration(
-                color: Color(0xFFF1F5F9),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.analytics_outlined,
-                size: 48,
-                color: Color(0xFF94A3B8),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1E293B),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: Color(0xFF64748B),
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
+    return ReportStyles.emptyCard(
+      message: '$title — $subtitle',
+      icon: Icons.analytics_outlined,
     );
   }
 }

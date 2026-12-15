@@ -12,7 +12,8 @@ class TransactionSlipService {
   TransactionSlipService._();
 
   /// Prints or previews a professional transaction gate pass / weighment slip
-  static Future<void> printSlip(BuildContext context, StockTransaction tx) async {
+  static Future<void> printSlip(
+      BuildContext context, StockTransaction tx) async {
     try {
       final bytes = await generateSlipPdf(tx);
       await Printing.layoutPdf(
@@ -129,10 +130,12 @@ class TransactionSlipService {
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
                     _buildMetaBlock('TRANSACTION ID', tx.txnId),
-                    _buildMetaBlock('DATE & TIME', formatTransactionDateTime(tx.dateTime)),
+                    _buildMetaBlock(
+                        'DATE & TIME', formatTransactionDateTime(tx.dateTime)),
                     _buildMetaBlock('LOCATION', tx.location.toUpperCase()),
                     if (tx.toLocation != null)
-                      _buildMetaBlock('DESTINATION', tx.toLocation!.toUpperCase()),
+                      _buildMetaBlock(
+                          'DESTINATION', tx.toLocation!.toUpperCase()),
                   ],
                 ),
                 pw.SizedBox(height: 10),
@@ -182,15 +185,18 @@ class TransactionSlipService {
                         children: [
                           _buildTableCell('MATERIAL / ITEM', isHeader: true),
                           _buildTableCell('SIZE / SECTION', isHeader: true),
-                          _buildTableCell('WEIGHT (MT)', isHeader: true, alignRight: true),
-                          _buildTableCell('WEIGHT (KG)', isHeader: true, alignRight: true),
+                          _buildTableCell('WEIGHT (MT)',
+                              isHeader: true, alignRight: true),
+                          _buildTableCell('WEIGHT (KG)',
+                              isHeader: true, alignRight: true),
                         ],
                       ),
                       // Data Row
                       pw.TableRow(
                         children: [
                           _buildTableCell(tx.itemName),
-                          _buildTableCell(formatSizeDisplay(tx.itemName, tx.size)),
+                          _buildTableCell(
+                              formatSizeDisplay(tx.itemName, tx.size)),
                           _buildTableCell(
                             '${tx.qtyMT.toStringAsFixed(3)} MT',
                             alignRight: true,
@@ -293,9 +299,8 @@ class TransactionSlipService {
         text,
         style: pw.TextStyle(
           fontSize: isHeader ? 7.5 : 8.5,
-          fontWeight: isHeader || isBold
-              ? pw.FontWeight.bold
-              : pw.FontWeight.normal,
+          fontWeight:
+              isHeader || isBold ? pw.FontWeight.bold : pw.FontWeight.normal,
           color: isHeader
               ? PdfColor.fromHex('#475569')
               : PdfColor.fromHex('#0F172A'),

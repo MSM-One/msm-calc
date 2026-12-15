@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'report_styles.dart';
 
 /// Item descriptor for sub-reports in the analytics dashboard.
 class ReportSubTabItem {
@@ -17,8 +18,7 @@ class ReportSubTabItem {
   });
 }
 
-/// Compact SegmentedControl / FilterBar for switching between sub-reports:
-/// ['Today\'s Summary', 'Stock Movement', 'Stock Ledger', 'Low Stock', 'Non-Moving', 'Loading & Labour']
+/// Clean horizontal tab strip for switching between sub-reports.
 class ReportsSubTabBar extends StatefulWidget {
   final String activeTabId;
   final ValueChanged<String> onTabSelected;
@@ -75,6 +75,12 @@ class _ReportsSubTabBarState extends State<ReportsSubTabBar> {
       _tabKeys.putIfAbsent(id, () => GlobalKey(debugLabel: 'sub_tab_$id'));
 
   @override
+  void initState() {
+    super.initState();
+    _scrollTabIntoView(widget.activeTabId);
+  }
+
+  @override
   void didUpdateWidget(covariant ReportsSubTabBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.activeTabId != widget.activeTabId) {
@@ -91,6 +97,7 @@ class _ReportsSubTabBarState extends State<ReportsSubTabBar> {
           ctx,
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOut,
+          alignment: 0.5,
         );
       }
     });
@@ -100,28 +107,31 @@ class _ReportsSubTabBarState extends State<ReportsSubTabBar> {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9), // Slate 100
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)), // Slate 200
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: ReportStyles.border, width: 1),
+        ),
       ),
-      padding: const EdgeInsets.all(6),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        alignment: WrapAlignment.start,
-        children: widget.tabs.map((tab) {
-          final bool isSelected = widget.activeTabId == tab.id;
-          return _TabButton(
-            key: _keyFor(tab.id),
-            item: tab,
-            isSelected: isSelected,
-            onTap: () {
-              widget.onTabSelected(tab.id);
-              _scrollTabIntoView(tab.id);
-            },
-          );
-        }).toList(),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Row(
+          children: [
+            for (int i = 0; i < widget.tabs.length; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              _TabButton(
+                key: _keyFor(widget.tabs[i].id),
+                item: widget.tabs[i],
+                isSelected: widget.activeTabId == widget.tabs[i].id,
+                onTap: () {
+                  widget.onTabSelected(widget.tabs[i].id);
+                  _scrollTabIntoView(widget.tabs[i].id);
+                },
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -148,85 +158,50 @@ class _TabButtonState extends State<_TabButton> {
 
   @override
   Widget build(BuildContext context) {
-    const Color brandRed = Color(0xFFD32F2F); // Solid brand red
     final bool isSelected = widget.isSelected;
+    final Color fg = isSelected ? Colors.white : ReportStyles.textTabInactive;
 
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      cursor: SystemMouseCursors.click,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeInOut,
-        decoration: BoxDecoration(
-          color: isSelected
-              ? brandRed
-              : (_isHovered ? Colors.white : Colors.transparent),
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(
-            color: isSelected
-                ? brandRed
-                : (_isHovered
-                    ? const Color(0xFFCBD5E1)
-                    : Colors.transparent),
-            width: 1,
-          ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: brandRed.withValues(alpha: 0.35),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : (_isHovered
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      )
-                    ]
-                  : null),
-        ),
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: widget.item.label,
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        cursor: SystemMouseCursors.click,
         child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
+          color: isSelected
+              ? ReportStyles.brandRed
+              : (_isHovered ? ReportStyles.trackBg : Colors.transparent),
+          borderRadius: BorderRadius.circular(ReportStyles.controlRadius),
           child: InkWell(
             onTap: widget.onTap,
-            borderRadius: BorderRadius.circular(9),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            borderRadius: BorderRadius.circular(ReportStyles.controlRadius),
+            hoverColor: isSelected
+                ? Colors.transparent
+                : ReportStyles.textPrimary.withValues(alpha: 0.04),
+            child: Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              alignment: Alignment.center,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     widget.item.icon,
                     size: 15,
-                    color: isSelected
-                        ? Colors.white
-                        : (_isHovered
-                            ? const Color(0xFF0F172A)
-                            : const Color(0xFF475569)), // Slate 600
+                    color: fg,
                   ),
-                  const SizedBox(width: 7),
-                  Flexible(
-                    child: Text(
-                      widget.item.label,
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight:
-                            isSelected ? FontWeight.w800 : FontWeight.w600,
-                        color: isSelected
-                            ? Colors.white
-                            : (_isHovered
-                                ? const Color(0xFF0F172A)
-                                : const Color(0xFF334155)), // Slate 700
-                        letterSpacing: 0.1,
-                      ),
+                  const SizedBox(width: 6),
+                  Text(
+                    widget.item.label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight:
+                          isSelected ? FontWeight.w600 : FontWeight.w500,
+                      color: fg,
                     ),
                   ),
                   if (widget.item.badgeCount != null &&
@@ -234,19 +209,19 @@ class _TabButtonState extends State<_TabButton> {
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 1.5),
+                          horizontal: 6, vertical: 1),
                       decoration: BoxDecoration(
                         color: isSelected
                             ? Colors.white.withValues(alpha: 0.25)
-                            : const Color(0xFFEF4444),
+                            : ReportStyles.brandRed,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         '${widget.item.badgeCount}',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          color: isSelected ? Colors.white : Colors.white,
+                        style: ReportStyles.figure(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),

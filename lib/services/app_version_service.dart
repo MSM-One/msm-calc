@@ -171,8 +171,8 @@ class _MsmAboutDialog extends StatelessWidget {
                 runSpacing: 8,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: msmRed.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(8),
@@ -189,8 +189,8 @@ class _MsmAboutDialog extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.grey.shade100,
                       borderRadius: BorderRadius.circular(8),
@@ -206,8 +206,8 @@ class _MsmAboutDialog extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: isProd
                           ? const Color(0xFFECFDF5)
@@ -228,9 +228,8 @@ class _MsmAboutDialog extends StatelessWidget {
                           height: 6,
                           decoration: const BoxDecoration(
                             shape: BoxShape.circle,
-                            color: isProd
-                                ? Color(0xFF10B981)
-                                : Color(0xFFF59E0B),
+                            color:
+                                isProd ? Color(0xFF10B981) : Color(0xFFF59E0B),
                           ),
                         ),
                         const SizedBox(width: 5),
@@ -239,9 +238,8 @@ class _MsmAboutDialog extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: isProd
-                                ? Color(0xFF065F46)
-                                : Color(0xFF92400E),
+                            color:
+                                isProd ? Color(0xFF065F46) : Color(0xFF92400E),
                           ),
                         ),
                       ],
@@ -285,8 +283,10 @@ class _MsmAboutDialog extends StatelessWidget {
                     ),
                   ),
                   onPressed: () {
+                    final rootCtx =
+                        Navigator.of(context, rootNavigator: true).context;
                     Navigator.pop(context);
-                    AppUpdateService.checkForUpdates(context);
+                    AppUpdateService.checkManual(rootCtx);
                   },
                   icon: const Icon(Icons.system_update_alt_rounded, size: 18),
                   label: const Text(

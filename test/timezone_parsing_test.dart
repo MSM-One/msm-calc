@@ -56,7 +56,9 @@ void main() {
       }
     });
 
-    test('StockTransaction.fromJson correctly parses Supabase created_at payload', () {
+    test(
+        'StockTransaction.fromJson correctly parses Supabase created_at payload',
+        () {
       final json = {
         'txn_id': 'TXN_TEST_1001',
         'created_at': '2026-09-01 15:57:00+00',
@@ -79,7 +81,9 @@ void main() {
       }
     });
 
-    test('ReportsRepository.parseRowDateTime parses Supabase date_time and created_at', () {
+    test(
+        'ReportsRepository.parseRowDateTime parses Supabase date_time and created_at',
+        () {
       final row1 = {
         'date_time': '2026-09-01 15:57:00+00',
       };
@@ -100,7 +104,8 @@ void main() {
       }
     });
 
-    test('handles legacy date formats gracefully without throwing exceptions', () {
+    test('handles legacy date formats gracefully without throwing exceptions',
+        () {
       final dtLegacy1 = parseSupabaseDateTime('01/09/2026 21:27:00');
       expect(dtLegacy1.year, 2026);
       expect(dtLegacy1.month, 9);
@@ -117,7 +122,9 @@ void main() {
       expect(dtLegacy3, isNotNull);
     });
 
-    test('local calendar date matching correctly captures 01 Sep transactions in IST', () {
+    test(
+        'local calendar date matching correctly captures 01 Sep transactions in IST',
+        () {
       final selectedDate = DateTime(2026, 9, 1);
       final rawUtcRow = {
         'txn_id': 'TXN_3001',
@@ -153,7 +160,9 @@ void main() {
       expect(endOfLocalDayUtc, isNotEmpty);
     });
 
-    test('parseIstDateTime prevents double offset on wall-clock IST timestamps tagged with +00', () {
+    test(
+        'parseIstDateTime prevents double offset on wall-clock IST timestamps tagged with +00',
+        () {
       // Row 3062 from Supabase: date_time = "2026-09-02 18:58:09.804244+00"
       const rawTimestamp = '2026-09-02 18:58:09.804244+00';
       final dt = parseIstDateTime(rawTimestamp);
@@ -170,7 +179,9 @@ void main() {
       expect(displayTime, '02/09 06:58 PM');
     });
 
-    test('StockTransaction.parseIstDateTime static method strips timezone suffix', () {
+    test(
+        'StockTransaction.parseIstDateTime static method strips timezone suffix',
+        () {
       const rawTimestamp = '2026-09-02 18:58:09.804244+00';
       final dt = StockTransaction.parseIstDateTime(rawTimestamp);
 
@@ -180,7 +191,9 @@ void main() {
       expect(DateFormat('dd/MM hh:mm a').format(dt), '02/09 06:58 PM');
     });
 
-    test('parseTransactionTimestamp handles MH12DT0460 payload correctly (02/09 06:58 PM)', () {
+    test(
+        'parseTransactionTimestamp handles MH12DT0460 payload correctly (02/09 06:58 PM)',
+        () {
       final row = {
         'id': 3062,
         'txn_id': '1788355909955_9',
@@ -204,7 +217,9 @@ void main() {
       expect(tx.lorryNo, 'MH12DT0460');
     });
 
-    test('parseTransactionTimestamp falls back to created_at (UTC to local IST: 02/09 07:01 PM)', () {
+    test(
+        'parseTransactionTimestamp falls back to created_at (UTC to local IST: 02/09 07:01 PM)',
+        () {
       final rowWithoutDateTime = {
         'id': 3062,
         'txn_id': '1788355909955_9',

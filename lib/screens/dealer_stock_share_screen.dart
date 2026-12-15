@@ -119,8 +119,7 @@ Future<Uint8List> generateStockSheetPdfBytes({
 
   final pageTheme = pw.PageTheme(
     pageFormat: PdfPageFormat.a4,
-    margin: const pw.EdgeInsets.only(
-        top: 116, left: 30, right: 30, bottom: 25),
+    margin: const pw.EdgeInsets.only(top: 116, left: 30, right: 30, bottom: 25),
     buildBackground: (pw.Context context) {
       if (templateImage != null) {
         return pw.FullPage(
@@ -168,8 +167,7 @@ Future<Uint8List> generateStockSheetPdfBytes({
     final cat = row['category_name']?.toString() ?? 'General';
     grouped.putIfAbsent(cat, () => []).add(row);
   }
-  final sortedCategories = grouped.keys.toList()
-    ..sort(ItemOrderUtil.compare);
+  final sortedCategories = grouped.keys.toList()..sort(ItemOrderUtil.compare);
 
   pdfDoc.addPage(
     pw.MultiPage(
@@ -185,7 +183,8 @@ Future<Uint8List> generateStockSheetPdfBytes({
         }
 
         pw.Widget buildCategoryBanner(String catName, double catTotal) {
-          final String titleUpper = _cleanCategoryTitleStatic(catName).toUpperCase();
+          final String titleUpper =
+              _cleanCategoryTitleStatic(catName).toUpperCase();
           final bool isNegTotal = double.parse(catTotal.toStringAsFixed(3)) < 0;
           return pw.Container(
             padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -210,8 +209,8 @@ Future<Uint8List> generateStockSheetPdfBytes({
                 ),
                 pw.SizedBox(width: 6),
                 pw.Container(
-                  padding: const pw.EdgeInsets.symmetric(
-                      horizontal: 7, vertical: 2),
+                  padding:
+                      const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: pw.BoxDecoration(
                     color: isNegTotal ? PdfColors.red50 : PdfColors.white,
                     borderRadius:
@@ -317,7 +316,8 @@ Future<Uint8List> generateStockSheetPdfBytes({
                         padding: const pw.EdgeInsets.symmetric(
                             horizontal: 5, vertical: 1.5),
                         decoration: pw.BoxDecoration(
-                          color: isBannerNeg ? PdfColors.red50 : PdfColors.white,
+                          color:
+                              isBannerNeg ? PdfColors.red50 : PdfColors.white,
                           borderRadius:
                               const pw.BorderRadius.all(pw.Radius.circular(3)),
                         ),
@@ -344,8 +344,8 @@ Future<Uint8List> generateStockSheetPdfBytes({
               decoration: pw.BoxDecoration(color: darkSlate),
               children: [
                 pw.Container(
-                  padding: const pw.EdgeInsets.symmetric(
-                      horizontal: 8, vertical: 5),
+                  padding:
+                      const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                   child: pw.Text(
                     'Item Description / Size',
                     maxLines: 1,
@@ -357,8 +357,8 @@ Future<Uint8List> generateStockSheetPdfBytes({
                   ),
                 ),
                 pw.Container(
-                  padding: const pw.EdgeInsets.symmetric(
-                      horizontal: 8, vertical: 5),
+                  padding:
+                      const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                   alignment: pw.Alignment.centerRight,
                   child: pw.Text(
                     'Stock Quantity (MT)',
@@ -575,7 +575,8 @@ Future<Uint8List> generateStockSheetPdfBytes({
           for (final cat in sortedCategories) {
             final catRows = grouped[cat]!;
             final double catTotal = sumStock(catRows);
-            final String cleanCat = _cleanCategoryTitleStatic(cat).toUpperCase();
+            final String cleanCat =
+                _cleanCategoryTitleStatic(cat).toUpperCase();
             if (catRows.length <= maxItemsPerBlock) {
               allTableBlocks.add(
                 buildCategoryTable(
@@ -665,8 +666,7 @@ class DealerStockShareScreen extends StatefulWidget {
   const DealerStockShareScreen({super.key, this.initialLocation});
 
   @override
-  State<DealerStockShareScreen> createState() =>
-      _DealerStockShareScreenState();
+  State<DealerStockShareScreen> createState() => _DealerStockShareScreenState();
 }
 
 class _DealerStockShareScreenState extends State<DealerStockShareScreen> {
@@ -708,8 +708,7 @@ class _DealerStockShareScreenState extends State<DealerStockShareScreen> {
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
-      final list =
-          await DataRepository.fetchDealerStockChart(_activeLocation);
+      final list = await DataRepository.fetchDealerStockChart(_activeLocation);
 
       _selectedItemKeys.clear();
       _expandedCategories.clear();
@@ -872,9 +871,11 @@ class _DealerStockShareScreenState extends State<DealerStockShareScreen> {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+            const Icon(Icons.check_circle_rounded,
+                color: Colors.white, size: 18),
             const SizedBox(width: 8),
-            Text('Stock sheet copied to clipboard (${selectedKeys.length} items)!'),
+            Text(
+                'Stock sheet copied to clipboard (${selectedKeys.length} items)!'),
           ],
         ),
         backgroundColor: const Color(0xFF10B981),
@@ -901,7 +902,8 @@ class _DealerStockShareScreenState extends State<DealerStockShareScreen> {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+            const Icon(Icons.check_circle_rounded,
+                color: Colors.white, size: 18),
             const SizedBox(width: 8),
             Text('$category copied to clipboard!'),
           ],
@@ -1041,7 +1043,8 @@ class _DealerStockShareScreenState extends State<DealerStockShareScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF64748B), size: 20),
+            icon: const Icon(Icons.refresh_rounded,
+                color: Color(0xFF64748B), size: 20),
             tooltip: 'Refresh Stock Data',
             onPressed: _loadData,
           ),
@@ -1143,7 +1146,8 @@ class _DealerStockShareScreenState extends State<DealerStockShareScreen> {
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 920),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 12),
                             child: stockSheetBody,
                           ),
                         ),
@@ -1182,7 +1186,8 @@ class _DealerStockShareScreenState extends State<DealerStockShareScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.search_off_rounded, size: 48, color: Color(0xFF94A3B8)),
+          const Icon(Icons.search_off_rounded,
+              size: 48, color: Color(0xFF94A3B8)),
           const SizedBox(height: 12),
           const Text(
             'No matching stock items found',
@@ -1275,14 +1280,13 @@ class _DealerStockShareScreenState extends State<DealerStockShareScreen> {
           ),
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.white,
-          contentPadding: const EdgeInsets.symmetric(
-              horizontal: 24, vertical: 20),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           content: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               CircularProgressIndicator(
-                valueColor:
-                    AlwaysStoppedAnimation<Color>(Color(0xFFDC2626)),
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFDC2626)),
                 strokeWidth: 3,
               ),
               SizedBox(width: 18),

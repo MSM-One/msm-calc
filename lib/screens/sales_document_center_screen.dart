@@ -16,7 +16,8 @@ import '../widgets/motion_toast.dart';
 import '../widgets/responsive_size_picker.dart';
 import 'permission_denied_screen.dart';
 
-String _appendKgSuffixSales(String productName, String sizeLabel, [dynamic unitWeight]) {
+String _appendKgSuffixSales(String productName, String sizeLabel,
+    [dynamic unitWeight]) {
   return getFormattedSizeDisplay(sizeLabel, unitWeight);
 }
 
@@ -43,8 +44,8 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
 
   // Header Controllers
   final TextEditingController _srNoController = TextEditingController();
-  final TextEditingController _dateController =
-      TextEditingController(text: DateFormat('dd-MM-yyyy').format(DateTime.now()));
+  final TextEditingController _dateController = TextEditingController(
+      text: DateFormat('dd-MM-yyyy').format(DateTime.now()));
   final TextEditingController _firmNameController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
@@ -58,7 +59,8 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
   final TextEditingController _accNoController = TextEditingController();
   final TextEditingController _ifscController = TextEditingController();
   final TextEditingController _branchController = TextEditingController();
-  final TextEditingController _freightController = TextEditingController(text: "");
+  final TextEditingController _freightController =
+      TextEditingController(text: "");
 
   // Table Data
   final List<SalesProductGroup> _items = [];
@@ -216,7 +218,8 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor:
+          isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
       appBar: AppBar(
         leading: IconButton(
           icon: Icon(Icons.arrow_back_rounded,
@@ -296,7 +299,8 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
         onPressed: _isPreparingPdf ? () {} : _generateAndDownloadPdf,
         label: Text(
           _isPreparingPdf ? "Preparing PDF..." : "Generate PDF",
-          style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
+          style:
+              const TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
         ),
         icon: _isPreparingPdf
             ? const SizedBox(
@@ -307,7 +311,8 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
                   valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
               )
-            : const Icon(Icons.picture_as_pdf_rounded, color: Colors.white, size: 20),
+            : const Icon(Icons.picture_as_pdf_rounded,
+                color: Colors.white, size: 20),
         backgroundColor: _isPreparingPdf ? Colors.grey.shade600 : primaryRed,
         elevation: 4,
       ),
@@ -784,14 +789,18 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
                 Icon(
                   Icons.inventory_2_outlined,
                   size: 36,
-                  color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                  color: isDark
+                      ? const Color(0xFF64748B)
+                      : const Color(0xFF94A3B8),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   "No items added yet. Click 'Add New Product' below.",
                   style: TextStyle(
                     fontSize: 13,
-                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : const Color(0xFF64748B),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -799,7 +808,10 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
             ),
           )
         else
-          ..._items.asMap().entries.map((e) => _buildItemCard(e.value, e.key, isDark)),
+          ..._items
+              .asMap()
+              .entries
+              .map((e) => _buildItemCard(e.value, e.key, isDark)),
         const SizedBox(height: 16),
         _buildAddItemButton(isDark),
       ],
@@ -846,7 +858,8 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: primaryRed.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(4),
@@ -892,22 +905,25 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
                           fontWeight: FontWeight.w500,
                         ),
                         filled: true,
-                        fillColor: isDark
-                            ? const Color(0xFF1E293B)
-                            : Colors.white,
+                        fillColor:
+                            isDark ? const Color(0xFF1E293B) : Colors.white,
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 10),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(
-                            color: isDark ? slateDarkBorder : const Color(0xFFCBD5E1),
+                            color: isDark
+                                ? slateDarkBorder
+                                : const Color(0xFFCBD5E1),
                           ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: BorderSide(
-                            color: isDark ? slateDarkBorder : const Color(0xFFCBD5E1),
+                            color: isDark
+                                ? slateDarkBorder
+                                : const Color(0xFFCBD5E1),
                           ),
                         ),
                         suffixIcon: const Icon(
@@ -923,7 +939,8 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          color:
+                              isDark ? Colors.white : const Color(0xFF0F172A),
                         ),
                       ),
                     ),
@@ -961,7 +978,9 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
               decoration: InputDecoration(
                 labelText: "Basic Rate (₹/MT)",
                 labelStyle: TextStyle(
-                  color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                  color: isDark
+                      ? const Color(0xFF94A3B8)
+                      : const Color(0xFF64748B),
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
@@ -1071,10 +1090,8 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
                   ],
                 ),
               ),
-              ...item.sizes
-                  .asMap()
-                  .entries
-                  .map((entry) => _buildSizeRow(item, entry.key, entry.value, isDark)),
+              ...item.sizes.asMap().entries.map((entry) =>
+                  _buildSizeRow(item, entry.key, entry.value, isDark)),
               const SizedBox(height: 10),
             ],
             _buildAddSizeButton(item, isDark),
@@ -1109,7 +1126,8 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        getFormattedSizeDisplay(s.sizeLabel, s.unitWeight > 0 ? s.unitWeight : null),
+                        getFormattedSizeDisplay(s.sizeLabel,
+                            s.unitWeight > 0 ? s.unitWeight : null),
                         style: const TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
@@ -1163,7 +1181,9 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
                   decoration: InputDecoration(
                     hintText: "0",
                     hintStyle: TextStyle(
-                      color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
+                      color: isDark
+                          ? const Color(0xFF475569)
+                          : const Color(0xFFCBD5E1),
                     ),
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(vertical: 6),
@@ -1172,13 +1192,15 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(6),
                       borderSide: BorderSide(
-                        color: isDark ? slateDarkBorder : const Color(0xFFCBD5E1),
+                        color:
+                            isDark ? slateDarkBorder : const Color(0xFFCBD5E1),
                       ),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(6),
                       borderSide: BorderSide(
-                        color: isDark ? slateDarkBorder : const Color(0xFFCBD5E1),
+                        color:
+                            isDark ? slateDarkBorder : const Color(0xFFCBD5E1),
                       ),
                     ),
                     focusedBorder: const OutlineInputBorder(
@@ -1211,7 +1233,9 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
                 decoration: InputDecoration(
                   hintText: "0.0",
                   hintStyle: TextStyle(
-                    color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
+                    color: isDark
+                        ? const Color(0xFF475569)
+                        : const Color(0xFFCBD5E1),
                   ),
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(vertical: 6),
@@ -1338,7 +1362,9 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                  color: isDark
+                      ? const Color(0xFF0F172A)
+                      : const Color(0xFFF8FAFC),
                   borderRadius:
                       const BorderRadius.vertical(top: Radius.circular(16)),
                   border: Border(
@@ -1595,13 +1621,17 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(6),
                         borderSide: BorderSide(
-                          color: isDark ? slateDarkBorder : const Color(0xFFCBD5E1),
+                          color: isDark
+                              ? slateDarkBorder
+                              : const Color(0xFFCBD5E1),
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(6),
                         borderSide: BorderSide(
-                          color: isDark ? slateDarkBorder : const Color(0xFFCBD5E1),
+                          color: isDark
+                              ? slateDarkBorder
+                              : const Color(0xFFCBD5E1),
                         ),
                       ),
                       focusedBorder: const OutlineInputBorder(
@@ -1712,7 +1742,8 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          color:
+                              isDark ? Colors.white : const Color(0xFF0F172A),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -1863,7 +1894,8 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
   Widget _buildBankDetailsGrid(bool isDesktop, bool isDark) {
     return Column(
       children: [
-        _buildField("Bank Name", _bankNameController, Icons.account_balance_rounded,
+        _buildField(
+            "Bank Name", _bankNameController, Icons.account_balance_rounded,
             isDark: isDark),
         const SizedBox(height: 12),
         _buildRow(isDesktop, [
@@ -1943,9 +1975,7 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
       );
     }
     return Column(
-      children: children
-          .expand((w) => [w, const SizedBox(height: 12)])
-          .toList()
+      children: children.expand((w) => [w, const SizedBox(height: 12)]).toList()
         ..removeLast(),
     );
   }
@@ -1970,7 +2000,9 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
           style: TextStyle(
             fontSize: isGrand ? 18 : 14,
             fontWeight: FontWeight.w800,
-            color: isGrand ? primaryRed : (isDark ? Colors.white : const Color(0xFF0F172A)),
+            color: isGrand
+                ? primaryRed
+                : (isDark ? Colors.white : const Color(0xFF0F172A)),
           ),
         ),
       ],
@@ -2017,7 +2049,8 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            color:
+                                isDark ? Colors.white : const Color(0xFF0F172A),
                           ),
                         ),
                         IconButton(
@@ -2102,9 +2135,10 @@ class _SalesDocumentCenterScreenState extends State<SalesDocumentCenterScreen> {
                                       'assets/images/icons/${name.toLowerCase().replaceAll(' ', '_')}.png',
                                       width: 20,
                                       height: 20,
-                                      errorBuilder: (_, __, ___) =>
-                                          const Icon(Icons.category_rounded,
-                                              color: primaryRed, size: 18),
+                                      errorBuilder: (_, __, ___) => const Icon(
+                                          Icons.category_rounded,
+                                          color: primaryRed,
+                                          size: 18),
                                     ),
                                   ),
                                   title: Text(

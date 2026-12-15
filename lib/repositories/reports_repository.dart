@@ -34,8 +34,7 @@ class ReportsRepository {
       999,
     ).toUtc().toIso8601String();
 
-    final startLocal =
-        DateTime(startDate.year, startDate.month, startDate.day);
+    final startLocal = DateTime(startDate.year, startDate.month, startDate.day);
     final endLocal =
         DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59, 999);
 
@@ -112,8 +111,7 @@ class ReportsRepository {
           return true;
         }).toList();
       } catch (fallbackErr) {
-        debugPrint(
-            '[ReportsRepository] Fallback query error: $fallbackErr');
+        debugPrint('[ReportsRepository] Fallback query error: $fallbackErr');
         return [];
       }
     }
@@ -307,4 +305,3 @@ class ReportsRepository {
     }
   }
 }
-

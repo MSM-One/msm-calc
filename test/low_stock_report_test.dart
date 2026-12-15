@@ -75,7 +75,8 @@ void main() {
       ),
     ];
 
-    test('retains 0.000 MT and negative deficit items in low stock calculation', () {
+    test('retains 0.000 MT and negative deficit items in low stock calculation',
+        () {
       final lowStock = ReportCalculators.calculateLowStock(
         inventory: sampleInventory,
         locationFilter: 'ALL',
@@ -94,16 +95,20 @@ void main() {
           item.itemName == 'MS Angle' &&
           item.size == '25x3' &&
           item.currentStockMT == 0.0);
-      expect(hasAngle25x3, isTrue, reason: 'MS Angle 25x3 (0.000 MT) must be present');
+      expect(hasAngle25x3, isTrue,
+          reason: 'MS Angle 25x3 (0.000 MT) must be present');
 
       final hasChannel95x45 = lowStock.any((item) =>
           item.itemName == 'MS Channel' &&
           item.size == '95x45' &&
           item.currentStockMT == -0.320);
-      expect(hasChannel95x45, isTrue, reason: 'MS Channel 95x45 (-0.320 MT) must be present');
+      expect(hasChannel95x45, isTrue,
+          reason: 'MS Channel 95x45 (-0.320 MT) must be present');
     });
 
-    test('sorts canonical categories in order and puts 0.000 MT and deficit items first within category', () {
+    test(
+        'sorts canonical categories in order and puts 0.000 MT and deficit items first within category',
+        () {
       final lowStock = ReportCalculators.calculateLowStock(
         inventory: sampleInventory,
         locationFilter: 'ALL',
@@ -115,7 +120,8 @@ void main() {
       expect(lowStock[0].currentStockMT, 0.000);
 
       // In MS Angle: 25x3 (0.000 MT) must come before 32x3 (1.200 MT)
-      final angleItems = lowStock.where((e) => e.category == 'MS Angle').toList();
+      final angleItems =
+          lowStock.where((e) => e.category == 'MS Angle').toList();
       expect(angleItems.length, 2);
       expect(angleItems[0].size, '25x3');
       expect(angleItems[0].currentStockMT, 0.000);
@@ -123,7 +129,8 @@ void main() {
       expect(angleItems[1].currentStockMT, 1.200);
 
       // In MS Channel: 95x45 (-0.320 MT) must come before 75x40 (0.500 MT)
-      final channelItems = lowStock.where((e) => e.category == 'MS Channel').toList();
+      final channelItems =
+          lowStock.where((e) => e.category == 'MS Channel').toList();
       expect(channelItems.length, 2);
       expect(channelItems[0].size, '95x45');
       expect(channelItems[0].currentStockMT, -0.320);
@@ -157,7 +164,8 @@ void main() {
       expect(searchResult.every((i) => i.category == 'MS Angle'), isTrue);
     });
 
-    test('PDF generation supports 0.000 MT and negative deficit items', () async {
+    test('PDF generation supports 0.000 MT and negative deficit items',
+        () async {
       final lowStock = ReportCalculators.calculateLowStock(
         inventory: sampleInventory,
         locationFilter: 'ALL',
@@ -173,7 +181,9 @@ void main() {
       expect(pdfBytes.length, greaterThan(1000));
     });
 
-    testWidgets('EnterpriseLowStockTable renders category cards in Summary mode and expands on tap', (tester) async {
+    testWidgets(
+        'EnterpriseLowStockTable renders category cards in Summary mode and expands on tap',
+        (tester) async {
       final lowStock = ReportCalculators.calculateLowStock(
         inventory: sampleInventory,
         locationFilter: 'ALL',
@@ -226,7 +236,9 @@ void main() {
       expect(find.textContaining('25x3'), findsOneWidget);
     });
 
-    testWidgets('EnterpriseLowStockTable auto-expands all categories in Detailed mode', (tester) async {
+    testWidgets(
+        'EnterpriseLowStockTable auto-expands all categories in Detailed mode',
+        (tester) async {
       final lowStock = ReportCalculators.calculateLowStock(
         inventory: sampleInventory,
         locationFilter: 'ALL',
@@ -255,7 +267,9 @@ void main() {
       expect(find.text('DEFICIT'), findsOneWidget);
     });
 
-    testWidgets('EnterpriseLowStockTable renders category PDF icon with "Export Category PDF" tooltip', (tester) async {
+    testWidgets(
+        'EnterpriseLowStockTable renders category PDF icon with "Export Category PDF" tooltip',
+        (tester) async {
       final lowStock = ReportCalculators.calculateLowStock(
         inventory: sampleInventory,
         locationFilter: 'ALL',

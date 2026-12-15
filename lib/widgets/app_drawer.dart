@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../models/user_session_notifier.dart';
 import 'app_version_badge.dart';
+import 'check_for_updates_tile.dart';
 
 class AppDrawerItem {
   final String title;
@@ -125,7 +126,8 @@ class AppDrawer extends StatelessWidget {
             // Navigation Items List
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 itemCount: visibleItems.length,
                 itemBuilder: (context, index) {
                   final item = visibleItems[index];
@@ -177,6 +179,10 @@ class AppDrawer extends StatelessWidget {
 
             // Footer Section
             const Divider(height: 1, color: borderLight),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              child: CheckForUpdatesTile(),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Material(
@@ -190,8 +196,8 @@ class AppDrawer extends StatelessWidget {
                   },
                   borderRadius: BorderRadius.circular(8),
                   child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
                     child: Row(
                       children: [
                         Icon(

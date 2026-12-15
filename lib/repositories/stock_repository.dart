@@ -66,7 +66,8 @@ class StockRepository {
 
     for (final row in rows) {
       final double stock = (row['net_stock_mt'] as num?)?.toDouble() ?? 0.0;
-      final String loc = StockUtils.normalizeLocation(row['location']?.toString() ?? 'YARD');
+      final String loc =
+          StockUtils.normalizeLocation(row['location']?.toString() ?? 'YARD');
       totalMT += stock;
       if (loc == 'YARD') yardMT += stock;
       if (loc == 'FACTORY') factoryMT += stock;

@@ -31,7 +31,8 @@ void main() {
       user: 'Vivek Salve',
     );
 
-    test('generates gate pass PDF bytes with correct headers and weights', () async {
+    test('generates gate pass PDF bytes with correct headers and weights',
+        () async {
       final bytes = await TransactionSlipService.generateSlipPdf(mockTx);
       expect(bytes, isNotEmpty);
       expect(bytes.length, greaterThan(1000));
@@ -39,7 +40,8 @@ void main() {
   });
 
   group('CompactTransactionEntryPanel Widget Tests', () {
-    testWidgets('renders transaction type pills, location, inputs and deficit warning',
+    testWidgets(
+        'renders transaction type pills, location, inputs and deficit warning',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1.0;
@@ -94,7 +96,8 @@ void main() {
       expect(find.text('Inward'), findsOneWidget);
       expect(find.text('Dispatch'), findsOneWidget);
       expect(find.text('Transfer'), findsOneWidget);
-      expect(find.text('Search item, size, user, vehicle, party...'), findsOneWidget);
+      expect(find.text('Search item, size, user, vehicle, party...'),
+          findsOneWidget);
     });
   });
 

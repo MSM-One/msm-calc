@@ -65,7 +65,8 @@ void main() {
       expect(textWidget.style?.letterSpacing, equals(0.3));
     });
 
-    testWidgets('Renders dynamic version badge with build number when requested',
+    testWidgets(
+        'Renders dynamic version badge with build number when requested',
         (WidgetTester tester) async {
       await AppVersionService.init();
 

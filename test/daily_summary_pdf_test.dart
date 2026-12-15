@@ -61,7 +61,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Daily Summary PDF Generator Tests', () {
-    test('generateDailySummaryPdf generates valid Summary mode PDF with ASCII hyphens', () async {
+    test(
+        'generateDailySummaryPdf generates valid Summary mode PDF with ASCII hyphens',
+        () async {
       final entries = [
         DailyMovementEntry(
           itemName: 'MS Pipe',
@@ -109,7 +111,9 @@ void main() {
       expect(combined.contains('MS ANGLE'), isTrue);
     });
 
-    test('generateDailySummaryPdf in Detailed mode generates 5-column compact PDF with zero-movement category handling', () async {
+    test(
+        'generateDailySummaryPdf in Detailed mode generates 5-column compact PDF with zero-movement category handling',
+        () async {
       final entries = [
         // Category 1: MS Pipe with activity
         DailyMovementEntry(
@@ -177,7 +181,9 @@ void main() {
       expect(combined.contains('Net: -28.930 MT'), isTrue);
     });
 
-    test('generateDailySummaryPdf with activeOnly: false exports all registered sizes across categories', () async {
+    test(
+        'generateDailySummaryPdf with activeOnly: false exports all registered sizes across categories',
+        () async {
       final entries = [
         DailyMovementEntry(
           itemName: 'MS Pipe',
@@ -234,7 +240,9 @@ void main() {
       expect(combined.contains('OVERALL TOTAL MOVEMENT'), isTrue);
     });
 
-    test('generateDailySummaryPdf in Detailed mode for single category preserves registered sizes', () async {
+    test(
+        'generateDailySummaryPdf in Detailed mode for single category preserves registered sizes',
+        () async {
       final singleCatEntries = [
         DailyMovementEntry(
           itemName: 'MS Angle',
@@ -289,7 +297,8 @@ void main() {
       expect(combined.contains('Net: 1.000 MT'), isTrue);
     });
 
-    test('generateDailySummaryPdf filters by Inward and Outward flowMode', () async {
+    test('generateDailySummaryPdf filters by Inward and Outward flowMode',
+        () async {
       final entries = [
         DailyMovementEntry(
           itemName: 'MS Pipe',
@@ -341,7 +350,9 @@ void main() {
       expect(outwardText.contains('Net: -3.000 MT'), isTrue);
     });
 
-    test('generateDailySummaryPdf enforces unsigned Inward/Outward and signed negative / unsigned non-negative Net across Summary and Detailed PDFs', () async {
+    test(
+        'generateDailySummaryPdf enforces unsigned Inward/Outward and signed negative / unsigned non-negative Net across Summary and Detailed PDFs',
+        () async {
       final entries = [
         // Positive net: 2.470 - 0.500 = 1.970
         DailyMovementEntry(
@@ -412,7 +423,9 @@ void main() {
   });
 
   group('Stock Sheet PDF Generator Tests', () {
-    test('strips MS Pipe (1-27)/(28-53) prefixes, normalizes x, highlights negative stock, and adds totals', () async {
+    test(
+        'strips MS Pipe (1-27)/(28-53) prefixes, normalizes x, highlights negative stock, and adds totals',
+        () async {
       final rows = <Map<String, dynamic>>[
         {
           'category_name': 'MS Pipe',

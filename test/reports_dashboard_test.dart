@@ -164,7 +164,8 @@ void main() {
   });
 
   group('TodaySummaryTab Unified Card View Tests', () {
-    testWidgets('renders unified detailed cards and bottom action bar on wide desktop (1280x800)',
+    testWidgets(
+        'renders unified detailed cards and bottom action bar on wide desktop (1280x800)',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -227,13 +228,15 @@ void main() {
       expect(find.text('MS PIPE'), findsOneWidget);
       expect(find.text('FLATS'), findsOneWidget);
       expect(find.text('Green: Net Inward | Red: Net Outward'), findsOneWidget);
-      expect(find.text('10.000 MT'), findsWidgets); // MS Pipe Net = 15 - 5 = 10.000 MT and Flats Net = 10.000 MT
+      expect(find.text('10.000 MT'),
+          findsWidgets); // MS Pipe Net = 15 - 5 = 10.000 MT and Flats Net = 10.000 MT
       expect(find.text('15.000 MT'), findsOneWidget);
       expect(find.text('-5.000 MT'), findsOneWidget);
       expect(find.text('+15.000 MT'), findsNothing);
 
       // Sticky bottom action bar displays Total Net Qty = 20.000 MT and Export PDF
-      expect(find.byKey(const Key('today_total_qty_bottom_bar')), findsOneWidget);
+      expect(
+          find.byKey(const Key('today_total_qty_bottom_bar')), findsOneWidget);
       expect(find.text('Total Net Qty'), findsOneWidget);
       expect(find.text('20.000 MT'), findsOneWidget);
       expect(find.text('Export PDF'), findsOneWidget);
@@ -244,7 +247,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('renders unified summary cards when selectedTab is Summary and drills down to Detailed on tap', (tester) async {
+    testWidgets(
+        'renders unified summary cards when selectedTab is Summary and drills down to Detailed on tap',
+        (tester) async {
       String? changedTab;
       final mockDailyMovements = [
         DailyMovementEntry(
@@ -297,7 +302,8 @@ void main() {
   });
 
   group('ReportsExportToolbar View Mode Toggle Tests', () {
-    testWidgets('renders [ Summary | Detailed ] toggle and triggers callback', (tester) async {
+    testWidgets('renders [ Summary | Detailed ] toggle and triggers callback',
+        (tester) async {
       bool? toggledView;
       final searchCtrl = TextEditingController();
 
@@ -366,7 +372,9 @@ void main() {
       expect(toggledView, equals(true));
     });
 
-    testWidgets('does not render [ Active Only | All Sizes ] toggle buttons in ReportsExportToolbar', (tester) async {
+    testWidgets(
+        'does not render [ Active Only | All Sizes ] toggle buttons in ReportsExportToolbar',
+        (tester) async {
       final searchCtrl = TextEditingController();
 
       await tester.pumpWidget(
@@ -396,7 +404,9 @@ void main() {
       expect(find.text('All Sizes'), findsNothing);
     });
 
-    testWidgets('renders unified filter card on wide desktop (>1200px) without overflow', (tester) async {
+    testWidgets(
+        'renders unified filter card on wide desktop (>1200px) without overflow',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(1280, 800));
       final searchCtrl = TextEditingController();
 
@@ -446,7 +456,8 @@ void main() {
   });
 
   group('TodaySummaryTab Flow Filtering Tests', () {
-    testWidgets('filters detail rows to inward > 0 in Inward mode on desktop', (tester) async {
+    testWidgets('filters detail rows to inward > 0 in Inward mode on desktop',
+        (tester) async {
       final mockMovements = [
         DailyMovementEntry(
           category: 'MS Pipe',
@@ -494,7 +505,8 @@ void main() {
       await tester.binding.setSurfaceSize(null);
     });
 
-    testWidgets('displays empty flow state when no movements match Inward mode', (tester) async {
+    testWidgets('displays empty flow state when no movements match Inward mode',
+        (tester) async {
       final mockMovements = [
         DailyMovementEntry(
           category: 'MS Angle',
@@ -535,7 +547,9 @@ void main() {
   });
 
   group('TodaySummaryTab Mobile View (< 600px) Tests', () {
-    testWidgets('renders 2-tier compact header in ReportsExportToolbar on mobile viewport (< 600px)', (tester) async {
+    testWidgets(
+        'renders 2-tier compact header in ReportsExportToolbar on mobile viewport (< 600px)',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       final searchCtrl = TextEditingController();
 
@@ -583,7 +597,9 @@ void main() {
       await tester.binding.setSurfaceSize(null);
     });
 
-    testWidgets('renders Modern Enterprise Category Cards and Bottom Action Bar in Summary mode on mobile', (tester) async {
+    testWidgets(
+        'renders Modern Enterprise Category Cards and Bottom Action Bar in Summary mode on mobile',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       bool pdfExported = false;
       String? changedTab;
@@ -637,7 +653,9 @@ void main() {
       await tester.binding.setSurfaceSize(null);
     });
 
-    testWidgets('renders mobile accordion with horizontally scrollable table in Detailed mode', (tester) async {
+    testWidgets(
+        'renders mobile accordion with horizontally scrollable table in Detailed mode',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
 
       final mockMovements = [
@@ -701,7 +719,9 @@ void main() {
       ),
     ];
 
-    testWidgets('renders dynamic Total Inward Qty bottom bar with correct badge text in Inward flow mode', (tester) async {
+    testWidgets(
+        'renders dynamic Total Inward Qty bottom bar with correct badge text in Inward flow mode',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
 
       await tester.pumpWidget(
@@ -723,7 +743,8 @@ void main() {
       expect(find.byKey(const Key('today_total_qty_banner')), findsNothing);
 
       // Total Inward = 5.000 + 3.500 = 8.500 MT in bottom bar
-      expect(find.byKey(const Key('today_total_qty_bottom_bar')), findsOneWidget);
+      expect(
+          find.byKey(const Key('today_total_qty_bottom_bar')), findsOneWidget);
       expect(find.text('Total Inward Qty'), findsOneWidget);
       expect(
         find.descendant(
@@ -737,7 +758,9 @@ void main() {
       await tester.binding.setSurfaceSize(null);
     });
 
-    testWidgets('renders dynamic Total Outward Qty bottom bar with correct badge text in Outward flow mode', (tester) async {
+    testWidgets(
+        'renders dynamic Total Outward Qty bottom bar with correct badge text in Outward flow mode',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
 
       await tester.pumpWidget(
@@ -759,7 +782,8 @@ void main() {
       expect(find.byKey(const Key('today_total_qty_banner')), findsNothing);
 
       // Total Outward = 2.000 + 1.000 = 3.000 MT in bottom bar
-      expect(find.byKey(const Key('today_total_qty_bottom_bar')), findsOneWidget);
+      expect(
+          find.byKey(const Key('today_total_qty_bottom_bar')), findsOneWidget);
       expect(find.text('Total Outward Qty'), findsOneWidget);
       expect(
         find.descendant(
@@ -773,7 +797,9 @@ void main() {
       await tester.binding.setSurfaceSize(null);
     });
 
-    testWidgets('renders dynamic Total Net Qty bottom bar across mobile summary and detailed views', (tester) async {
+    testWidgets(
+        'renders dynamic Total Net Qty bottom bar across mobile summary and detailed views',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
 
       // Mobile Summary View
@@ -794,7 +820,8 @@ void main() {
 
       // Total Net = (5.000 - 2.000) + (3.500 - 1.000) = 3.000 + 2.500 = 5.500 MT
       expect(find.byKey(const Key('today_total_qty_banner')), findsNothing);
-      expect(find.byKey(const Key('today_total_qty_bottom_bar')), findsOneWidget);
+      expect(
+          find.byKey(const Key('today_total_qty_bottom_bar')), findsOneWidget);
       expect(find.text('Total Net Qty'), findsOneWidget);
       expect(
         find.descendant(
@@ -822,7 +849,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('today_total_qty_banner')), findsNothing);
-      expect(find.byKey(const Key('today_total_qty_bottom_bar')), findsOneWidget);
+      expect(
+          find.byKey(const Key('today_total_qty_bottom_bar')), findsOneWidget);
       expect(find.text('Total Net Qty'), findsOneWidget);
       expect(
         find.descendant(
@@ -838,7 +866,9 @@ void main() {
   });
 
   group('ReportBottomActionBar Shared Widget Tests', () {
-    testWidgets('renders custom label, formatted MT quantity, custom badge colors, and triggers export callback', (tester) async {
+    testWidgets(
+        'renders custom label, formatted MT quantity, custom badge colors, and triggers export callback',
+        (tester) async {
       bool exported = false;
 
       await tester.pumpWidget(
@@ -867,7 +897,8 @@ void main() {
       expect(exported, isTrue);
     });
 
-    testWidgets('displays loading indicator when isPdfLoading is true', (tester) async {
+    testWidgets('displays loading indicator when isPdfLoading is true',
+        (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -889,7 +920,9 @@ void main() {
   });
 
   group('EnterpriseStockMovementTable Total Quantity Bottom Bar Tests', () {
-    testWidgets('renders Total Closing Stock bottom bar with aggregated closing quantity and export PDF button', (tester) async {
+    testWidgets(
+        'renders Total Closing Stock bottom bar with aggregated closing quantity and export PDF button',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(600, 800));
       bool pdfExported = false;
 
@@ -936,7 +969,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Total Closing Stock = 13.0 + 18.0 = 31.000 MT
-      expect(find.byKey(const Key('stock_movement_total_qty_bottom_bar')), findsOneWidget);
+      expect(find.byKey(const Key('stock_movement_total_qty_bottom_bar')),
+          findsOneWidget);
       expect(find.text('Total Closing Stock'), findsOneWidget);
       expect(
         find.descendant(
@@ -956,7 +990,8 @@ void main() {
   });
 
   group('LowStockReportScreen Total Quantity Bottom Bar Tests', () {
-    testWidgets('renders Total Low Stock Qty bottom bar on mobile (< 900px)', (tester) async {
+    testWidgets('renders Total Low Stock Qty bottom bar on mobile (< 900px)',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 800));
       final mockItems = [
         {
@@ -985,7 +1020,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Total Low Stock = 2.500 + 1.250 = 3.750 MT
-      expect(find.byKey(const Key('low_stock_report_total_qty_bottom_bar')), findsOneWidget);
+      expect(find.byKey(const Key('low_stock_report_total_qty_bottom_bar')),
+          findsOneWidget);
       expect(find.text('Total Low Stock Qty'), findsOneWidget);
       expect(
         find.descendant(
@@ -999,7 +1035,9 @@ void main() {
       await tester.binding.setSurfaceSize(null);
     });
 
-    testWidgets('removes sticky bottom bar and renders AppBar summary badge on desktop (>= 900px)', (tester) async {
+    testWidgets(
+        'removes sticky bottom bar and renders AppBar summary badge on desktop (>= 900px)',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(1200, 800));
       final mockItems = [
         {
@@ -1028,7 +1066,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Sticky bottom bar must NOT be rendered on desktop
-      expect(find.byKey(const Key('low_stock_report_total_qty_bottom_bar')), findsNothing);
+      expect(find.byKey(const Key('low_stock_report_total_qty_bottom_bar')),
+          findsNothing);
       // AppBar summary badge and single Export PDF button must be present
       expect(find.text('Total Low Stock: 3.750 MT'), findsOneWidget);
       expect(find.text('Export PDF'), findsOneWidget);
@@ -1038,7 +1077,9 @@ void main() {
   });
 
   group('StockLedgerScreen Total Quantity Bottom Bar Tests', () {
-    testWidgets('renders Total Closing Stock bottom bar on mobile with calculated quantity', (tester) async {
+    testWidgets(
+        'renders Total Closing Stock bottom bar on mobile with calculated quantity',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
 
       final now = DateTime.now();
@@ -1075,7 +1116,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('stock_ledger_total_qty_bottom_bar')), findsOneWidget);
+      expect(find.byKey(const Key('stock_ledger_total_qty_bottom_bar')),
+          findsOneWidget);
       expect(find.text('Total Closing Stock'), findsOneWidget);
       expect(
         find.descendant(
@@ -1091,7 +1133,8 @@ void main() {
   });
 
   group('ProfessionalReportsScreen Total Quantity Bottom Bar Tests', () {
-    testWidgets('renders correct bottom action bar for stock movement tab', (tester) async {
+    testWidgets('renders correct bottom action bar for stock movement tab',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
 
       await tester.pumpWidget(
@@ -1104,7 +1147,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // On Movement tab
-      expect(find.byKey(const Key('movement_total_qty_bottom_bar')), findsOneWidget);
+      expect(find.byKey(const Key('movement_total_qty_bottom_bar')),
+          findsOneWidget);
       expect(find.text('Total Closing Stock'), findsOneWidget);
       expect(find.text('Export PDF'), findsOneWidget);
 
@@ -1113,7 +1157,9 @@ void main() {
   });
 
   group('Unified 3-Tab Movement Control & Filtering Tests', () {
-    testWidgets('renders 3-tab movement control (Inward | Outward | Net Qty) without overflow on narrow mobile (<400px) and wide desktop (>1200px)', (tester) async {
+    testWidgets(
+        'renders 3-tab movement control (Inward | Outward | Net Qty) without overflow on narrow mobile (<400px) and wide desktop (>1200px)',
+        (tester) async {
       final searchCtrl = TextEditingController();
       String selectedFlow = 'Net Qty';
 
@@ -1166,7 +1212,8 @@ void main() {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   child: ReportsExportToolbar(
                     startDate: DateTime(2026, 9, 3),
                     endDate: DateTime(2026, 9, 3),
@@ -1205,7 +1252,9 @@ void main() {
       await tester.binding.setSurfaceSize(null);
     });
 
-    testWidgets('filters categories and sizes in TodaySummaryTab unified desktop Summary & Detailed modes for Inward and Outward', (tester) async {
+    testWidgets(
+        'filters categories and sizes in TodaySummaryTab unified desktop Summary & Detailed modes for Inward and Outward',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(1280, 800));
 
       final mockMovements = [
@@ -1287,7 +1336,9 @@ void main() {
       await tester.binding.setSurfaceSize(null);
     });
 
-    testWidgets('renders mobile TodaySummaryTab Inward & Outward cards with zero overflow on <400px viewport', (tester) async {
+    testWidgets(
+        'renders mobile TodaySummaryTab Inward & Outward cards with zero overflow on <400px viewport',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(375, 812));
 
       final mockMovements = [
@@ -1359,11 +1410,14 @@ void main() {
   });
 
   group('Centralized MT Display Formatter & Net Qty Legend Tests', () {
-    test('formatDisplayMT and isNegativeDisplayMT handle positive, zero, and negative values', () {
+    test(
+        'formatDisplayMT and isNegativeDisplayMT handle positive, zero, and negative values',
+        () {
       // Positive values
       expect(formatDisplayMT(12.3456), '12.346 MT');
       expect(formatDisplayMT(12.3456, unsigned: true), '12.346 MT');
-      expect(formatDisplayMT(12.3456, unsigned: true, includeUnit: false), '12.346');
+      expect(formatDisplayMT(12.3456, unsigned: true, includeUnit: false),
+          '12.346');
       expect(isNegativeDisplayMT(12.3456), isFalse);
 
       // Zero and near-zero negative values (must never produce -0.000)
@@ -1382,7 +1436,8 @@ void main() {
       expect(isNegativeDisplayMT(-0.001), isTrue);
     });
 
-    testWidgets('StockReportsKpiBanner renders unsigned Period Out and handles zero and negative values cleanly',
+    testWidgets(
+        'StockReportsKpiBanner renders unsigned Period Out and handles zero and negative values cleanly',
         (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -1408,7 +1463,8 @@ void main() {
       expect(find.text('+0.000 MT'), findsNothing);
     });
 
-    testWidgets('TodaySummaryTab Net Qty renders unsigned magnitudes with #16A34A / #DC2626 colors and legend across positive, zero, and negative rows',
+    testWidgets(
+        'TodaySummaryTab Net Qty renders unsigned magnitudes with #16A34A / #DC2626 colors and legend across positive, zero, and negative rows',
         (tester) async {
       final entries = [
         // Positive net (+4.000 MT)
@@ -1462,13 +1518,13 @@ void main() {
       expect(find.byKey(const Key('net_qty_color_legend')), findsOneWidget);
       expect(find.text('Green: Net Inward | Red: Net Outward'), findsOneWidget);
 
-      // Positive and zero rows use #16A34A green with unsigned text (no leading +)
+      // Positive rows use #16A34A green; zero rows mute to #94A3B8 (neutral zero muting)
       for (final w in tester.widgetList<Text>(find.text('4.000 MT'))) {
         expect(w.style?.color, const Color(0xFF16A34A));
       }
       expect(find.text('+4.000 MT'), findsNothing);
       final zeroRowText = tester.widget<Text>(find.text('0.000 MT'));
-      expect(zeroRowText.style?.color, const Color(0xFF16A34A));
+      expect(zeroRowText.style?.color, const Color(0xFF94A3B8));
 
       // Negative category/row and negative bottom total render leading '-' in #DC2626 red
       for (final w in tester.widgetList<Text>(find.text('-12.500 MT'))) {
@@ -1485,6 +1541,3 @@ void main() {
     });
   });
 }
-
-
-

@@ -131,11 +131,15 @@ class _MainScaffoldState extends State<MainScaffold> {
     'Sample Rate',
   };
 
-  List<NavMenuItem> _getFilteredItems([bool? isSalesOnlyOverride, PermissionSnapshot? snapshot]) {
+  List<NavMenuItem> _getFilteredItems(
+      [bool? isSalesOnlyOverride, PermissionSnapshot? snapshot]) {
     final bool isSalesOnly =
         isSalesOnlyOverride ?? DataRepository.salesOnlyModeNotifier.value;
     final snap = snapshot ?? UserSessionNotifier.instance.value;
-    final bool isRestricted = isSalesOnly && !UserSession.isSuperAdmin && !snap.isAdmin && !UserSession.isUserAdmin;
+    final bool isRestricted = isSalesOnly &&
+        !UserSession.isSuperAdmin &&
+        !snap.isAdmin &&
+        !UserSession.isUserAdmin;
 
     return _getAllMenuItems().where((item) {
       if (isRestricted && !_salesOnlyAllowedNavTitles.contains(item.title)) {

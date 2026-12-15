@@ -643,8 +643,13 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                           setState(() {
                             _startDate = DateTime(pickedRange.start.year,
                                 pickedRange.start.month, pickedRange.start.day);
-                            _endDate = DateTime(pickedRange.end.year,
-                                pickedRange.end.month, pickedRange.end.day, 23, 59, 59);
+                            _endDate = DateTime(
+                                pickedRange.end.year,
+                                pickedRange.end.month,
+                                pickedRange.end.day,
+                                23,
+                                59,
+                                59);
                           });
                           _loadData(reset: true);
                         }

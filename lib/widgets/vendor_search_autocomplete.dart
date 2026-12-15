@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 String cleanVendorName(String raw) {
   return raw
       .replaceAll(RegExp(r"^['\x22\s]+|['\x22\s]+$"), '') // strip quotes/spaces
-      .replaceAll(RegExp(r'\s+'), ' ') // normalize multi-spaces like 'N  R' to single
+      .replaceAll(
+          RegExp(r'\s+'), ' ') // normalize multi-spaces like 'N  R' to single
       .trim();
 }
 
@@ -99,10 +100,9 @@ class _VendorSearchAutocompleteState extends State<VendorSearchAutocomplete> {
       },
       onSelected: (String selection) {
         String chosen = selection;
-        if (chosen.startsWith("+ Add new vendor '") &&
-            chosen.endsWith("'")) {
-          chosen = chosen.substring(
-              "+ Add new vendor '".length, chosen.length - 1);
+        if (chosen.startsWith("+ Add new vendor '") && chosen.endsWith("'")) {
+          chosen =
+              chosen.substring("+ Add new vendor '".length, chosen.length - 1);
         }
         final norm = cleanVendorName(chosen).toUpperCase();
         widget.controller.text = norm;

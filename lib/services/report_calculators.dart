@@ -26,9 +26,8 @@ class ReportCalculators {
 
     // 1. Pre-populate map from master item_sizes catalog to preserve all registered catalog sizes
     for (final s in DataRepository.itemSizesNotifier.value) {
-      final matName = s['material_name']?.toString() ??
-          s['materialName']?.toString() ??
-          '';
+      final matName =
+          s['material_name']?.toString() ?? s['materialName']?.toString() ?? '';
       final catName = DataRepository.canonicalizeCategory(matName);
       final sizeLabel = s['size_label']?.toString() ??
           s['sizeLabel']?.toString() ??
@@ -36,8 +35,7 @@ class ReportCalculators {
           '';
       if (sizeLabel.isEmpty) continue;
 
-      final String key =
-          "${catName.toUpperCase()}_${matName.toUpperCase()}";
+      final String key = "${catName.toUpperCase()}_${matName.toUpperCase()}";
       map.putIfAbsent(
           key,
           () => {
@@ -67,8 +65,7 @@ class ReportCalculators {
         continue;
       }
       final String catName = DataRepository.canonicalizeCategory(v.category);
-      final String key =
-          "${catName.toUpperCase()}_${v.itemName.toUpperCase()}";
+      final String key = "${catName.toUpperCase()}_${v.itemName.toUpperCase()}";
       map.putIfAbsent(
           key,
           () => {

@@ -76,7 +76,9 @@ class QuotationMenuScreen extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w800,
-                                color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF1E293B),
                                 letterSpacing: -0.3,
                               ),
                             ),
@@ -85,7 +87,9 @@ class QuotationMenuScreen extends StatelessWidget {
                               "Choose a calculator to begin your quote or rate computation.",
                               style: TextStyle(
                                 fontSize: 13,
-                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                color: isDark
+                                    ? const Color(0xFF94A3B8)
+                                    : const Color(0xFF64748B),
                               ),
                             ),
                           ],
@@ -138,7 +142,8 @@ class QuotationMenuScreen extends StatelessWidget {
                   ),
                   MenuOptionCard(
                     title: "Saved Quotations",
-                    description: "View, audit, and share previously generated estimates.",
+                    description:
+                        "View, audit, and share previously generated estimates.",
                     icon: Icons.history_rounded,
                     isPrimary: false,
                     onTap: () => ScaffoldMessenger.of(context).showSnackBar(
@@ -228,7 +233,8 @@ class MenuOptionCard extends StatelessWidget {
                         )
                       : Icon(
                           icon,
-                          color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                          color:
+                              isDark ? Colors.white54 : const Color(0xFF64748B),
                           size: 26,
                         ),
                 ),
@@ -242,7 +248,8 @@ class MenuOptionCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: isDark ? Colors.white : const Color(0xFF1E293B),
+                          color:
+                              isDark ? Colors.white : const Color(0xFF1E293B),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -438,7 +445,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               globalSizeWeightCache[labelFull] ?? extractUnitWeight(labelFull);
         }
 
-        labelFull = formatSizeDisplay(name, labelFull, weight > 0 ? weight : null);
+        labelFull =
+            formatSizeDisplay(name, labelFull, weight > 0 ? weight : null);
         double sheetSD = double.tryParse(s['sd']?.toString() ?? '0') ?? 0.0;
 
         return SizeEntry(
@@ -638,7 +646,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
-                            color: isDark ? Colors.white : const Color(0xFF1E293B),
+                            color:
+                                isDark ? Colors.white : const Color(0xFF1E293B),
                           ),
                         ),
                         IconButton(
@@ -670,7 +679,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                                   ? brandRed
                                                   : (isDark
                                                       ? Colors.white70
-                                                      : const Color(0xFF1E293B)),
+                                                      : const Color(
+                                                          0xFF1E293B)),
                                             ),
                                           ),
                                           onTap: () {
@@ -697,12 +707,14 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                       decoration: InputDecoration(
                         hintText: "Search categories...",
                         hintStyle: TextStyle(
-                          color: isDark ? Colors.white24 : const Color(0xFF94A3B8),
+                          color:
+                              isDark ? Colors.white24 : const Color(0xFF94A3B8),
                           fontSize: 13,
                         ),
                         prefixIcon: Icon(
                           Icons.search_rounded,
-                          color: isDark ? Colors.white60 : const Color(0xFF94A3B8),
+                          color:
+                              isDark ? Colors.white60 : const Color(0xFF94A3B8),
                           size: 20,
                         ),
                         isDense: true,
@@ -715,13 +727,17 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: BorderSide(
-                            color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                            color: isDark
+                                ? const Color(0xFF334155)
+                                : const Color(0xFFE2E8F0),
                           ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: BorderSide(
-                            color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                            color: isDark
+                                ? const Color(0xFF334155)
+                                : const Color(0xFFE2E8F0),
                           ),
                         ),
                         focusedBorder: OutlineInputBorder(
@@ -740,7 +756,9 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                 child: Text(
                                   "No product category found",
                                   style: TextStyle(
-                                    color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                                    color: isDark
+                                        ? Colors.white38
+                                        : const Color(0xFF94A3B8),
                                   ),
                                 ),
                               ),
@@ -957,7 +975,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               color: isDark ? const Color(0xFF0F172A) : Colors.white,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                color:
+                    isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
               ),
               boxShadow: [
                 BoxShadow(
@@ -1025,14 +1044,18 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 ),
                 Divider(
                   height: 1,
-                  color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                  color: isDark
+                      ? const Color(0xFF334155)
+                      : const Color(0xFFE2E8F0),
                 ),
                 Flexible(
                   child: Container(
                     margin: const EdgeInsets.all(16),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                      color: isDark
+                          ? const Color(0xFF1E293B)
+                          : const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: isDark
@@ -1046,7 +1069,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                         style: TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 13,
-                          color: isDark ? Colors.white : const Color(0xFF1E293B),
+                          color:
+                              isDark ? Colors.white : const Color(0xFF1E293B),
                           height: 1.45,
                         ),
                       ),
@@ -1060,9 +1084,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                       Expanded(
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: isDark
-                                ? Colors.white
-                                : const Color(0xFF1E293B),
+                            foregroundColor:
+                                isDark ? Colors.white : const Color(0xFF1E293B),
                             side: BorderSide(
                               color: isDark
                                   ? const Color(0xFF334155)
@@ -1147,7 +1170,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
       builder: (context, constraints) {
         final bool isMobile = constraints.maxWidth < 600;
         final bool isDesktop = constraints.maxWidth > 950;
-        final bgColor = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
+        final bgColor =
+            isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
         final cardColor = isDark ? const Color(0xFF1E293B) : Colors.white;
 
         return Scaffold(
@@ -1156,7 +1180,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               ? _buildMobileAppBar(brandRed, isDark)
               : _buildDesktopAppBar(brandRed, isDark),
           body: isMobile
-              ? _buildMobileBody(totalAmt, totalQty, isDark, brandRed, cardColor)
+              ? _buildMobileBody(
+                  totalAmt, totalQty, isDark, brandRed, cardColor)
               : _buildStandardBody(
                   isDesktop, totalAmt, totalQty, isDark, brandRed, cardColor),
           bottomNavigationBar: isDesktop
@@ -1243,8 +1268,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               children: [
                 _headerAction(Icons.home_outlined, _onHomePressed, isDark),
                 const SizedBox(width: 8),
-                _headerAction(
-                    Icons.restart_alt_rounded, _clearAll, isDark, isDanger: true),
+                _headerAction(Icons.restart_alt_rounded, _clearAll, isDark,
+                    isDanger: true),
               ],
             ),
           ],
@@ -1302,9 +1327,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.isQuotationMode
-                        ? 'Quotation'
-                        : 'Netrate Calculator',
+                    widget.isQuotationMode ? 'Quotation' : 'Netrate Calculator',
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 20,
@@ -1738,7 +1761,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
         builder: (context, constraints) {
           return SingleChildScrollView(
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight - 48),
+              constraints:
+                  BoxConstraints(minHeight: constraints.maxHeight - 48),
               child: IntrinsicHeight(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2176,13 +2200,15 @@ class _CalculatorScreenState extends State<CalculatorScreen>
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                color:
+                    isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
               ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                color:
+                    isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
               ),
             ),
             focusedBorder: OutlineInputBorder(
@@ -2410,8 +2436,12 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                                   ),
                                 ),
                                 if (widget.isQuotationMode) ...[
-                                  if (!['Sqr Bar', 'Round Bar', 'Flats', 'Barbed Wire']
-                                      .contains(item.itemName))
+                                  if (![
+                                    'Sqr Bar',
+                                    'Round Bar',
+                                    'Flats',
+                                    'Barbed Wire'
+                                  ].contains(item.itemName))
                                     const SizedBox(
                                       width: 60,
                                       child: Text(
@@ -2458,8 +2488,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                           ),
                           const SizedBox(height: 6),
                           ...item.selectedSizes.asMap().entries.map(
-                                (entry) => _buildSizeRow(
-                                    item, entry.key, entry.value, isDark, brandRed),
+                                (entry) => _buildSizeRow(item, entry.key,
+                                    entry.value, isDark, brandRed),
                               ),
                         ],
                       ),
@@ -2492,8 +2522,7 @@ class _CalculatorScreenState extends State<CalculatorScreen>
               onTap: () => _showAddSizeBottomSheet(item, existingSize: s),
               borderRadius: BorderRadius.circular(6),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                 decoration: BoxDecoration(
                   color: isDark
                       ? Colors.white.withValues(alpha: 0.02)
@@ -2568,12 +2597,11 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     hintText: "0",
                     isDense: true,
                     hintStyle: TextStyle(
-                      color:
-                          isDark ? Colors.white24 : const Color(0xFF94A3B8),
+                      color: isDark ? Colors.white24 : const Color(0xFF94A3B8),
                       fontSize: 12,
                     ),
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 4, vertical: 8),
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(6),
                       borderSide: BorderSide(
@@ -2622,8 +2650,8 @@ class _CalculatorScreenState extends State<CalculatorScreen>
                     color: isDark ? Colors.white24 : const Color(0xFF94A3B8),
                     fontSize: 12,
                   ),
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 4, vertical: 8),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(6),
                     borderSide: BorderSide(

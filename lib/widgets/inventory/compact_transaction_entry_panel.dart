@@ -71,8 +71,10 @@ class _CompactTransactionEntryPanelState
 
   @override
   void dispose() {
-    DataRepository.sheetDataNotifier.removeListener(_loadMasterMaterialsAndSizes);
-    DataRepository.itemSizesNotifier.removeListener(_loadMasterMaterialsAndSizes);
+    DataRepository.sheetDataNotifier
+        .removeListener(_loadMasterMaterialsAndSizes);
+    DataRepository.itemSizesNotifier
+        .removeListener(_loadMasterMaterialsAndSizes);
     _weightMTCtrl.dispose();
     _vehicleNoCtrl.dispose();
     _invoiceNoCtrl.dispose();
@@ -90,8 +92,12 @@ class _CompactTransactionEntryPanelState
       return isSizeInCategory(size, selectedCategory);
     }).map((s) {
       String label = (s['label'] ?? s['size_label'] ?? '').toString().trim();
-      double w = double.tryParse((s['weight'] ?? s['unit_weight_kg'] ?? '0').toString()) ?? 0.0;
-      double sd = double.tryParse((s['sd'] ?? s['size_difference'] ?? '0').toString()) ?? 0.0;
+      double w = double.tryParse(
+              (s['weight'] ?? s['unit_weight_kg'] ?? '0').toString()) ??
+          0.0;
+      double sd = double.tryParse(
+              (s['sd'] ?? s['size_difference'] ?? '0').toString()) ??
+          0.0;
       return {
         'id': s['id'],
         'material_id': s['material_id'] ?? s['materialId'],
@@ -119,8 +125,12 @@ class _CompactTransactionEntryPanelState
       final rawSizes = item['sizes'] as List? ?? [];
       final parsedSizes = rawSizes.map((s) {
         String label = (s['label'] ?? s['size_label'] ?? '').toString().trim();
-        double w = double.tryParse((s['weight'] ?? s['unit_weight_kg'] ?? '0').toString()) ?? 0.0;
-        double sd = double.tryParse((s['sd'] ?? s['size_difference'] ?? '0').toString()) ?? 0.0;
+        double w = double.tryParse(
+                (s['weight'] ?? s['unit_weight_kg'] ?? '0').toString()) ??
+            0.0;
+        double sd = double.tryParse(
+                (s['sd'] ?? s['size_difference'] ?? '0').toString()) ??
+            0.0;
         return {
           'id': s['id'],
           'material_id': s['material_id'] ?? s['materialId'],
@@ -179,8 +189,8 @@ class _CompactTransactionEntryPanelState
           StockUtils.normalizeLocation(_selectedLocation);
       final itemMatch = item.itemName.trim().toLowerCase() ==
           _selectedMaterial!.trim().toLowerCase();
-      final sizeMatch = item.size.trim().toLowerCase() ==
-          _selectedSize!.trim().toLowerCase();
+      final sizeMatch =
+          item.size.trim().toLowerCase() == _selectedSize!.trim().toLowerCase();
 
       if (locMatch && itemMatch && sizeMatch) {
         return item.currentStockMT;
@@ -192,18 +202,21 @@ class _CompactTransactionEntryPanelState
   Future<void> _submitTransaction() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedMaterial == null || _selectedSize == null) {
-      MotionToast.show(context, 'Please select both material and size', isError: true);
+      MotionToast.show(context, 'Please select both material and size',
+          isError: true);
       return;
     }
 
     final enteredQty = double.tryParse(_weightMTCtrl.text.trim()) ?? 0.0;
     if (enteredQty <= 0) {
-      MotionToast.show(context, 'Please enter a valid weight in MT (> 0)', isError: true);
+      MotionToast.show(context, 'Please enter a valid weight in MT (> 0)',
+          isError: true);
       return;
     }
 
     final availableStock = _getAvailableStockMT();
-    final bool isDeficit = _selectedType == 'OUT' && enteredQty > availableStock;
+    final bool isDeficit =
+        _selectedType == 'OUT' && enteredQty > availableStock;
 
     if (isDeficit) {
       final shortfall = enteredQty - availableStock;
@@ -221,14 +234,16 @@ class _CompactTransactionEntryPanelState
       final timestamp = DateTime.now().toIso8601String();
 
       final allMasterSizes = DataRepository.itemSizesNotifier.value;
-      final selectedMatId = DataRepository.getMaterialIdByName(_selectedMaterial);
+      final selectedMatId =
+          DataRepository.getMaterialIdByName(_selectedMaterial);
       int? resolvedSizeId = _selectedSizeId;
       if (resolvedSizeId == null) {
         for (final s in allMasterSizes) {
           final sMatId = s['material_id'] ?? s['materialId'];
           final matchMat = selectedMatId != null && sMatId == selectedMatId;
           if (matchMat || isSizeInCategory(s, _selectedMaterial!)) {
-            final sLabel = (s['label'] ?? s['size_label'] ?? '').toString().trim();
+            final sLabel =
+                (s['label'] ?? s['size_label'] ?? '').toString().trim();
             if (sLabel.toLowerCase() == _selectedSize!.trim().toLowerCase()) {
               final rawId = s['id'];
               if (rawId != null) {
@@ -246,7 +261,8 @@ class _CompactTransactionEntryPanelState
           final sMatId = s['material_id'] ?? s['materialId'];
           final matchMat = selectedMatId != null && sMatId == selectedMatId;
           if (matchMat || isSizeInCategory(s, _selectedMaterial!)) {
-            final sLabel = (s['label'] ?? s['size_label'] ?? '').toString().trim();
+            final sLabel =
+                (s['label'] ?? s['size_label'] ?? '').toString().trim();
             if (SteelHelper.normalizeSizeText(sLabel) == normLookup) {
               final rawId = s['id'];
               if (rawId != null) {
@@ -314,7 +330,8 @@ class _CompactTransactionEntryPanelState
   Widget build(BuildContext context) {
     final availableStock = _getAvailableStockMT();
     final enteredQty = double.tryParse(_weightMTCtrl.text.trim()) ?? 0.0;
-    final bool isDeficit = _selectedType == 'OUT' && enteredQty > availableStock;
+    final bool isDeficit =
+        _selectedType == 'OUT' && enteredQty > availableStock;
     final double deficitAmount = enteredQty - availableStock;
 
     return LayoutBuilder(
@@ -346,14 +363,12 @@ class _CompactTransactionEntryPanelState
                 const SizedBox(height: 12),
 
                 // ── REAL-TIME STOCK & DEFICIT TELEMETRY ──
-                _buildStockTelemetryBadge(availableStock, isDeficit, deficitAmount),
+                _buildStockTelemetryBadge(
+                    availableStock, isDeficit, deficitAmount),
                 const SizedBox(height: 12),
 
                 // ── FORM FIELDS GRID ──
-                if (isDesktop)
-                  _buildDesktopGrid()
-                else
-                  _buildMobileFields(),
+                if (isDesktop) _buildDesktopGrid() else _buildMobileFields(),
 
                 const SizedBox(height: 14),
 
@@ -517,9 +532,7 @@ class _CompactTransactionEntryPanelState
                 : const Color(0xFFFFFBEB),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: isDeficit
-              ? const Color(0xFFFECACA)
-              : const Color(0xFFE2E8F0),
+          color: isDeficit ? const Color(0xFFFECACA) : const Color(0xFFE2E8F0),
         ),
       ),
       child: Row(
@@ -529,9 +542,8 @@ class _CompactTransactionEntryPanelState
                 ? Icons.warning_amber_rounded
                 : Icons.inventory_2_outlined,
             size: 16,
-            color: isDeficit
-                ? const Color(0xFFDC2626)
-                : const Color(0xFF475569),
+            color:
+                isDeficit ? const Color(0xFFDC2626) : const Color(0xFF475569),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -555,7 +567,8 @@ class _CompactTransactionEntryPanelState
                   if (isDeficit) ...[
                     const TextSpan(text: '  ·  '),
                     TextSpan(
-                      text: 'Deficit Alert: -${deficitAmount.toStringAsFixed(3)} MT shortfall',
+                      text:
+                          'Deficit Alert: -${deficitAmount.toStringAsFixed(3)} MT shortfall',
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         color: Color(0xFFDC2626),
@@ -657,7 +670,8 @@ class _CompactTransactionEntryPanelState
           _selectedSize = null; // reset previously selected size
           _selectedSizeId = null;
           if (val != null) {
-            final available = _materialSizesMap[val] ?? _getSizesForCategory(val);
+            final available =
+                _materialSizesMap[val] ?? _getSizesForCategory(val);
             _materialSizesMap[val] = available;
             if (available.isNotEmpty) {
               final first = available.first;
@@ -681,7 +695,8 @@ class _CompactTransactionEntryPanelState
 
   Widget _buildSizeDropdown() {
     final sizes = _selectedMaterial != null
-        ? (_materialSizesMap[_selectedMaterial] ?? _getSizesForCategory(_selectedMaterial))
+        ? (_materialSizesMap[_selectedMaterial] ??
+            _getSizesForCategory(_selectedMaterial))
         : <Map<String, dynamic>>[];
 
     return DropdownButtonFormField<String>(
@@ -744,7 +759,8 @@ class _CompactTransactionEntryPanelState
 
   Widget _buildWeightInput() {
     final enteredMt = double.tryParse(_weightMTCtrl.text.trim()) ?? 0.0;
-    final kgStr = enteredMt > 0 ? '(${(enteredMt * 1000).toStringAsFixed(0)} kg)' : '';
+    final kgStr =
+        enteredMt > 0 ? '(${(enteredMt * 1000).toStringAsFixed(0)} kg)' : '';
 
     return TextFormField(
       controller: _weightMTCtrl,
@@ -778,10 +794,15 @@ class _CompactTransactionEntryPanelState
           Expanded(
             child: DropdownButtonFormField<String>(
               value: _selectedLocation,
-              decoration: _inputDecoration(label: 'From', icon: Icons.outbox_outlined),
+              decoration:
+                  _inputDecoration(label: 'From', icon: Icons.outbox_outlined),
               items: const [
-                DropdownMenuItem(value: 'YARD', child: Text('YARD', style: TextStyle(fontSize: 12))),
-                DropdownMenuItem(value: 'FACTORY', child: Text('FACTORY', style: TextStyle(fontSize: 12))),
+                DropdownMenuItem(
+                    value: 'YARD',
+                    child: Text('YARD', style: TextStyle(fontSize: 12))),
+                DropdownMenuItem(
+                    value: 'FACTORY',
+                    child: Text('FACTORY', style: TextStyle(fontSize: 12))),
               ],
               onChanged: (v) {
                 if (v != null) {
@@ -797,10 +818,15 @@ class _CompactTransactionEntryPanelState
           Expanded(
             child: DropdownButtonFormField<String>(
               value: _toLocation,
-              decoration: _inputDecoration(label: 'To', icon: Icons.move_to_inbox_outlined),
+              decoration: _inputDecoration(
+                  label: 'To', icon: Icons.move_to_inbox_outlined),
               items: const [
-                DropdownMenuItem(value: 'YARD', child: Text('YARD', style: TextStyle(fontSize: 12))),
-                DropdownMenuItem(value: 'FACTORY', child: Text('FACTORY', style: TextStyle(fontSize: 12))),
+                DropdownMenuItem(
+                    value: 'YARD',
+                    child: Text('YARD', style: TextStyle(fontSize: 12))),
+                DropdownMenuItem(
+                    value: 'FACTORY',
+                    child: Text('FACTORY', style: TextStyle(fontSize: 12))),
               ],
               onChanged: (v) {
                 if (v != null) setState(() => _toLocation = v);
@@ -820,11 +846,13 @@ class _CompactTransactionEntryPanelState
       items: const [
         DropdownMenuItem(
           value: 'YARD',
-          child: Text('YARD (Main Yard)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+          child: Text('YARD (Main Yard)',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
         ),
         DropdownMenuItem(
           value: 'FACTORY',
-          child: Text('FACTORY (Mill Unit)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+          child: Text('FACTORY (Mill Unit)',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
         ),
       ],
       onChanged: (val) {
@@ -962,7 +990,9 @@ class _CompactTransactionEntryPanelState
                     _selectedType == 'IN'
                         ? 'Confirm Inward Stock'
                         : _selectedType == 'OUT'
-                            ? (isDeficit ? 'Record Outward (Deficit)' : 'Confirm Dispatch')
+                            ? (isDeficit
+                                ? 'Record Outward (Deficit)'
+                                : 'Confirm Dispatch')
                             : 'Confirm Yard Transfer',
                     style: const TextStyle(
                       fontSize: 13,

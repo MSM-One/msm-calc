@@ -41,7 +41,8 @@ void main() {
   });
 
   group('StockTransactionScreen Root Layout and Components Test', () {
-    testWidgets('renders Scaffold, AppBar, Scrollable Sections, and Pinned Bottom Bar',
+    testWidgets(
+        'renders Scaffold, AppBar, Scrollable Sections, and Pinned Bottom Bar',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(400, 850);
       tester.view.devicePixelRatio = 1.0;
@@ -93,7 +94,8 @@ void main() {
       expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
     });
 
-    testWidgets('switches transaction type dynamically to Stock Out and Stock Transfer',
+    testWidgets(
+        'switches transaction type dynamically to Stock Out and Stock Transfer',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1024, 800);
       tester.view.devicePixelRatio = 1.0;
