@@ -285,50 +285,122 @@ class UserSessionNotifier extends ChangeNotifier {
       _currentUser ?? DataRepository.currentUserNotifier.value;
 
   static RealtimeChannel? _userChannel;
+  static String? _subscribedKey;
+  static String? _pendingSubscribeKey;
+  static Future<void>? _unsubscribeInFlight;
+
+  @visibleForTesting
+  static RealtimeChannel Function(
+    String filterColumn,
+    String filterValue,
+    void Function(PostgresChangePayload payload) onUpdate,
+    void Function(RealtimeSubscribeStatus status, Object? error) onStatus,
+  )? testChannelBuilder;
+
+  @visibleForTesting
+  static Future<void> Function(RealtimeChannel channel)? testChannelRemover;
+
+  @visibleForTesting
+  static void resetRealtimeForTest() {
+    _userChannel = null;
+    _subscribedKey = null;
+    _pendingSubscribeKey = null;
+    _unsubscribeInFlight = null;
+    testChannelBuilder = null;
+    testChannelRemover = null;
+  }
 
   /// Subscribes to Realtime updates on the `users` table for [userId].
   /// Matches on `id` column (or `email` if an email is provided).
-  static void subscribeToUserUpdates(String userId) {
-    if (userId.trim().isEmpty) return;
-
-    // Clean up any existing channel before subscribing to a new one
-    unsubscribeUserUpdates();
-
+  ///
+  /// Root cause of the repeating closed -> subscribing -> subscribed loop:
+  /// Previously, callers such as [DataRepository.syncCurrentUser] and [AuthService]
+  /// invoked [subscribeToUserUpdates] across rebuilds/syncs with no active-key guard,
+  /// and [unsubscribeUserUpdates] was called un-awaited right before recreating the same
+  /// channel topic, causing background channel removal to tear down the active socket.
+  static Future<void> subscribeToUserUpdates(String userId) async {
     final cleanId = userId.trim();
+    if (cleanId.isEmpty) return;
+
     final filterColumn = cleanId.contains('@') ? 'email' : 'id';
     final filterValue = cleanId.contains('@') ? cleanId.toLowerCase() : cleanId;
+    final targetKey = '$filterColumn:$filterValue';
 
-    debugPrint(
-        '[UserSessionNotifier] Subscribing to realtime updates on users.$filterColumn = $filterValue');
+    // Already subscribed or connecting for this exact user session.
+    if ((_userChannel != null && _subscribedKey == targetKey) ||
+        _pendingSubscribeKey == targetKey) {
+      return;
+    }
 
+    _pendingSubscribeKey = targetKey;
     try {
-      _userChannel = SupabaseService.client
-          .channel('public:users:$cleanId')
-          .onPostgresChanges(
-            event: PostgresChangeEvent.update,
-            schema: 'public',
-            table: 'users',
-            filter: PostgresChangeFilter(
-              type: PostgresChangeFilterType.eq,
-              column: filterColumn,
-              value: filterValue,
-            ),
-            callback: (PostgresChangePayload payload) {
-              debugPrint(
-                  '[UserSessionNotifier] Realtime user update received: ${payload.newRecord}');
-              final newRecord = payload.newRecord;
-              if (newRecord.isNotEmpty) {
-                _handleUserRecordUpdate(newRecord);
-              }
-            },
-          )
-          .subscribe((status, [error]) {
+      // Wait for any stale channel teardown before creating the new channel.
+      if (_unsubscribeInFlight != null) {
+        await _unsubscribeInFlight;
+      }
+      if (_userChannel != null) {
+        await unsubscribeUserUpdates();
+      }
+      // If another user login superseded this call while awaiting cleanup, abort.
+      if (_pendingSubscribeKey != targetKey) return;
+
+      debugPrint(
+          '[UserSessionNotifier] Subscribing to realtime updates on users.$filterColumn = $filterValue');
+
+      void handlePayload(PostgresChangePayload payload) {
+        debugPrint(
+            '[UserSessionNotifier] Realtime user update received: ${payload.newRecord}');
+        final newRecord = payload.newRecord;
+        if (newRecord.isNotEmpty) {
+          _handleUserRecordUpdate(newRecord);
+        }
+      }
+
+      void handleStatus(RealtimeSubscribeStatus status, [Object? error]) {
         debugPrint(
             '[UserSessionNotifier] Realtime subscription status: $status ${error != null ? "(Error: $error)" : ""}');
-      });
+        if (status == RealtimeSubscribeStatus.closed ||
+            status == RealtimeSubscribeStatus.channelError) {
+          if (_subscribedKey == targetKey) {
+            _subscribedKey = null;
+          }
+        }
+      }
+
+      _subscribedKey = targetKey;
+      if (testChannelBuilder != null) {
+        _userChannel = testChannelBuilder!(
+          filterColumn,
+          filterValue,
+          handlePayload,
+          handleStatus,
+        );
+      } else {
+        _userChannel = SupabaseService.client
+            .channel('public:users:$cleanId')
+            .onPostgresChanges(
+              event: PostgresChangeEvent.update,
+              schema: 'public',
+              table: 'users',
+              filter: PostgresChangeFilter(
+                type: PostgresChangeFilterType.eq,
+                column: filterColumn,
+                value: filterValue,
+              ),
+              callback: handlePayload,
+            )
+            .subscribe(handleStatus);
+      }
     } catch (e) {
+      if (_subscribedKey == targetKey) {
+        _subscribedKey = null;
+      }
       debugPrint(
           '[UserSessionNotifier] Error subscribing to realtime user channel: $e');
+    } finally {
+      if (_pendingSubscribeKey == targetKey) {
+        _pendingSubscribeKey = null;
+      }
     }
   }
 
@@ -368,16 +440,31 @@ class UserSessionNotifier extends ChangeNotifier {
 
   /// Unsubscribes and cleans up the Realtime channel on logout.
   static Future<void> unsubscribeUserUpdates() async {
-    if (_userChannel != null) {
-      debugPrint(
-          '[UserSessionNotifier] Unsubscribing from user realtime channel...');
+    final stale = _userChannel;
+    _userChannel = null;
+    _subscribedKey = null;
+    if (stale == null) {
+      if (_unsubscribeInFlight != null) await _unsubscribeInFlight;
+      return;
+    }
+
+    debugPrint(
+        '[UserSessionNotifier] Unsubscribing from user realtime channel...');
+    final future = () async {
       try {
-        await SupabaseService.client.removeChannel(_userChannel!);
+        if (testChannelRemover != null) {
+          await testChannelRemover!(stale);
+        } else {
+          await SupabaseService.client.removeChannel(stale);
+        }
       } catch (e) {
         debugPrint('[UserSessionNotifier] Error removing realtime channel: $e');
+      } finally {
+        _unsubscribeInFlight = null;
       }
-      _userChannel = null;
-    }
+    }();
+    _unsubscribeInFlight = future;
+    await future;
   }
 
   /// Call this after [DataRepository.syncCurrentUser()] completes or on realtime update.

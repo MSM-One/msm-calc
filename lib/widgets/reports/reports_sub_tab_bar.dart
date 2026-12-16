@@ -18,6 +18,42 @@ class ReportSubTabItem {
   });
 }
 
+/// Wraps horizontal scrollable chip strips with a right-edge fade hint on mobile (< 960px),
+/// while rendering cleanly without fading on wide desktop/web viewports (>= 960px).
+class EdgeFadeChips extends StatelessWidget {
+  final Widget child;
+  final bool enabled;
+  final double fadeStop;
+
+  const EdgeFadeChips({
+    super.key,
+    required this.child,
+    this.enabled = true,
+    this.fadeStop = 0.90,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+    return ShaderMask(
+      shaderCallback: (Rect rect) {
+        return LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          stops: <double>[0.0, fadeStop, 1.0],
+          colors: const <Color>[
+            Colors.white,
+            Colors.white,
+            Colors.transparent,
+          ],
+        ).createShader(rect);
+      },
+      blendMode: BlendMode.dstIn,
+      child: child,
+    );
+  }
+}
+
 /// Clean horizontal tab strip for switching between sub-reports.
 class ReportsSubTabBar extends StatefulWidget {
   final String activeTabId;
@@ -105,34 +141,49 @@ class _ReportsSubTabBarState extends State<ReportsSubTabBar> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: ReportStyles.border, width: 1),
+    final List<Widget> tabButtons = [
+      for (int i = 0; i < widget.tabs.length; i++)
+        _TabButton(
+          key: _keyFor(widget.tabs[i].id),
+          item: widget.tabs[i],
+          isSelected: widget.activeTabId == widget.tabs[i].id,
+          onTap: () {
+            widget.onTabSelected(widget.tabs[i].id);
+            _scrollTabIntoView(widget.tabs[i].id);
+          },
         ),
-      ),
-      padding: const EdgeInsets.only(bottom: 8),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        child: Row(
-          children: [
-            for (int i = 0; i < widget.tabs.length; i++) ...[
-              if (i > 0) const SizedBox(width: 6),
-              _TabButton(
-                key: _keyFor(widget.tabs[i].id),
-                item: widget.tabs[i],
-                isSelected: widget.activeTabId == widget.tabs[i].id,
-                onTap: () {
-                  widget.onTabSelected(widget.tabs[i].id);
-                  _scrollTabIntoView(widget.tabs[i].id);
-                },
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isMobileNarrow =
+            constraints.maxWidth < ReportStyles.desktopBreakpoint;
+        return Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: ReportStyles.border, width: 1),
+            ),
+          ),
+          padding: const EdgeInsets.only(bottom: 8),
+          child: EdgeFadeChips(
+            enabled: isMobileNarrow,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.only(right: isMobileNarrow ? 24 : 0),
+              child: Row(
+                children: [
+                  for (int i = 0; i < tabButtons.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    tabButtons[i],
+                  ],
+                ],
               ),
-            ],
-          ],
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -159,7 +210,7 @@ class _TabButtonState extends State<_TabButton> {
   @override
   Widget build(BuildContext context) {
     final bool isSelected = widget.isSelected;
-    final Color fg = isSelected ? Colors.white : ReportStyles.textTabInactive;
+    final Color fg = isSelected ? Colors.white : ReportStyles.textPrimary;
 
     return Semantics(
       button: true,
@@ -171,8 +222,8 @@ class _TabButtonState extends State<_TabButton> {
         cursor: SystemMouseCursors.click,
         child: Material(
           color: isSelected
-              ? ReportStyles.brandRed
-              : (_isHovered ? ReportStyles.trackBg : Colors.transparent),
+              ? ReportStyles.activeControl
+              : (_isHovered ? ReportStyles.trackBg : ReportStyles.surface),
           borderRadius: BorderRadius.circular(ReportStyles.controlRadius),
           child: InkWell(
             onTap: widget.onTap,
@@ -181,15 +232,24 @@ class _TabButtonState extends State<_TabButton> {
                 ? Colors.transparent
                 : ReportStyles.textPrimary.withValues(alpha: 0.04),
             child: Container(
-              height: 40,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              constraints: const BoxConstraints(
+                minHeight: ReportStyles.minTouchTarget,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: isSelected
+                  ? null
+                  : BoxDecoration(
+                      borderRadius:
+                          BorderRadius.circular(ReportStyles.controlRadius),
+                      border: Border.all(color: ReportStyles.border),
+                    ),
               alignment: Alignment.center,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     widget.item.icon,
-                    size: 15,
+                    size: 16,
                     color: fg,
                   ),
                   const SizedBox(width: 6),
@@ -213,7 +273,7 @@ class _TabButtonState extends State<_TabButton> {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? Colors.white.withValues(alpha: 0.25)
-                            : ReportStyles.brandRed,
+                            : ReportStyles.activeControl,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(

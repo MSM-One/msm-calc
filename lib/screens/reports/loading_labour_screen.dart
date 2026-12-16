@@ -110,54 +110,99 @@ class LoadingLabourTab extends StatelessWidget {
     );
   }
 
-  Widget _buildSummaryList() {
+  /// Flattened lazy [SliverList.builder] for mobile (< 960px), sharing all
+  /// summary and detailed card builders with standalone [LoadingLabourTab].
+  static Widget buildMobileSliverList({
+    required LoadingLabourResult result,
+    required bool isDetailed,
+    required String movementFilter,
+  }) {
+    if (result.lines.isEmpty) {
+      return SliverToBoxAdapter(
+        child: ReportStyles.emptyCard(
+          message: 'No loading entries for this period.',
+          icon: Icons.engineering_outlined,
+        ),
+      );
+    }
+
+    if (isDetailed) {
+      final df = DateFormat('dd MMM, hh:mm a');
+      return SliverList.builder(
+        itemCount: result.lines.length,
+        itemBuilder: (context, index) =>
+            _buildTransactionCard(result.lines[index], df),
+      );
+    }
+
+    final summaryWidgets = _summaryCardWidgets(
+      result: result,
+      movementFilter: movementFilter,
+    );
+    return SliverList.builder(
+      itemCount: summaryWidgets.length,
+      itemBuilder: (context, index) => summaryWidgets[index],
+    );
+  }
+
+  static List<Widget> _summaryCardWidgets({
+    required LoadingLabourResult result,
+    required String movementFilter,
+  }) {
     final normMove = movementFilter.trim().toLowerCase();
     final bool showInward = normMove == 'all' || normMove == 'inward';
     final bool showOutward = normMove == 'all' || normMove == 'outward';
     final bool showCombined = normMove == 'all';
 
+    return [
+      if (showInward)
+        _buildMovementSummaryCard(
+          title: 'Material Inward (Unloading)',
+          breakdown: result.inward,
+          accentColor: ReportStyles.inwardGreen,
+        ),
+      if (showOutward)
+        _buildMovementSummaryCard(
+          title: 'Material Outward (Loading)',
+          breakdown: result.outward,
+          accentColor: ReportStyles.textPrimary,
+        ),
+      if (showCombined)
+        _buildMovementSummaryCard(
+          title: 'Combined',
+          breakdown: result.combined,
+          accentColor: ReportStyles.textPrimary,
+        ),
+      if (result.notSpecifiedCount > 0) _buildNotSpecifiedCard(result),
+      if (result.byMaterial.isNotEmpty) ...[
+        const Padding(
+          padding: EdgeInsets.fromLTRB(2, 4, 2, 8),
+          child: Text(
+            'By Material',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: ReportStyles.textSecondary,
+            ),
+          ),
+        ),
+        for (final mat in result.byMaterial) _buildMaterialSummaryCard(mat),
+      ],
+    ];
+  }
+
+  Widget _buildSummaryList() {
     return ListView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.only(top: 2, bottom: 20),
-      children: [
-        if (showInward)
-          _buildMovementSummaryCard(
-            title: 'Material Inward (Unloading)',
-            breakdown: result.inward,
-            accentColor: ReportStyles.inwardGreen,
-          ),
-        if (showOutward)
-          _buildMovementSummaryCard(
-            title: 'Material Outward (Loading)',
-            breakdown: result.outward,
-            accentColor: ReportStyles.outwardRed,
-          ),
-        if (showCombined)
-          _buildMovementSummaryCard(
-            title: 'Combined',
-            breakdown: result.combined,
-            accentColor: ReportStyles.textPrimary,
-          ),
-        if (result.notSpecifiedCount > 0) _buildNotSpecifiedCard(),
-        if (result.byMaterial.isNotEmpty) ...[
-          const Padding(
-            padding: EdgeInsets.fromLTRB(2, 4, 2, 8),
-            child: Text(
-              'By Material',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: ReportStyles.textSecondary,
-              ),
-            ),
-          ),
-          for (final mat in result.byMaterial) _buildMaterialSummaryCard(mat),
-        ],
-      ],
+      children: _summaryCardWidgets(
+        result: result,
+        movementFilter: movementFilter,
+      ),
     );
   }
 
-  Widget _buildMovementSummaryCard({
+  static Widget _buildMovementSummaryCard({
     required String title,
     required LoadingMethodBreakdown breakdown,
     required Color accentColor,
@@ -217,7 +262,7 @@ class LoadingLabourTab extends StatelessWidget {
     );
   }
 
-  Widget _buildMethodMetricRow({
+  static Widget _buildMethodMetricRow({
     required String label,
     required double mt,
     required double charge,
@@ -276,7 +321,7 @@ class LoadingLabourTab extends StatelessWidget {
     );
   }
 
-  Widget _buildNotSpecifiedCard() {
+  static Widget _buildNotSpecifiedCard(LoadingLabourResult result) {
     final bool mtZero = ReportStyles.isZeroMT(result.notSpecifiedMt);
     return ReportStyles.card(
       child: Column(
@@ -315,7 +360,7 @@ class LoadingLabourTab extends StatelessWidget {
     );
   }
 
-  Widget _buildMaterialSummaryCard(MaterialLabourSummary mat) {
+  static Widget _buildMaterialSummaryCard(MaterialLabourSummary mat) {
     final bool totalZero = ReportStyles.isZeroRupees(mat.totalCharge);
     final bool handZero = ReportStyles.isZeroMT(mat.handMt) &&
         ReportStyles.isZeroRupees(mat.handCharge);
@@ -436,113 +481,115 @@ class LoadingLabourTab extends StatelessWidget {
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.only(top: 2, bottom: 20),
       itemCount: result.lines.length,
-      itemBuilder: (context, index) {
-        final line = result.lines[index];
-        final bool isIn = line.direction == 'IN';
-        final Color dirColor =
-            isIn ? ReportStyles.inwardGreen : ReportStyles.outwardRed;
+      itemBuilder: (context, index) =>
+          _buildTransactionCard(result.lines[index], df),
+    );
+  }
 
-        final Color methodColor;
-        final bool methodMuted;
-        if (line.isNotSpecified) {
-          methodColor = ReportStyles.textMuted;
-          methodMuted = true;
-        } else if (line.methodLabel == 'HAND') {
-          methodColor = ReportStyles.handWarning;
-          methodMuted = false;
-        } else if (line.methodLabel == 'CRANE') {
-          methodColor = ReportStyles.inwardGreen;
-          methodMuted = false;
-        } else {
-          methodColor = ReportStyles.textPrimary;
-          methodMuted = false;
-        }
+  static Widget _buildTransactionCard(
+      LoadingTransactionLine line, DateFormat df) {
+    final bool isIn = line.direction == 'IN';
+    final Color dirColor =
+        isIn ? ReportStyles.inwardGreen : ReportStyles.textPrimary;
 
-        final double displayMt =
-            line.isNotSpecified ? line.qtyMt : (line.handMt + line.craneMt);
-        final bool chargeZero =
-            line.isNotSpecified || ReportStyles.isZeroRupees(line.totalCharge);
+    final Color methodColor;
+    final bool methodMuted;
+    if (line.isNotSpecified) {
+      methodColor = ReportStyles.textMuted;
+      methodMuted = true;
+    } else if (line.methodLabel == 'HAND') {
+      methodColor = ReportStyles.handWarning;
+      methodMuted = false;
+    } else if (line.methodLabel == 'CRANE') {
+      methodColor = ReportStyles.inwardGreen;
+      methodMuted = false;
+    } else {
+      methodColor = ReportStyles.textPrimary;
+      methodMuted = false;
+    }
 
-        return ReportStyles.card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final double displayMt =
+        line.isNotSpecified ? line.qtyMt : (line.handMt + line.craneMt);
+    final bool chargeZero =
+        line.isNotSpecified || ReportStyles.isZeroRupees(line.totalCharge);
+
+    return ReportStyles.card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${line.materialName.toUpperCase()} • ${line.size}',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: ReportStyles.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '${df.format(line.dateTime.toLocal())} • ${line.location}',
-                          style: ReportStyles.captionStyle,
-                        ),
-                      ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${line.materialName.toUpperCase()} • ${line.size}',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: ReportStyles.textPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        line.isNotSpecified
-                            ? '—'
-                            : LoadingRates.formatRupees(line.totalCharge),
-                        style: ReportStyles.figure(
-                          color: ReportStyles.textPrimary,
-                          isZero: chargeZero,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        formatDisplayMT(displayMt, unsigned: true),
-                        style: ReportStyles.figure(
-                          color: ReportStyles.textSecondary,
-                          isZero: ReportStyles.isZeroMT(displayMt),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                    const SizedBox(height: 3),
+                    Text(
+                      '${df.format(line.dateTime.toLocal())} • ${line.location}',
+                      style: ReportStyles.captionStyle,
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  _buildBadge(line.direction, dirColor),
-                  _buildBadge(line.methodLabel, methodColor,
-                      isMuted: methodMuted),
-                  if (line.handMt > 0.0001 && line.craneMt > 0.0001)
-                    _buildBadge(
-                      'H: ${formatDisplayMT(line.handMt, unsigned: true, includeUnit: false)} | C: ${formatDisplayMT(line.craneMt, unsigned: true)}',
-                      ReportStyles.textSecondary,
-                      isMuted: true,
+                  Text(
+                    line.isNotSpecified
+                        ? '—'
+                        : LoadingRates.formatRupees(line.totalCharge),
+                    style: ReportStyles.figure(
+                      color: ReportStyles.textPrimary,
+                      isZero: chargeZero,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                     ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    formatDisplayMT(displayMt, unsigned: true),
+                    style: ReportStyles.figure(
+                      color: ReportStyles.textSecondary,
+                      isZero: ReportStyles.isZeroMT(displayMt),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ],
               ),
             ],
           ),
-        );
-      },
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              _buildBadge(line.direction, dirColor),
+              _buildBadge(line.methodLabel, methodColor, isMuted: methodMuted),
+              if (line.handMt > 0.0001 && line.craneMt > 0.0001)
+                _buildBadge(
+                  'H: ${formatDisplayMT(line.handMt, unsigned: true, includeUnit: false)} | C: ${formatDisplayMT(line.craneMt, unsigned: true)}',
+                  ReportStyles.textSecondary,
+                  isMuted: true,
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildBadge(String label, Color semanticColor,
+  static Widget _buildBadge(String label, Color semanticColor,
       {bool isMuted = false}) {
     final palette =
         ReportStyles.pillColors(semanticColor: semanticColor, isZero: isMuted);

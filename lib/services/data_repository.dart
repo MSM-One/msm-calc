@@ -2057,64 +2057,86 @@ class DataRepository {
     required DateTime endDate,
     String? location,
   }) async {
-    await ensureMasterLookupData();
+    try {
+      await ensureMasterLookupData();
 
-    var query = SupabaseService.client
-        .from('transactions')
-        .select('*')
-        .not('txn_id', 'like', 'IN_V_%');
+      var query = SupabaseService.client
+          .from('transactions')
+          .select('*')
+          .not('txn_id', 'like', 'IN_V_%');
 
-    if (location != null && location != 'ALL') {
-      final normLoc = StockUtils.normalizeLocation(location);
-      query =
-          query.or('location.ilike.%$normLoc%,to_location.ilike.%$normLoc%');
+      if (location != null && location != 'ALL') {
+        final normLoc = StockUtils.normalizeLocation(location);
+        query =
+            query.or('location.ilike.%$normLoc%,to_location.ilike.%$normLoc%');
+      }
+
+      final response =
+          await query.order('created_at', ascending: false).limit(10000);
+
+      final List<StockTransaction> txns = (response as List).where((row) {
+        final txnId = row['txn_id']?.toString() ?? '';
+        final isReversed = row['is_reversed'] == true;
+        final txnType = row['txn_type']?.toString().toUpperCase() ?? '';
+        final type = row['type']?.toString().toUpperCase() ?? '';
+        return !isReversed &&
+            !txnId.startsWith('S-17') &&
+            !txnId.startsWith('IN_V_') &&
+            txnType != 'PURCHASE' &&
+            type != 'PURCHASE';
+      }).map((row) {
+        final itemName = resolveItemName(row);
+        return StockTransaction(
+          txnId: row['txn_id']?.toString() ?? row['id'].toString(),
+          dateTime: ReportsRepository.parseRowDateTime(row),
+          itemName: itemName,
+          size: resolveSizeLabel(row),
+          type: row['txn_type']?.toString() ?? row['type']?.toString() ?? 'IN',
+          qtyMT: (row['qty_mt'] as num?)?.toDouble() ?? 0.0,
+          location: row['location']?.toString() ?? 'YARD',
+          toLocation: row['to_location']?.toString(),
+          reason: row['reason']?.toString(),
+          note: row['note']?.toString(),
+          invoiceNo: row['invoice_no']?.toString(),
+          lorryNo: row['lorry_no']?.toString(),
+          transportCo: row['transport_co']?.toString(),
+          driverName: row['driver_name']?.toString(),
+          driverPhone: row['driver_phone']?.toString(),
+          partyName: row['party_name']?.toString(),
+          contactNo: row['contact_no']?.toString(),
+          batchId: row['batch_id']?.toString(),
+          handMT: (row['hand_mt'] as num?)?.toDouble() ??
+              double.tryParse(row['hand_mt']?.toString() ?? ''),
+          craneMT: (row['crane_mt'] as num?)?.toDouble() ??
+              double.tryParse(row['crane_mt']?.toString() ?? ''),
+          user: row['user']?.toString(),
+          isReversed: row['is_reversed'] == true,
+          category: canonicalizeCategory(itemName),
+        );
+      }).toList();
+
+      return txns;
+    } catch (e) {
+      debugPrint('[DataRepository] Error fetching stock movement: $e');
+      final String? normLoc = (location != null && location != 'ALL')
+          ? StockUtils.normalizeLocation(location)
+          : null;
+      return allTransactionsNotifier.value.where((tx) {
+        final typeUpper = tx.type.trim().toUpperCase();
+        if (tx.isReversed ||
+            typeUpper == 'PURCHASE' ||
+            tx.txnId.startsWith('S-17') ||
+            tx.txnId.startsWith('IN_V_')) {
+          return false;
+        }
+        if (normLoc != null) {
+          final rowLoc = StockUtils.normalizeLocation(tx.location);
+          final toLoc = StockUtils.normalizeLocation(tx.toLocation ?? '');
+          return rowLoc == normLoc || toLoc == normLoc;
+        }
+        return true;
+      }).toList();
     }
-
-    final response =
-        await query.order('created_at', ascending: false).limit(10000);
-
-    final List<StockTransaction> txns = (response as List).where((row) {
-      final txnId = row['txn_id']?.toString() ?? '';
-      final isReversed = row['is_reversed'] == true;
-      final txnType = row['txn_type']?.toString().toUpperCase() ?? '';
-      final type = row['type']?.toString().toUpperCase() ?? '';
-      return !isReversed &&
-          !txnId.startsWith('S-17') &&
-          !txnId.startsWith('IN_V_') &&
-          txnType != 'PURCHASE' &&
-          type != 'PURCHASE';
-    }).map((row) {
-      final itemName = resolveItemName(row);
-      return StockTransaction(
-        txnId: row['txn_id']?.toString() ?? row['id'].toString(),
-        dateTime: ReportsRepository.parseRowDateTime(row),
-        itemName: itemName,
-        size: resolveSizeLabel(row),
-        type: row['txn_type']?.toString() ?? row['type']?.toString() ?? 'IN',
-        qtyMT: (row['qty_mt'] as num?)?.toDouble() ?? 0.0,
-        location: row['location']?.toString() ?? 'YARD',
-        toLocation: row['to_location']?.toString(),
-        reason: row['reason']?.toString(),
-        note: row['note']?.toString(),
-        invoiceNo: row['invoice_no']?.toString(),
-        lorryNo: row['lorry_no']?.toString(),
-        transportCo: row['transport_co']?.toString(),
-        driverName: row['driver_name']?.toString(),
-        driverPhone: row['driver_phone']?.toString(),
-        partyName: row['party_name']?.toString(),
-        contactNo: row['contact_no']?.toString(),
-        batchId: row['batch_id']?.toString(),
-        handMT: (row['hand_mt'] as num?)?.toDouble() ??
-            double.tryParse(row['hand_mt']?.toString() ?? ''),
-        craneMT: (row['crane_mt'] as num?)?.toDouble() ??
-            double.tryParse(row['crane_mt']?.toString() ?? ''),
-        user: row['user']?.toString(),
-        isReversed: row['is_reversed'] == true,
-        category: canonicalizeCategory(itemName),
-      );
-    }).toList();
-
-    return txns;
   }
 
   /// Calculates stock ledger opening balance, inward, outward, and closing MT per size.

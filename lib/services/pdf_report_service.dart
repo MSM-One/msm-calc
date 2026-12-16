@@ -96,6 +96,8 @@ class PdfReportService {
     final now = DateTime.now();
     final df = DateFormat('dd MMM yyyy');
     final dateRange = '${df.format(startDate)} to ${df.format(endDate)}';
+    final String effectiveLocation =
+        location.trim().isEmpty ? 'ALL' : location.trim();
 
     // Summary Stats
     final double totalBalance = entries.fold(0, (sum, e) => sum + e.closing);
@@ -119,7 +121,7 @@ class PdfReportService {
                 (isDetailed
                     ? 'DETAILED STOCK MOVEMENT REPORT'
                     : 'STOCK MOVEMENT SUMMARY'),
-            'Location: $location | Period: $dateRange',
+            'Location: $effectiveLocation | Period: $dateRange',
             logo),
         build: (context) {
           List<pw.Widget> content = [];
@@ -149,7 +151,10 @@ class PdfReportService {
               for (var e in nested[cat]!) {
                 catTotal += e.closing;
               }
-              summaryData.add([cat.toUpperCase(), _pFormat(catTotal, cat)]);
+              summaryData.add([
+                cat.toUpperCase(),
+                formatDisplayMT(catTotal, includeUnit: false),
+              ]);
             }
 
             content.add(
@@ -534,6 +539,8 @@ class PdfReportService {
     final logo = await _loadLogo();
     final df = DateFormat('dd MMM yyyy');
     final dateRange = '${df.format(startDate)} to ${df.format(endDate)}';
+    final String effectiveLocation =
+        location.trim().isEmpty ? 'ALL' : location.trim();
 
     doc.addPage(
       pw.MultiPage(

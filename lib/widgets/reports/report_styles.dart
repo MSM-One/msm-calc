@@ -12,12 +12,15 @@ class ReportStyles {
   static const Color border = Color(0xFFE2E8F0);
   static const Color divider = Color(0xFFF1F5F9);
 
-  static const Color textPrimary = Color(0xFF0F172A);
+  static const Color textPrimary = Color(0xFF1F2937);
+  static const Color activeControl = Color(0xFF1F2937);
   static const Color textSecondary = Color(0xFF475569);
-  static const Color textTabInactive = Color(0xFF334155);
+  static const Color textTabInactive = Color(0xFF1F2937);
   static const Color textMuted = Color(0xFF94A3B8);
+  static const Color zeroMuted = Color(0xFF64748B);
 
-  static const Color brandRed = Color(0xFFDC2626);
+  static const Color brandRed = Color(0xFFC61A22);
+  static const Color brandTint = Color(0xFFFEF2F2);
   static const Color inwardGreen = Color(0xFF16A34A);
   static const Color outwardRed = Color(0xFFDC2626);
   static const Color handWarning = Color(0xFFB45309);
@@ -25,12 +28,17 @@ class ReportStyles {
   static const Color neutralChipBg = Color(0xFFF8FAFC);
   static const Color neutralChipBorder = Color(0xFFE2E8F0);
 
-  // Dimensions & Radii
+  // Dimensions & Radii (8px spacing grid, 12px corner radius)
   static const double cardRadius = 12.0;
-  static const double controlRadius = 8.0;
+  static const double controlRadius = 12.0;
+  static const double minTouchTarget = 48.0;
   static const double cardPadding = 16.0;
-  static const double cardGap = 12.0;
+  static const double cardGap = 8.0;
   static const double contentMaxWidth = 760.0;
+  static const double cardTabMaxWidth = 880.0;
+  static const double kDesktopBreakpoint = 960.0;
+  static const double desktopBreakpoint = kDesktopBreakpoint;
+  static const double desktopMaxWidth = 1400.0;
 
   static const List<BoxShadow> cardShadow = [
     BoxShadow(
@@ -40,7 +48,7 @@ class ReportStyles {
     ),
   ];
 
-  // Typography
+  // Typography (12px labels / 14px body / 16px section headers / 20px KPI)
   static const TextStyle pageTitleStyle = TextStyle(
     fontSize: 18,
     fontWeight: FontWeight.w600,
@@ -49,20 +57,20 @@ class ReportStyles {
   );
 
   static const TextStyle cardTitleStyle = TextStyle(
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: FontWeight.w600,
     color: textPrimary,
     letterSpacing: -0.1,
   );
 
   static const TextStyle bodyStyle = TextStyle(
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: FontWeight.w500,
     color: textPrimary,
   );
 
   static const TextStyle captionStyle = TextStyle(
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: FontWeight.w500,
     color: textSecondary,
   );
@@ -85,7 +93,7 @@ class ReportStyles {
     required bool isZero,
   }) {
     if (isZero) {
-      return (bg: neutralChipBg, border: neutralChipBorder, fg: textMuted);
+      return (bg: neutralChipBg, border: neutralChipBorder, fg: zeroMuted);
     }
     return (
       bg: semanticTint(semanticColor),
@@ -94,7 +102,7 @@ class ReportStyles {
     );
   }
 
-  /// Centralized tabular figure text style with automatic zero muting (#94A3B8).
+  /// Centralized tabular figure text style with automatic zero muting (#64748B).
   static TextStyle figure({
     required Color color,
     bool isZero = false,
@@ -104,7 +112,7 @@ class ReportStyles {
     return TextStyle(
       fontSize: fontSize,
       fontWeight: fontWeight,
-      color: isZero ? textMuted : color,
+      color: isZero ? zeroMuted : color,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
@@ -173,7 +181,94 @@ class ReportStyles {
     );
   }
 
-  /// Shared pinned footer shell + 44px Export PDF CTA used by all report tabs.
+  /// Compact KPI summary header (20px tabular figure + live count + optional info trigger).
+  static Widget kpiHeader({
+    required String label,
+    required String valueText,
+    int itemCount = 0,
+    String itemNoun = 'items',
+    String? countLabel,
+    VoidCallback? onInfoTap,
+    Color? valueColor,
+    bool isZero = false,
+    EdgeInsetsGeometry margin = const EdgeInsets.only(bottom: 8),
+  }) {
+    final String resolvedCountText = countLabel ??
+        '$itemCount ${itemCount == 1 ? (itemNoun.endsWith('s') ? itemNoun.substring(0, itemNoun.length - 1) : itemNoun) : itemNoun}';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      margin: margin,
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(cardRadius),
+        border: Border.all(color: border, width: 1),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                Text(
+                  label,
+                  style: captionStyle.copyWith(fontWeight: FontWeight.w600),
+                ),
+                if (onInfoTap != null)
+                  Semantics(
+                    button: true,
+                    label: 'Color legend info',
+                    child: InkWell(
+                      onTap: onInfoTap,
+                      borderRadius: BorderRadius.circular(16),
+                      child: const SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Icon(
+                          Icons.info_outline_rounded,
+                          size: 16,
+                          color: textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                Text(
+                  valueText,
+                  style: figure(
+                    color: valueColor ?? textPrimary,
+                    isZero: isZero,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: trackBg,
+              borderRadius: BorderRadius.circular(controlRadius),
+            ),
+            child: Text(
+              resolvedCountText,
+              style: figure(
+                color: textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Shared pinned footer shell + refined outlined/tonal Export PDF CTA (>= 48dp target).
   static Widget bottomActionShell({
     required Key barKey,
     required Widget summary,
@@ -182,89 +277,135 @@ class ReportStyles {
     String buttonText = 'Export PDF',
     IconData buttonIcon = Icons.picture_as_pdf_rounded,
   }) {
+    final Widget ctaButton = OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        backgroundColor: brandTint,
+        foregroundColor: brandRed,
+        disabledBackgroundColor: trackBg,
+        disabledForegroundColor: textMuted,
+        side: BorderSide(
+          color: isPdfLoading ? border : brandRed.withValues(alpha: 0.45),
+          width: 1,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        minimumSize: const Size(0, minTouchTarget),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(controlRadius),
+        ),
+      ),
+      icon: isPdfLoading
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: brandRed,
+              ),
+            )
+          : Icon(buttonIcon, size: 17),
+      label: Text(
+        isPdfLoading ? 'Exporting...' : buttonText,
+        maxLines: 1,
+        softWrap: false,
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      onPressed: isPdfLoading ? null : onExportPdf,
+    );
+
     return Container(
       key: barKey,
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: const BoxDecoration(
         color: surface,
         border: Border(top: BorderSide(color: border, width: 1)),
       ),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            summary,
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              height: 44,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: brandRed,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: brandRed.withValues(alpha: 0.7),
-                  disabledForegroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(controlRadius),
-                  ),
-                  elevation: 0,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth >= 320) {
+              return Row(
+                children: [
+                  Expanded(child: summary),
+                  const SizedBox(width: 12),
+                  SizedBox(height: minTouchTarget, child: ctaButton),
+                ],
+              );
+            }
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                summary,
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  height: minTouchTarget,
+                  child: ctaButton,
                 ),
-                icon: isPdfLoading
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Icon(buttonIcon, size: 16),
-                label: Text(
-                  isPdfLoading ? 'Exporting...' : buttonText,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-                onPressed: isPdfLoading ? null : onExportPdf,
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  /// Centered empty-state card with muted icon and one-line message.
+  /// Centered empty-state card with muted icon, message, and optional Retry CTA (48dp target).
   static Widget emptyCard({
     required String message,
     IconData icon = Icons.inbox_outlined,
+    VoidCallback? onRetry,
+    String retryLabel = 'Retry',
   }) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
+        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
         child: card(
           margin: EdgeInsets.zero,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 18, color: textMuted),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: textSecondary,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 20, color: textSecondary),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      message,
+                      textAlign: TextAlign.center,
+                      style: bodyStyle.copyWith(color: textSecondary),
+                    ),
+                  ),
+                ],
+              ),
+              if (onRetry != null) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: onRetry,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: brandRed,
+                    side: BorderSide(color: brandRed.withValues(alpha: 0.45)),
+                    minimumSize: const Size(120, minTouchTarget),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(controlRadius),
+                    ),
+                  ),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: Text(
+                    retryLabel,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -272,12 +413,169 @@ class ReportStyles {
     );
   }
 
-  /// Clean skeleton placeholders while report data is loading.
-  static Widget skeletonList({int count = 3}) {
+  /// Compact semantic icon badge for Detailed category headers.
+  static Widget movementIconBadge({
+    required IconData icon,
+    required Color semanticColor,
+    bool isZero = false,
+  }) {
+    final palette = pillColors(semanticColor: semanticColor, isZero: isZero);
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        color: palette.bg,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: palette.border, width: 1),
+      ),
+      child: Icon(icon, size: 17, color: palette.fg),
+    );
+  }
+
+  /// Clean Summary category card (`12px` radius, `1px` border, category on left, tabular figure + optional drill-down chevron on right).
+  static Widget summaryCategoryCard({
+    required String title,
+    required String valueText,
+    required Color semanticColor,
+    bool isZero = false,
+    bool hasDrillDown = false,
+    bool isExpanded = false,
+    VoidCallback? onTap,
+    EdgeInsetsGeometry margin = const EdgeInsets.only(bottom: cardGap),
+    Widget? expandedChild,
+  }) {
+    return card(
+      margin: margin,
+      padding: EdgeInsets.zero,
+      clip: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(cardRadius),
+            hoverColor: textPrimary.withValues(alpha: 0.02),
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 54),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: textPrimary,
+                        letterSpacing: -0.1,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    valueText,
+                    textAlign: TextAlign.right,
+                    style: figure(
+                      color: semanticColor,
+                      isZero: isZero,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (hasDrillDown) ...[
+                    const SizedBox(width: 6),
+                    AnimatedRotation(
+                      turns: isExpanded ? 0.25 : 0.0,
+                      duration: const Duration(milliseconds: 200),
+                      child: const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (expandedChild != null)
+            AnimatedCrossFade(
+              duration: const Duration(milliseconds: 200),
+              crossFadeState: isExpanded
+                  ? CrossFadeState.showSecond
+                  : CrossFadeState.showFirst,
+              firstChild: const SizedBox.shrink(),
+              secondChild: expandedChild,
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Renders widgets in 1 column below 960px or a balanced multi-column row list at >= 960px.
+  static Widget responsiveCardGridList({
+    required double availableWidth,
+    required List<Widget> items,
+    int tabletColumns = 2,
+    int desktopColumns = 3,
+    double spacing = 12,
+    Widget? header,
+    EdgeInsetsGeometry padding = const EdgeInsets.only(top: 2, bottom: 16),
+  }) {
+    final int cols = availableWidth >= 1240
+        ? desktopColumns
+        : (availableWidth >= desktopBreakpoint ? tabletColumns : 1);
+
+    if (cols == 1) {
+      return ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: padding,
+        itemCount: items.length + (header != null ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (header != null && index == 0) return header;
+          return items[index - (header != null ? 1 : 0)];
+        },
+      );
+    }
+
+    final int rowCount = (items.length / cols).ceil();
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      itemCount: count,
-      itemBuilder: (_, __) => card(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      padding: padding,
+      itemCount: rowCount + (header != null ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (header != null && index == 0) return header;
+        final int rowIdx = index - (header != null ? 1 : 0);
+        final int start = rowIdx * cols;
+
+        return Padding(
+          padding: EdgeInsets.only(bottom: spacing),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (int c = 0; c < cols; c++) ...[
+                if (c > 0) SizedBox(width: spacing),
+                Expanded(
+                  child: start + c < items.length
+                      ? items[start + c]
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  static Widget _skeletonCard() => card(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -322,6 +620,23 @@ class ReportStyles {
             ),
           ],
         ),
+      );
+
+  /// Clean skeleton placeholders while report data is loading.
+  static Widget skeletonList({int count = 3}) {
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      itemCount: count,
+      itemBuilder: (_, __) => _skeletonCard(),
+    );
+  }
+
+  /// Sliver variant of [skeletonList] for [CustomScrollView] report bodies.
+  static Widget skeletonSliver({int count = 3}) {
+    return SliverList(
+      delegate: SliverChildBuilderDelegate(
+        (_, __) => _skeletonCard(),
+        childCount: count,
       ),
     );
   }

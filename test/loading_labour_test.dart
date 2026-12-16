@@ -308,8 +308,12 @@ void main() {
       expect(find.text('Material Outward (Loading)'), findsNothing);
       expect(find.text('Combined'), findsNothing);
 
-      // Switch to Detailed -> shows transaction row card
+      // Switch to Detailed via compact Filters bottom sheet -> shows transaction row card
+      await tester.tap(find.text('Filters'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Detailed'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Apply'));
       await tester.pumpAndSettle();
       expect(find.text('MS PIPE • 15 NB'), findsOneWidget);
       expect(find.text('IN'), findsOneWidget);
@@ -489,11 +493,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Zero ₹0 pills mute to #94A3B8 with tabularFigures enabled
+        // Zero ₹0 pills mute to #64748B with tabularFigures enabled
         final zeroRupeeTexts = tester.widgetList<Text>(find.text('₹0'));
         expect(zeroRupeeTexts, isNotEmpty);
         for (final t in zeroRupeeTexts) {
-          expect(t.style?.color, const Color(0xFF94A3B8));
+          expect(t.style?.color, const Color(0xFF64748B));
           expect(
             t.style?.fontFeatures,
             contains(const FontFeature.tabularFigures()),
