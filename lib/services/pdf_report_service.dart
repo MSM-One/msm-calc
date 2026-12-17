@@ -12,13 +12,14 @@ import '../utils/file_download_helper.dart' as download_helper;
 
 import '../utils/formatters.dart';
 
-import '../constants/loading_rates.dart';
+import '../models/loading_labour_pdf_model.dart';
 import '../models/report_models.dart';
 import '../models/stock_models.dart';
 import '../services/data_repository.dart';
 import '../services/loading_labour_calculator.dart';
 import '../utils/sorting_utils.dart';
 import '../utils/item_order_util.dart';
+import '../utils/report_filename.dart';
 
 class PdfReportService {
   static final PdfColor logoRed = PdfColor.fromHex('#C61A22');
@@ -4133,6 +4134,7 @@ class PdfReportService {
     required DateTime currentDate,
     DateTime? startDate,
     DateTime? endDate,
+    String? filename,
   }) async {
     final doc = _createDocument();
     final logo = await _loadLogo();
@@ -4504,15 +4506,19 @@ class PdfReportService {
     );
 
     final bytes = await doc.save();
-    final filename =
-        "MSM_Stock_Ledger_${DateFormat('yyyyMMdd').format(currentDate)}.pdf";
+    final effectiveFilename = filename ??
+        ReportFilename.build(
+          tabId: 'ledger',
+          startDate: startDate ?? currentDate,
+          endDate: endDate ?? currentDate,
+        );
 
     if (kIsWeb) {
-      download_helper.downloadFile(bytes, filename);
+      download_helper.downloadFile(bytes, effectiveFilename);
     } else {
       final directory = await getExternalStorageDirectory() ??
           await getApplicationDocumentsDirectory();
-      final file = File("${directory.path}/$filename");
+      final file = File("${directory.path}/$effectiveFilename");
       await file.writeAsBytes(bytes);
       await Share.shareXFiles([XFile(file.path)], text: 'Stock Ledger Report');
     }
@@ -4525,309 +4531,640 @@ class PdfReportService {
     required String location,
     required String movementFilter, // 'All' | 'Inward' | 'Outward'
     required bool isDetailed,
+    String searchQuery = '',
   }) async {
     final doc = _createDocument();
     final now = DateTime.now();
-    final df = DateFormat('dd MMM yyyy');
-    final rowDf = DateFormat('dd/MM hh:mm a');
-    final generatedDf = DateFormat('dd MMM yyyy, hh:mm a');
+    final generatedDf = DateFormat('d MMM yyyy, hh:mm a');
+    final PdfColor charcoal = PdfColor.fromHex('#1F2937');
+    final PdfColor borderGrey = PdfColor.fromHex('#CBD5E1');
+    final PdfColor surfaceLight = PdfColor.fromHex('#F8FAFC');
+    final PdfColor headingFill = PdfColor.fromHex('#F1F5F9');
 
-    final bool isSameDay = startDate.year == endDate.year &&
-        startDate.month == endDate.month &&
-        startDate.day == endDate.day;
-    final String dateRangeStr = isSameDay
-        ? df.format(startDate)
-        : '${df.format(startDate)} - ${df.format(endDate)}';
-    final String locationStr =
-        location.toUpperCase() == 'ALL' ? 'All' : location.toUpperCase();
-    final String viewStr = isDetailed ? 'Detailed' : 'Summary';
-    final String normMove = movementFilter.trim().toLowerCase();
-    final bool showSplit = normMove == 'all';
-
-    String fmtRs(double amount) =>
-        LoadingRates.formatRupees(amount, symbol: 'Rs. ');
-
-    final List<List<String>> tableData = [];
-    if (isDetailed) {
-      for (final line in result.lines) {
-        final String methodStr;
-        final String rateStr;
-        final String chargeStr;
-        final double qtyForRow;
-        if (line.isNotSpecified) {
-          methodStr = 'NOT SET';
-          rateStr = '-';
-          chargeStr = '-';
-          qtyForRow = line.qtyMt;
-        } else if (line.handMt > 0.0001 && line.craneMt > 0.0001) {
-          methodStr = 'Hand+Crane';
-          rateStr =
-              '${LoadingRates.handRatePerMt.toStringAsFixed(0)}/${LoadingRates.craneRatePerMt.toStringAsFixed(0)}';
-          chargeStr = fmtRs(line.totalCharge);
-          qtyForRow = line.handMt + line.craneMt;
-        } else if (line.handMt > 0.0001) {
-          methodStr = 'Hand';
-          rateStr = LoadingRates.handRatePerMt.toStringAsFixed(0);
-          chargeStr = fmtRs(line.handCharge);
-          qtyForRow = line.handMt;
-        } else {
-          methodStr = 'Crane';
-          rateStr = LoadingRates.craneRatePerMt.toStringAsFixed(0);
-          chargeStr = fmtRs(line.craneCharge);
-          qtyForRow = line.craneMt;
-        }
-
-        tableData.add([
-          rowDf.format(line.dateTime.toLocal()),
-          '${line.materialName.toUpperCase()} - ${line.size}',
-          line.location,
-          line.direction,
-          methodStr,
-          qtyForRow.toStringAsFixed(3),
-          rateStr,
-          chargeStr,
-        ]);
-      }
-    } else {
-      final String dirLabel =
-          normMove == 'inward' ? 'IN' : (normMove == 'outward' ? 'OUT' : 'ALL');
-      for (final mat in result.byMaterial) {
-        if (mat.handMt > 0.0001) {
-          tableData.add([
-            dateRangeStr,
-            mat.materialName.toUpperCase(),
-            locationStr,
-            dirLabel,
-            'Hand',
-            mat.handMt.toStringAsFixed(3),
-            LoadingRates.handRatePerMt.toStringAsFixed(0),
-            fmtRs(mat.handCharge),
-          ]);
-        }
-        if (mat.craneMt > 0.0001) {
-          tableData.add([
-            dateRangeStr,
-            mat.materialName.toUpperCase(),
-            locationStr,
-            dirLabel,
-            'Crane',
-            mat.craneMt.toStringAsFixed(3),
-            LoadingRates.craneRatePerMt.toStringAsFixed(0),
-            fmtRs(mat.craneCharge),
-          ]);
-        }
-        if (mat.notSpecifiedMt > 0.0001) {
-          tableData.add([
-            dateRangeStr,
-            mat.materialName.toUpperCase(),
-            locationStr,
-            dirLabel,
-            'NOT SET',
-            mat.notSpecifiedMt.toStringAsFixed(3),
-            '-',
-            '-',
-          ]);
-        }
-      }
-    }
-
-    // Grand total row inside table (charged MT & charged labour)
-    tableData.add([
-      'GRAND TOTAL',
-      '',
-      '',
-      '',
-      '',
-      result.combined.totalMt.toStringAsFixed(3),
-      '',
-      fmtRs(result.combined.totalCharge),
-    ]);
-
-    final int grandRowIdx =
-        tableData.length; // +1 header row = tableData.length
+    final model = LoadingLabourPdfModel.fromResult(
+      result: result,
+      startDate: startDate,
+      endDate: endDate,
+      location: location,
+      movementFilter: movementFilter,
+      isDetailed: isDetailed,
+      searchQuery: searchQuery,
+    );
 
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.symmetric(horizontal: 22, vertical: 20),
         header: (context) => _buildLoadingReportHeader(),
-        build: (context) {
-          return [
-            // Info lines
-            pw.Container(
-              padding:
-                  const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: pw.BoxDecoration(
-                color: PdfColor.fromHex('#F8FAFC'),
-                borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
-                border: pw.Border.all(
-                    color: PdfColor.fromHex('#CBD5E1'), width: 0.5),
-              ),
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  pw.Row(
-                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                    children: [
-                      pw.Text('Date Range: $dateRangeStr',
-                          style: const pw.TextStyle(fontSize: 8.5)),
-                      pw.Text('Location: $locationStr',
-                          style: const pw.TextStyle(fontSize: 8.5)),
-                      pw.Text('Filter: $movementFilter',
-                          style: const pw.TextStyle(fontSize: 8.5)),
-                      pw.Text('View: $viewStr',
-                          style: const pw.TextStyle(fontSize: 8.5)),
-                    ],
-                  ),
-                  pw.SizedBox(height: 3),
-                  pw.Text('Generated on: ${generatedDf.format(now)}',
-                      style: const pw.TextStyle(
-                          fontSize: 7.5, color: PdfColors.grey700)),
-                ],
-              ),
+        build: (context) => [
+          // Scope & generation metadata
+          pw.Container(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: pw.BoxDecoration(
+              color: surfaceLight,
+              borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+              border: pw.Border.all(color: borderGrey, width: 0.5),
             ),
-            pw.SizedBox(height: 8),
-
-            // Summary Box
-            pw.Container(
-              padding: const pw.EdgeInsets.all(10),
-              decoration: pw.BoxDecoration(
-                color: PdfColor.fromHex('#F1F5F9'),
-                borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
-                border: pw.Border.all(
-                    color: PdfColor.fromHex('#94A3B8'), width: 0.6),
-              ),
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  pw.Row(
-                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                    children: [
-                      pw.Text(
-                        'Hand (@ Rs.${LoadingRates.handRatePerMt.toStringAsFixed(0)}/MT): ${result.combined.handMt.toStringAsFixed(3)} MT (${fmtRs(result.combined.handCharge)})',
-                        style: pw.TextStyle(
-                            fontSize: 8.5, fontWeight: pw.FontWeight.bold),
-                      ),
-                      pw.Text(
-                        'Crane (@ Rs.${LoadingRates.craneRatePerMt.toStringAsFixed(0)}/MT): ${result.combined.craneMt.toStringAsFixed(3)} MT (${fmtRs(result.combined.craneCharge)})',
-                        style: pw.TextStyle(
-                            fontSize: 8.5, fontWeight: pw.FontWeight.bold),
-                      ),
-                      pw.Text(
-                        'Total Labour: ${fmtRs(result.combined.totalCharge)}',
-                        style: pw.TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: pw.FontWeight.bold,
-                          color: logoRed,
-                        ),
-                      ),
-                    ],
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  model.scopeLine,
+                  style: pw.TextStyle(
+                    fontSize: 8.5,
+                    fontWeight: pw.FontWeight.bold,
+                    color: charcoal,
                   ),
-                  if (showSplit) ...[
-                    pw.SizedBox(height: 4),
-                    pw.Row(
-                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                      children: [
-                        pw.Text(
-                          'Inward (Unloading): Hand ${result.inward.handMt.toStringAsFixed(3)} MT (${fmtRs(result.inward.handCharge)}) | Crane ${result.inward.craneMt.toStringAsFixed(3)} MT (${fmtRs(result.inward.craneCharge)}) | Total ${fmtRs(result.inward.totalCharge)}',
-                          style: const pw.TextStyle(
-                              fontSize: 7.5, color: PdfColors.grey800),
-                        ),
-                      ],
+                ),
+                if (model.searchNote != null) ...[
+                  pw.SizedBox(height: 2),
+                  pw.Text(
+                    model.searchNote!,
+                    style: pw.TextStyle(
+                      fontSize: 8,
+                      color: PdfColor.fromHex('#334155'),
                     ),
-                    pw.SizedBox(height: 2),
-                    pw.Row(
-                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                      children: [
-                        pw.Text(
-                          'Outward (Loading): Hand ${result.outward.handMt.toStringAsFixed(3)} MT (${fmtRs(result.outward.handCharge)}) | Crane ${result.outward.craneMt.toStringAsFixed(3)} MT (${fmtRs(result.outward.craneCharge)}) | Total ${fmtRs(result.outward.totalCharge)}',
-                          style: const pw.TextStyle(
-                              fontSize: 7.5, color: PdfColors.grey800),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ],
-              ),
-            ),
-            pw.SizedBox(height: 10),
-
-            // Repeating-header table
-            pw.TableHelper.fromTextArray(
-              headers: const [
-                'Date',
-                'Material & Size',
-                'Location',
-                'IN/OUT',
-                'Method',
-                'Qty (MT)',
-                'Rate',
-                'Labour Rs.',
+                pw.SizedBox(height: 2),
+                pw.Text(
+                  'Generated on: ${generatedDf.format(now)}',
+                  style: const pw.TextStyle(
+                    fontSize: 7.5,
+                    color: PdfColors.grey700,
+                  ),
+                ),
               ],
-              data: tableData,
-              headerCount: 1,
-              border: pw.TableBorder.all(
-                  color: PdfColor.fromHex('#CBD5E1'), width: 0.5),
-              headerDecoration: pw.BoxDecoration(color: logoRed),
-              headerStyle: pw.TextStyle(
-                fontSize: 7.5,
-                fontWeight: pw.FontWeight.bold,
-                color: PdfColors.white,
-              ),
-              cellStyle: const pw.TextStyle(fontSize: 7.5),
-              cellPadding:
-                  const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3.5),
-              columnWidths: const {
-                0: pw.FlexColumnWidth(2.0),
-                1: pw.FlexColumnWidth(2.8),
-                2: pw.FlexColumnWidth(1.2),
-                3: pw.FlexColumnWidth(0.9),
-                4: pw.FlexColumnWidth(1.3),
-                5: pw.FlexColumnWidth(1.2),
-                6: pw.FlexColumnWidth(0.9),
-                7: pw.FlexColumnWidth(1.5),
-              },
-              cellAlignments: const {
-                0: pw.Alignment.centerLeft,
-                1: pw.Alignment.centerLeft,
-                2: pw.Alignment.center,
-                3: pw.Alignment.center,
-                4: pw.Alignment.center,
-                5: pw.Alignment.centerRight,
-                6: pw.Alignment.centerRight,
-                7: pw.Alignment.centerRight,
-              },
-              oddRowDecoration: pw.BoxDecoration(
-                color: PdfColor.fromHex('#F8FAFC'),
-              ),
-              rowDecoration: const pw.BoxDecoration(color: PdfColors.white),
-              cellDecoration: (index, data, rowNum) {
-                if (rowNum == grandRowIdx) {
-                  return pw.BoxDecoration(
-                    color: PdfColor.fromHex('#E2E8F0'),
-                  );
-                }
-                return const pw.BoxDecoration();
-              },
             ),
+          ),
+          pw.SizedBox(height: 8),
 
-            if (result.notSpecifiedCount > 0) ...[
-              pw.SizedBox(height: 8),
-              pw.Text(
-                'Note: ${result.notSpecifiedCount} entries (${result.notSpecifiedMt.toStringAsFixed(3)} MT) have no loading method and are excluded from the totals.',
-                style: const pw.TextStyle(
-                  fontSize: 7.5,
-                  color: PdfColors.grey700,
+          // Three boxes: TOTAL LABOUR (largest), HAND, CRANE
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Expanded(
+                flex: 14,
+                child: _buildLoadingKpiBox(
+                  box: model.totalBox,
+                  isPrimary: true,
+                  charcoal: charcoal,
+                  borderColor: charcoal,
+                  backgroundColor: surfaceLight,
+                ),
+              ),
+              pw.SizedBox(width: 8),
+              pw.Expanded(
+                flex: 10,
+                child: _buildLoadingKpiBox(
+                  box: model.handBox,
+                  isPrimary: false,
+                  charcoal: charcoal,
+                  borderColor: borderGrey,
+                  backgroundColor: PdfColors.white,
+                ),
+              ),
+              pw.SizedBox(width: 8),
+              pw.Expanded(
+                flex: 10,
+                child: _buildLoadingKpiBox(
+                  box: model.craneBox,
+                  isPrimary: false,
+                  charcoal: charcoal,
+                  borderColor: borderGrey,
+                  backgroundColor: PdfColors.white,
                 ),
               ),
             ],
-          ];
-        },
+          ),
+          pw.SizedBox(height: 6),
+
+          // Unloading vs Loading split line
+          pw.Text(
+            model.splitLine,
+            style: const pw.TextStyle(
+              fontSize: 8,
+              color: PdfColors.grey800,
+            ),
+          ),
+
+          if (model.unassignedNote != null) ...[
+            pw.SizedBox(height: 3),
+            pw.Text(
+              model.unassignedNote!,
+              style: const pw.TextStyle(
+                fontSize: 7.5,
+                color: PdfColors.grey700,
+              ),
+            ),
+          ],
+          pw.SizedBox(height: 10),
+
+          if (model.isDetailed)
+            _buildLoadingDetailedPdfTable(
+              model: model,
+              charcoal: charcoal,
+              borderGrey: borderGrey,
+              headingFill: headingFill,
+              surfaceLight: surfaceLight,
+            )
+          else
+            _buildLoadingSummaryPdfTable(
+              model: model,
+              charcoal: charcoal,
+              borderGrey: borderGrey,
+              surfaceLight: surfaceLight,
+            ),
+        ],
         footer: (context) => _buildProfessionalFooter(context, now),
       ),
     );
 
     return doc.save();
+  }
+
+  static pw.Widget _buildLoadingKpiBox({
+    required LoadingPdfKpiBox box,
+    required bool isPrimary,
+    required PdfColor charcoal,
+    required PdfColor borderColor,
+    required PdfColor backgroundColor,
+  }) {
+    return pw.Container(
+      constraints: const pw.BoxConstraints(minHeight: 52),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: pw.BoxDecoration(
+        color: backgroundColor,
+        borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+        border: pw.Border.all(
+          color: borderColor,
+          width: isPrimary ? 1.1 : 0.6,
+        ),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        mainAxisAlignment: pw.MainAxisAlignment.center,
+        children: [
+          pw.Text(
+            box.title,
+            style: pw.TextStyle(
+              fontSize: 7.5,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.grey700,
+            ),
+          ),
+          pw.SizedBox(height: 3),
+          pw.Text(
+            box.chargeText,
+            style: pw.TextStyle(
+              fontSize: isPrimary ? 12.5 : 10.5,
+              fontWeight: pw.FontWeight.bold,
+              color: charcoal,
+            ),
+          ),
+          pw.SizedBox(height: 2),
+          pw.Text(
+            box.mtText,
+            style: const pw.TextStyle(
+              fontSize: 8,
+              color: PdfColors.grey700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static pw.Widget _buildLoadingCell(
+    String text, {
+    pw.Alignment alignment = pw.Alignment.centerLeft,
+    pw.FontWeight fontWeight = pw.FontWeight.normal,
+    PdfColor color = PdfColors.black,
+    double fontSize = 8,
+    pw.EdgeInsets padding =
+        const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4.5),
+  }) {
+    return pw.Container(
+      alignment: alignment,
+      padding: padding,
+      child: pw.Text(
+        text,
+        style: pw.TextStyle(
+          fontSize: fontSize,
+          fontWeight: fontWeight,
+          color: color,
+        ),
+      ),
+    );
+  }
+
+  static pw.Widget _buildLoadingSummaryPdfTable({
+    required LoadingLabourPdfModel model,
+    required PdfColor charcoal,
+    required PdfColor borderGrey,
+    required PdfColor surfaceLight,
+  }) {
+    const columnWidths = <int, pw.TableColumnWidth>{
+      0: pw.FlexColumnWidth(2.4),
+      1: pw.FixedColumnWidth(68),
+      2: pw.FixedColumnWidth(68),
+      3: pw.FixedColumnWidth(68),
+      4: pw.FixedColumnWidth(84),
+    };
+
+    pw.TableRow buildHeaderRow() => pw.TableRow(
+          repeat: true,
+          decoration: pw.BoxDecoration(color: charcoal),
+          children: [
+            _buildLoadingCell('Material',
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+                fontSize: 8),
+            _buildLoadingCell('Hand MT',
+                alignment: pw.Alignment.centerRight,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+                fontSize: 8),
+            _buildLoadingCell('Crane MT',
+                alignment: pw.Alignment.centerRight,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+                fontSize: 8),
+            _buildLoadingCell('Total MT',
+                alignment: pw.Alignment.centerRight,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+                fontSize: 8),
+            _buildLoadingCell('Labour Rs.',
+                alignment: pw.Alignment.centerRight,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+                fontSize: 8),
+          ],
+        );
+
+    final List<pw.TableRow> tableRows = [buildHeaderRow()];
+    final rows = model.summaryRows;
+    final t = model.totalRow;
+
+    if (rows.isEmpty) {
+      // Single atomic TOTAL row when no materials exist
+      tableRows.add(
+        pw.TableRow(
+          decoration: pw.BoxDecoration(color: charcoal),
+          children: [
+            _buildLoadingCell('TOTAL',
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+                fontSize: 8),
+            _buildLoadingCell(t.handMtText,
+                alignment: pw.Alignment.centerRight,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+                fontSize: 8),
+            _buildLoadingCell(t.craneMtText,
+                alignment: pw.Alignment.centerRight,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+                fontSize: 8),
+            _buildLoadingCell(t.totalMtText,
+                alignment: pw.Alignment.centerRight,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+                fontSize: 8),
+            _buildLoadingCell(t.totalChargeText,
+                alignment: pw.Alignment.centerRight,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+                fontSize: 8),
+          ],
+        ),
+      );
+    } else {
+      for (int i = 0; i < rows.length - 1; i++) {
+        final r = rows[i];
+        tableRows.add(
+          pw.TableRow(
+            decoration: pw.BoxDecoration(
+              color: i.isOdd ? surfaceLight : PdfColors.white,
+            ),
+            children: [
+              _buildLoadingCell(r.materialName,
+                  fontWeight: pw.FontWeight.bold, color: charcoal),
+              _buildLoadingCell(r.handMtText,
+                  alignment: pw.Alignment.centerRight, color: charcoal),
+              _buildLoadingCell(r.craneMtText,
+                  alignment: pw.Alignment.centerRight, color: charcoal),
+              _buildLoadingCell(r.totalMtText,
+                  alignment: pw.Alignment.centerRight, color: charcoal),
+              _buildLoadingCell(r.labourChargeText,
+                  alignment: pw.Alignment.centerRight,
+                  fontWeight: pw.FontWeight.bold,
+                  color: charcoal),
+            ],
+          ),
+        );
+      }
+
+      // Pair final material row + TOTAL in one TableRow so TOTAL never orphans on a page.
+      final int lastIdx = rows.length - 1;
+      final last = rows[lastIdx];
+      final PdfColor lastBg = lastIdx.isOdd ? surfaceLight : PdfColors.white;
+
+      pw.Widget pairedCell(
+        String topText,
+        String bottomText, {
+        pw.Alignment alignment = pw.Alignment.centerLeft,
+        pw.FontWeight topWeight = pw.FontWeight.normal,
+      }) {
+        return pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+          mainAxisSize: pw.MainAxisSize.min,
+          children: [
+            pw.Container(
+              color: lastBg,
+              child: _buildLoadingCell(
+                topText,
+                alignment: alignment,
+                fontWeight: topWeight,
+                color: charcoal,
+              ),
+            ),
+            pw.Container(
+              color: charcoal,
+              child: _buildLoadingCell(
+                bottomText,
+                alignment: alignment,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+              ),
+            ),
+          ],
+        );
+      }
+
+      tableRows.add(
+        pw.TableRow(
+          children: [
+            pairedCell(last.materialName, 'TOTAL',
+                topWeight: pw.FontWeight.bold),
+            pairedCell(last.handMtText, t.handMtText,
+                alignment: pw.Alignment.centerRight),
+            pairedCell(last.craneMtText, t.craneMtText,
+                alignment: pw.Alignment.centerRight),
+            pairedCell(last.totalMtText, t.totalMtText,
+                alignment: pw.Alignment.centerRight),
+            pairedCell(last.labourChargeText, t.totalChargeText,
+                alignment: pw.Alignment.centerRight,
+                topWeight: pw.FontWeight.bold),
+          ],
+        ),
+      );
+    }
+
+    return pw.Table(
+      border: pw.TableBorder.all(color: borderGrey, width: 0.5),
+      columnWidths: columnWidths,
+      children: tableRows,
+    );
+  }
+
+  static pw.Widget _buildLoadingDetailedPdfTable({
+    required LoadingLabourPdfModel model,
+    required PdfColor charcoal,
+    required PdfColor borderGrey,
+    required PdfColor headingFill,
+    required PdfColor surfaceLight,
+  }) {
+    final List<String> headers = [
+      if (model.showDateColumn) 'Date',
+      'Size',
+      if (model.showLocationColumn) 'Location',
+      if (model.showDirectionColumn) 'IN/OUT',
+      'Method',
+      'Qty MT',
+      'Labour Rs.',
+    ];
+
+    final Map<int, pw.TableColumnWidth> columnWidths = {};
+    final List<bool> rightAligned = [];
+    int col = 0;
+    if (model.showDateColumn) {
+      columnWidths[col++] = const pw.FixedColumnWidth(72);
+      rightAligned.add(false);
+    }
+    columnWidths[col++] = const pw.FlexColumnWidth(2.2); // Size
+    rightAligned.add(false);
+    if (model.showLocationColumn) {
+      columnWidths[col++] = const pw.FixedColumnWidth(54);
+      rightAligned.add(false);
+    }
+    if (model.showDirectionColumn) {
+      columnWidths[col++] = const pw.FixedColumnWidth(38);
+      rightAligned.add(false);
+    }
+    columnWidths[col++] = const pw.FixedColumnWidth(66); // Method
+    rightAligned.add(false);
+    columnWidths[col++] = const pw.FixedColumnWidth(58); // Qty MT
+    rightAligned.add(true);
+    columnWidths[col++] = const pw.FixedColumnWidth(72); // Labour Rs.
+    rightAligned.add(true);
+
+    final int qtyColIdx = headers.length - 2;
+    final int chargeColIdx = headers.length - 1;
+
+    pw.TableRow buildHeaderRow() => pw.TableRow(
+          repeat: true,
+          decoration: pw.BoxDecoration(color: charcoal),
+          children: [
+            for (int cIdx = 0; cIdx < headers.length; cIdx++)
+              _buildLoadingCell(
+                headers[cIdx],
+                alignment: rightAligned[cIdx]
+                    ? pw.Alignment.centerRight
+                    : pw.Alignment.centerLeft,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+                fontSize: 7.5,
+                padding:
+                    const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+              ),
+          ],
+        );
+
+    final List<pw.TableRow> tableRows = [buildHeaderRow()];
+    final groups = model.detailedGroups;
+    final t = model.totalRow;
+
+    if (groups.isEmpty) {
+      tableRows.add(
+        pw.TableRow(
+          decoration: pw.BoxDecoration(color: charcoal),
+          children: [
+            for (int cIdx = 0; cIdx < headers.length; cIdx++)
+              _buildLoadingCell(
+                cIdx == 0
+                    ? 'TOTAL'
+                    : (cIdx == qtyColIdx
+                        ? t.totalMtText
+                        : (cIdx == chargeColIdx ? t.totalChargeText : '')),
+                alignment: rightAligned[cIdx]
+                    ? pw.Alignment.centerRight
+                    : pw.Alignment.centerLeft,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+                fontSize: 7.5,
+                padding:
+                    const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+              ),
+          ],
+        ),
+      );
+    } else {
+      for (int gIdx = 0; gIdx < groups.length; gIdx++) {
+        final group = groups[gIdx];
+        final bool isLastGroup = gIdx == groups.length - 1;
+
+        // Material heading row
+        tableRows.add(
+          pw.TableRow(
+            decoration: pw.BoxDecoration(color: headingFill),
+            children: [
+              for (int cIdx = 0; cIdx < headers.length; cIdx++)
+                _buildLoadingCell(
+                  cIdx == 0 ? group.materialName : '',
+                  fontWeight: pw.FontWeight.bold,
+                  color: charcoal,
+                  fontSize: 7.5,
+                  padding: const pw.EdgeInsets.symmetric(
+                      horizontal: 5, vertical: 3.5),
+                ),
+            ],
+          ),
+        );
+
+        for (int eIdx = 0; eIdx < group.entries.length; eIdx++) {
+          final e = group.entries[eIdx];
+          final List<String> vals = [
+            if (model.showDateColumn) e.dateText,
+            e.size,
+            if (model.showLocationColumn) e.location,
+            if (model.showDirectionColumn) e.direction,
+            e.methodLabel,
+            e.qtyMtText,
+            e.labourChargeText,
+          ];
+          tableRows.add(
+            pw.TableRow(
+              decoration: pw.BoxDecoration(
+                color: eIdx.isOdd ? surfaceLight : PdfColors.white,
+              ),
+              children: [
+                for (int cIdx = 0; cIdx < vals.length; cIdx++)
+                  _buildLoadingCell(
+                    vals[cIdx],
+                    alignment: rightAligned[cIdx]
+                        ? pw.Alignment.centerRight
+                        : pw.Alignment.centerLeft,
+                    fontWeight: cIdx == chargeColIdx
+                        ? pw.FontWeight.bold
+                        : pw.FontWeight.normal,
+                    color: charcoal,
+                    fontSize: 7.5,
+                    padding: const pw.EdgeInsets.symmetric(
+                        horizontal: 5, vertical: 3.2),
+                  ),
+              ],
+            ),
+          );
+        }
+
+        // Subtotal row (and on the very last group, pair Subtotal + TOTAL atomically)
+        final List<String> subVals = List.generate(headers.length, (cIdx) {
+          if (cIdx == 0) return 'Subtotal (${group.materialName})';
+          if (cIdx == qtyColIdx) return group.subtotalMtText;
+          if (cIdx == chargeColIdx) return group.subtotalChargeText;
+          return '';
+        });
+
+        if (!isLastGroup) {
+          tableRows.add(
+            pw.TableRow(
+              decoration: pw.BoxDecoration(color: surfaceLight),
+              children: [
+                for (int cIdx = 0; cIdx < subVals.length; cIdx++)
+                  _buildLoadingCell(
+                    subVals[cIdx],
+                    alignment: rightAligned[cIdx]
+                        ? pw.Alignment.centerRight
+                        : pw.Alignment.centerLeft,
+                    fontWeight: pw.FontWeight.bold,
+                    color: charcoal,
+                    fontSize: 7.5,
+                    padding: const pw.EdgeInsets.symmetric(
+                        horizontal: 5, vertical: 3.5),
+                  ),
+              ],
+            ),
+          );
+        } else {
+          final List<String> totalVals = List.generate(headers.length, (cIdx) {
+            if (cIdx == 0) return 'TOTAL';
+            if (cIdx == qtyColIdx) return t.totalMtText;
+            if (cIdx == chargeColIdx) return t.totalChargeText;
+            return '';
+          });
+
+          tableRows.add(
+            pw.TableRow(
+              children: [
+                for (int cIdx = 0; cIdx < headers.length; cIdx++)
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                    mainAxisSize: pw.MainAxisSize.min,
+                    children: [
+                      pw.Container(
+                        color: surfaceLight,
+                        child: _buildLoadingCell(
+                          subVals[cIdx],
+                          alignment: rightAligned[cIdx]
+                              ? pw.Alignment.centerRight
+                              : pw.Alignment.centerLeft,
+                          fontWeight: pw.FontWeight.bold,
+                          color: charcoal,
+                          fontSize: 7.5,
+                          padding: const pw.EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 3.5),
+                        ),
+                      ),
+                      pw.Container(
+                        color: charcoal,
+                        child: _buildLoadingCell(
+                          totalVals[cIdx],
+                          alignment: rightAligned[cIdx]
+                              ? pw.Alignment.centerRight
+                              : pw.Alignment.centerLeft,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.white,
+                          fontSize: 7.5,
+                          padding: const pw.EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 4),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          );
+        }
+      }
+    }
+
+    return pw.Table(
+      border: pw.TableBorder.all(color: borderGrey, width: 0.5),
+      columnWidths: columnWidths,
+      children: tableRows,
+    );
   }
 
   static pw.Widget _buildLoadingReportHeader() {

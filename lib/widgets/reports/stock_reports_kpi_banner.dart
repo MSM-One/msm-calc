@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../constants/loading_rates.dart';
 import '../../services/loading_labour_calculator.dart';
 import '../../utils/formatters.dart';
+import 'loading_labour_format.dart';
 import 'report_styles.dart';
 
 /// Compact single-row KPI ribbon for Stock & Inventory Reports.
@@ -87,7 +88,7 @@ class StockReportsKpiBanner extends StatelessWidget {
 
     return [
       _buildMetricPill(
-        label: 'Total Labour',
+        label: LoadingLabourFormat.totalLabourLabel,
         value: LoadingRates.formatRupees(c.totalCharge),
         semanticColor: ReportStyles.textPrimary,
         isZero: totalZero,

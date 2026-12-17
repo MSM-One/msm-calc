@@ -2,16 +2,20 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:msm_calc/constants/loading_rates.dart';
 import 'package:msm_calc/models/report_models.dart';
 import 'package:msm_calc/models/stock_models.dart';
 import 'package:msm_calc/providers/reports_controller.dart';
 import 'package:msm_calc/services/data_repository.dart';
+import 'package:msm_calc/services/loading_labour_calculator.dart';
 import 'package:provider/provider.dart';
 import 'package:msm_calc/utils/formatters.dart';
 import 'package:msm_calc/utils/item_order_util.dart';
 import 'package:msm_calc/widgets/reports/desktop_reports_layout.dart';
 import 'package:msm_calc/widgets/reports/enterprise_stock_movement_table.dart';
+import 'package:msm_calc/widgets/reports/loading_labour_desktop_table.dart';
 import 'package:msm_calc/widgets/reports/mobile_reports_layout.dart';
+import 'package:msm_calc/widgets/reports/report_filters_panel.dart';
 import 'package:msm_calc/widgets/reports/report_styles.dart';
 import 'package:msm_calc/widgets/reports/reports_sub_tab_bar.dart';
 import 'package:msm_calc/widgets/reports/stock_reports_kpi_banner.dart';
@@ -2247,6 +2251,7 @@ void main() {
   group('Stage B Mobile Responsive Reports Layout (<960px) Tests', () {
     setUp(() {
       StockLedgerScreen.debugFetchCount = 0;
+      ReportsController.debugLoadingPdfExportCount = 0;
     });
 
     List<StockTransaction> buildSampleTransactions({
@@ -2623,6 +2628,7 @@ void main() {
   group('Stage C Desktop Responsive Reports Layout (>=960px) Tests', () {
     setUp(() {
       StockLedgerScreen.debugFetchCount = 0;
+      ReportsController.debugLoadingPdfExportCount = 0;
     });
 
     List<StockTransaction> buildDesktopTransactions({
@@ -2847,6 +2853,7 @@ void main() {
   group('Stage C Hardening Pass Verification Tests', () {
     setUp(() {
       StockLedgerScreen.debugFetchCount = 0;
+      ReportsController.debugLoadingPdfExportCount = 0;
     });
 
     List<StockTransaction> buildHardeningTransactions() {
@@ -3399,6 +3406,7 @@ void main() {
       () {
     setUp(() {
       StockLedgerScreen.debugFetchCount = 0;
+      ReportsController.debugLoadingPdfExportCount = 0;
     });
 
     List<StockTransaction> buildMovementAlignmentTransactions() {
@@ -3629,6 +3637,7 @@ void main() {
   group('Mobile-Only Non-Moving Empty vs. Error State Tests (<960px)', () {
     setUp(() {
       StockLedgerScreen.debugFetchCount = 0;
+      ReportsController.debugLoadingPdfExportCount = 0;
     });
 
     testWidgets(
@@ -3678,6 +3687,467 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Retry'), findsNothing);
+    });
+  });
+
+  group('Loading & Labour Desktop Table & Shared Formatting Tests', () {
+    setUp(() {
+      StockLedgerScreen.debugFetchCount = 0;
+      ReportsController.debugLoadingPdfExportCount = 0;
+    });
+
+    List<StockTransaction> buildLoadingParityTransactions({
+      bool includeUnassigned = true,
+      int extraMaterialCount = 0,
+    }) {
+      final now = DateTime.now();
+      final list = <StockTransaction>[
+        // Inward Hand: 10.000 MT -> ₹2,000, Crane: 0
+        StockTransaction(
+          txnId: 'TXN-L-1',
+          dateTime: now,
+          itemName: 'MS Pipe',
+          size: '15 NB',
+          type: 'IN',
+          qtyMT: 10.000,
+          location: 'YARD',
+          category: 'MS Pipe',
+          handMT: 10.000,
+          craneMT: 0.0,
+        ),
+        // Outward Crane (fractional charge: 0.125 * 100 = 12.5 -> rounds ₹13)
+        StockTransaction(
+          txnId: 'TXN-L-2',
+          dateTime: now.subtract(const Duration(minutes: 10)),
+          itemName: 'MS Angle',
+          size: '25x3',
+          type: 'OUT',
+          qtyMT: 0.125,
+          location: 'FACTORY',
+          category: 'MS Angle',
+          handMT: 0.0,
+          craneMT: 0.125,
+        ),
+      ];
+      if (includeUnassigned) {
+        list.add(
+          StockTransaction(
+            txnId: 'TXN-L-UNSET',
+            dateTime: now.subtract(const Duration(minutes: 20)),
+            itemName: 'Sqr Bar',
+            size: '12mm',
+            type: 'IN',
+            qtyMT: 4.500,
+            location: 'YARD',
+            category: 'Sqr Bar',
+            handMT: 0.0,
+            craneMT: 0.0,
+          ),
+        );
+      }
+      for (int i = 0; i < extraMaterialCount; i++) {
+        list.add(
+          StockTransaction(
+            txnId: 'TXN-L-EXTRA-$i',
+            dateTime: now.subtract(Duration(minutes: 30 + i)),
+            itemName: 'Extra Mat ${i.toString().padLeft(2, '0')}',
+            size: '20x20',
+            type: i.isEven ? 'IN' : 'OUT',
+            qtyMT: 1.000,
+            location: 'YARD',
+            category: 'Extra Mat ${i.toString().padLeft(2, '0')}',
+            handMT: 1.000,
+            craneMT: 0.0,
+          ),
+        );
+      }
+      return list;
+    }
+
+    testWidgets(
+        'Parity (raw sums), Unassigned subline/card agreement, active Search filtering, and Mobile vs Desktop total match',
+        (tester) async {
+      final prevTxns = List<StockTransaction>.from(
+          DataRepository.allTransactionsNotifier.value);
+      final dataset = buildLoadingParityTransactions(includeUnassigned: true);
+      DataRepository.allTransactionsNotifier.value = dataset;
+      addTearDown(() {
+        DataRepository.allTransactionsNotifier.value = prevTxns;
+        tester.binding.setSurfaceSize(null);
+      });
+
+      final expected = LoadingLabourCalculator.calculate(dataset);
+      // Verify calculator raw totals agree across Activity & Material sums
+      expect(
+        expected.inward.totalCharge + expected.outward.totalCharge,
+        closeTo(expected.combined.totalCharge, 0.0001),
+      );
+      expect(
+        expected.byMaterial.fold<double>(0.0, (s, m) => s + m.totalCharge),
+        closeTo(expected.combined.totalCharge, 0.0001),
+      );
+      expect(
+        expected.combined.totalMt,
+        closeTo(expected.combined.handMt + expected.combined.craneMt, 0.0001),
+      );
+      expect(expected.notSpecifiedCount, 1);
+
+      await tester.binding.setSurfaceSize(const Size(1280, 720));
+      await tester.pumpWidget(
+        const MaterialApp(
+          key: ValueKey('loading_parity_desktop'),
+          home: ReportsDashboardScreen(initialTabId: 'loading'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // KPI Total labour card & Unassigned card agreement
+      final String formattedTotal =
+          LoadingRates.formatRupees(expected.combined.totalCharge);
+      final Finder totalCard =
+          find.byKey(const Key('loading_labour_total_qty_bottom_bar'));
+      expect(totalCard, findsOneWidget);
+      expect(
+        find.descendant(of: totalCard, matching: find.text('Total labour')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: totalCard, matching: find.text(formattedTotal)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: totalCard,
+          matching: find.text('3 entries · 10.125 MT labour'),
+        ),
+        findsOneWidget,
+      );
+
+      // Unassigned method card shows amber warning state + agrees on 4.500 MT · 1 entries
+      expect(find.text('Unassigned method'), findsOneWidget);
+      expect(find.text('4.500 MT · 1 entries'), findsOneWidget);
+      expect(find.byIcon(Icons.warning_amber_rounded), findsWidgets);
+
+      // Footer total matches KPI & raw sum
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('loading_desktop_footer_total')),
+          matching: find.text(formattedTotal),
+        ),
+        findsOneWidget,
+      );
+
+      // Search filters rows & footer/KPI consistently
+      final Finder desktopSearch = find.descendant(
+        of: find.byType(DesktopReportsLayout),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(desktopSearch, 'MS Pipe');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+
+      final filteredExpected = LoadingLabourCalculator.calculate(
+        dataset,
+        searchQuery: 'MS Pipe',
+      );
+      final String filteredRs =
+          LoadingRates.formatRupees(filteredExpected.combined.totalCharge);
+      expect(
+        find.descendant(of: totalCard, matching: find.text(filteredRs)),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('loading_footer_total_rs')))
+            .data,
+        filteredRs,
+      );
+      expect(find.text('MS ANGLE'), findsNothing);
+
+      // Mobile (< 960px) renders matching total for the full dataset
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      await tester.pumpWidget(
+        const MaterialApp(
+          key: ValueKey('loading_parity_mobile'),
+          home: ReportsDashboardScreen(initialTabId: 'loading'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(MobileReportsLayout), findsOneWidget);
+      expect(find.text(formattedTotal), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.text('Unassigned method'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(CustomScrollView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(find.text('Unassigned method'), findsOneWidget);
+      expect(find.text('Combined'), findsNothing);
+      expect(find.text('Not specified'), findsNothing);
+    });
+
+    testWidgets(
+        'Zero values render em-dash with zero semantics, MT/₹ appear in separate cells, group dots and Activity/Material labels render cleanly',
+        (tester) async {
+      final prevTxns = List<StockTransaction>.from(
+          DataRepository.allTransactionsNotifier.value);
+      DataRepository.allTransactionsNotifier.value =
+          buildLoadingParityTransactions(includeUnassigned: false);
+      addTearDown(() {
+        DataRepository.allTransactionsNotifier.value = prevTxns;
+        tester.binding.setSurfaceSize(null);
+      });
+
+      final SemanticsHandle semanticsHandle = tester.ensureSemantics();
+      try {
+        await tester.binding.setSurfaceSize(const Size(1280, 720));
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: ReportsDashboardScreen(initialTabId: 'loading'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Section & group labels
+        expect(find.text('BY ACTIVITY'), findsOneWidget);
+        expect(find.text('Activity'), findsOneWidget);
+        expect(find.text('BY MATERIAL'), findsOneWidget);
+        expect(find.text('Material'), findsOneWidget);
+        expect(find.text('Group / Material'), findsNothing);
+        expect(find.text('Combined'), findsNothing);
+        expect(find.text('Not specified'), findsNothing);
+        expect(LoadingRates.rateLabel('Hand'), 'Hand (₹200/MT)');
+        expect(find.text(LoadingRates.rateLabel('Hand')), findsWidgets);
+        expect(find.text(LoadingRates.rateLabel('Crane')), findsWidgets);
+
+        // Zero cells display '—' with 'zero' semantics; MS PIPE has Crane = 0 -> '—'
+        expect(find.text('—'), findsWidgets);
+        expect(find.bySemanticsLabel('zero'), findsWidgets);
+
+        // MT & ₹ values appear in separate Text cells within the table with tabularFigures & neutral styling
+        final Finder tableFinder =
+            find.byKey(const Key('desktop_table_loading'));
+        final Text msPipeMt = tester.widget<Text>(
+          find.descendant(of: tableFinder, matching: find.text('10.000')).first,
+        );
+        final Text msPipeRs = tester.widget<Text>(
+          find.descendant(of: tableFinder, matching: find.text('₹2,000')).first,
+        );
+        expect(msPipeMt.style?.color, ReportStyles.zeroMuted);
+        expect(msPipeMt.style?.fontWeight, FontWeight.w400);
+        expect(msPipeMt.style?.fontFeatures,
+            contains(const FontFeature.tabularFigures()));
+        expect(msPipeRs.style?.color, ReportStyles.textPrimary);
+        expect(msPipeRs.style?.fontWeight, FontWeight.w600);
+        expect(msPipeRs.style?.fontFeatures,
+            contains(const FontFeature.tabularFigures()));
+
+        // Unassigned card neutral at 0 count (no warning icon inside the Unassigned card)
+        expect(find.text('0.000 MT · 0 entries'), findsOneWidget);
+        final Finder unassignedCard = find.ancestor(
+          of: find.text('Unassigned method'),
+          matching: find.byType(Tooltip),
+        );
+        expect(
+          find.descendant(
+            of: unassignedCard,
+            matching: find.byIcon(Icons.warning_amber_rounded),
+          ),
+          findsNothing,
+        );
+      } finally {
+        semanticsHandle.dispose();
+      }
+    });
+
+    testWidgets(
+        'Scroll & sticky footer with 40+ materials, shared right-edge alignment, wide/narrow threshold boundary, and 1.3x text scale zero overflow',
+        (tester) async {
+      final prevTxns = List<StockTransaction>.from(
+          DataRepository.allTransactionsNotifier.value);
+      DataRepository.allTransactionsNotifier.value =
+          buildLoadingParityTransactions(
+              includeUnassigned: false, extraMaterialCount: 42);
+      addTearDown(() {
+        DataRepository.allTransactionsNotifier.value = prevTxns;
+        tester.binding.setSurfaceSize(null);
+      });
+
+      await tester.binding.setSurfaceSize(const Size(1280, 720));
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: ReportsDashboardScreen(initialTabId: 'loading'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Scrollbar thumbVisibility == true on desktop Loading table
+      final Scrollbar loadingScrollbar =
+          tester.widget<Scrollbar>(find.byType(Scrollbar).last);
+      expect(loadingScrollbar.thumbVisibility, isTrue);
+
+      // Right-edge alignment across header, first data row, and pinned footer Total ₹
+      final double headerRight = tester
+          .getTopRight(find.byKey(const Key('loading_header_total_rs')))
+          .dx;
+      final double footerRight = tester
+          .getTopRight(find.byKey(const Key('loading_footer_total_rs')))
+          .dx;
+      final Finder firstRow = find.descendant(
+        of: find.byKey(const Key('desktop_table_loading')),
+        matching: find.byType(HoverTableRow),
+      );
+      final Finder firstRowTextFinder = find.descendant(
+        of: firstRow.first,
+        matching: find.byType(Text),
+      );
+      final double firstRowLastCellRight =
+          tester.getTopRight(firstRowTextFinder.last).dx;
+      expect(headerRight, closeTo(footerRight, 0.01));
+      expect(firstRowLastCellRight, closeTo(footerRight, 0.01));
+
+      // Sticky footer stays visible and pinned while scrolling 40+ materials
+      final Rect footerRectBefore =
+          tester.getRect(find.byKey(const Key('loading_desktop_footer_total')));
+      await tester.drag(find.byKey(const Key('desktop_table_loading')),
+          const Offset(0, -400));
+      await tester.pumpAndSettle();
+      final ScrollableState tableScrollable = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byKey(const Key('desktop_table_loading')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(tableScrollable.position.pixels, greaterThan(0.0));
+      expect(
+        tester.getRect(find.byKey(const Key('loading_desktop_footer_total'))),
+        footerRectBefore,
+      );
+
+      // Wide (1920x1080) & threshold boundary check:
+      // chrome width = 320 (sidebar) + 1 (divider) + 40 (margin) + 2 (border) = 363.0
+      const double thresholdWindow =
+          LoadingLabourDesktopTable.widePaneThreshold + 363.0;
+      await tester.binding.setSurfaceSize(const Size(1920, 1080));
+      await tester.pumpAndSettle();
+      expect(find.text('MT'), findsNWidgets(3));
+      expect(tester.takeException(), isNull);
+
+      // Just above threshold -> 6 numeric columns (3 MT sub-headers)
+      await tester.binding.setSurfaceSize(const Size(thresholdWindow + 2, 720));
+      await tester.pumpAndSettle();
+      expect(find.text('MT'), findsNWidgets(3));
+      expect(tester.takeException(), isNull);
+
+      // Just below threshold -> narrow 3-column two-line mode (no MT sub-headers)
+      await tester.binding.setSurfaceSize(const Size(thresholdWindow - 2, 720));
+      await tester.pumpAndSettle();
+      expect(find.text('MT'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // 960x800 at 1.3x and 1280x720 at 1.3x -> narrow two-line mode, 0 overflow
+      for (final size in const [Size(960, 800), Size(1280, 720)]) {
+        await tester.binding.setSurfaceSize(size);
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey('loading_scaled_${size.width.toInt()}'),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.3),
+              ),
+              child: child!,
+            ),
+            home: const ReportsDashboardScreen(initialTabId: 'loading'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('MT'), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    testWidgets(
+        'Loading sidebar uses ReportFilterChip for Movement, filters & Detailed toggle work, 959 <-> 960 preserves state, and Export PDF invokes PdfReportService callback',
+        (tester) async {
+      final prevTxns = List<StockTransaction>.from(
+          DataRepository.allTransactionsNotifier.value);
+      DataRepository.allTransactionsNotifier.value =
+          buildLoadingParityTransactions(includeUnassigned: false);
+      addTearDown(() {
+        DataRepository.allTransactionsNotifier.value = prevTxns;
+        tester.binding.setSurfaceSize(null);
+      });
+
+      await tester.binding.setSurfaceSize(const Size(1280, 720));
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: ReportsDashboardScreen(initialTabId: 'loading'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Sidebar Movement control on Loading uses ReportFilterChip, not SegmentedButton
+      expect(find.byType(SegmentedButton<String>), findsNothing);
+      expect(find.byType(ReportFilterChip), findsWidgets);
+
+      // Movement -> Inward filters Outward to zero while KPI shows ₹2,000
+      await tester.tap(find.text('Inward'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('loading_labour_total_qty_bottom_bar')),
+          matching: find.text('₹2,000'),
+        ),
+        findsOneWidget,
+      );
+
+      // Location -> Factory excludes YARD inward to ₹0; Yard restores ₹2,000
+      await tester.tap(find.text('Factory'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('loading_labour_total_qty_bottom_bar')),
+          matching: find.text('₹0'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Yard'));
+      await tester.pumpAndSettle();
+
+      // Switch View Mode -> Detailed shows transaction table with Material & Size
+      await tester.tap(find.text('Detailed'));
+      await tester.pumpAndSettle();
+      expect(find.text('Material & Size'), findsOneWidget);
+      expect(find.text('MS PIPE • 15 NB'), findsOneWidget);
+
+      // 1280 -> 959 -> 960 preserves Movement (Inward), Location (Yard), Detailed mode
+      await tester.binding.setSurfaceSize(const Size(959, 800));
+      await tester.pumpAndSettle();
+      expect(find.byType(MobileReportsLayout), findsOneWidget);
+      expect(find.text('MS PIPE • 15 NB'), findsOneWidget);
+      expect(find.textContaining('Yard'), findsWidgets);
+
+      await tester.binding.setSurfaceSize(const Size(960, 800));
+      await tester.pumpAndSettle();
+      expect(find.byType(DesktopReportsLayout), findsOneWidget);
+      expect(find.text('Material & Size'), findsOneWidget);
+      expect(find.text('MS PIPE • 15 NB'), findsOneWidget);
+
+      // Switch back to Summary & export PDF -> invokes PdfReportService.generateLoadingReportPdf
+      await tester.tap(find.text('Summary'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Export PDF'));
+      await tester.pump();
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pump();
+
+      expect(ReportsController.debugLoadingPdfExportCount, 1);
+      expect(tester.takeException(), isNull);
     });
   });
 }

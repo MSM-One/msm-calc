@@ -20,6 +20,7 @@ import '../services/stock_notifier.dart';
 import '../services/supabase_realtime_service.dart';
 import '../utils/file_download_helper.dart' as download_helper;
 import '../utils/item_order_util.dart';
+import '../utils/report_filename.dart';
 import '../utils/sorting_utils.dart';
 import '../widgets/motion_toast.dart';
 import '../widgets/reports/report_styles.dart';
@@ -60,6 +61,10 @@ class ReportsController extends ChangeNotifier {
   Timer? _searchDebounce;
   StreamSubscription<RealtimeSyncEvent>? _syncSubscription;
   int _loadRequestId = 0;
+
+  /// Test-only counter incremented when loading labour PDF generation finishes.
+  @visibleForTesting
+  static int debugLoadingPdfExportCount = 0;
 
   // Navigation & Tabs
   late String _activeTabId;
@@ -894,6 +899,25 @@ class ReportsController extends ChangeNotifier {
   // EXPORT HANDLERS (PDF & CSV)
   // ───────────────────────────────────────────────────────────────────────────
 
+  String buildPdfFilenameForActiveTab({DateTime? now}) {
+    final bool isSnapshotTab = _activeTabId == 'low';
+    final DateTime snapshotDate = now ?? DateTime.now();
+    final DateTime start = isSnapshotTab ? snapshotDate : _startDate;
+    final DateTime end = isSnapshotTab ? snapshotDate : _endDate;
+    final String movement = _activeTabId == 'today'
+        ? _todaySummaryFlowMode
+        : (_activeTabId == 'loading' ? _loadingFlowMode : 'All');
+    return ReportFilename.build(
+      tabId: _activeTabId,
+      startDate: start,
+      endDate: end,
+      isDetailed: showViewToggleForActiveTab && activeTabDetailedMode,
+      location: _locationFilter,
+      movement: movement,
+      searchQuery: _searchQuery,
+    );
+  }
+
   Future<void> handleExportPdf(BuildContext context) async {
     if (_isPdfExporting) return;
     _isPdfExporting = true;
@@ -915,8 +939,7 @@ class ReportsController extends ChangeNotifier {
           entries: _filteredStockReport,
           isDetailed: _isDetailedView,
         );
-        final filename =
-            'MSM_Stock_Movement_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
+        final filename = buildPdfFilenameForActiveTab();
         await _saveAndSharePdf(bytes, filename, 'MSM Stock Movement Report');
       } else if (_activeTabId == 'today') {
         if (_filteredDailyMovement.isEmpty) {
@@ -938,9 +961,7 @@ class ReportsController extends ChangeNotifier {
           activeOnly: showActiveOnly,
         );
         final isDetailed = _todaySummaryTabMode == 'Detailed';
-        final filename = isDetailed
-            ? 'MSM_Daily_Movement_Detailed_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf'
-            : 'MSM_Daily_Summary_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
+        final filename = buildPdfFilenameForActiveTab();
         await _saveAndSharePdf(
           bytes,
           filename,
@@ -963,8 +984,7 @@ class ReportsController extends ChangeNotifier {
           startDate: _startDate,
           endDate: _endDate,
         );
-        final filename =
-            'MSM_Low_Stock_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
+        final filename = buildPdfFilenameForActiveTab();
         await _saveAndSharePdf(bytes, filename, 'MSM Low Stock Report');
       } else if (_activeTabId == 'nonmoving') {
         if (_filteredDeadStock.isEmpty) {
@@ -981,8 +1001,7 @@ class ReportsController extends ChangeNotifier {
           startDate: _startDate,
           endDate: _endDate,
         );
-        final filename =
-            'MSM_Non_Moving_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
+        final filename = buildPdfFilenameForActiveTab();
         await _saveAndSharePdf(bytes, filename, 'MSM Non-Moving Stock Report');
       } else if (_activeTabId == 'ledger') {
         final allTxs = DataRepository.allTransactionsNotifier.value;
@@ -1022,6 +1041,7 @@ class ReportsController extends ChangeNotifier {
           currentDate: DateTime.now(),
           startDate: _startDate,
           endDate: _endDate,
+          filename: buildPdfFilenameForActiveTab(),
         );
         return;
       } else if (_activeTabId == 'loading') {
@@ -1040,10 +1060,10 @@ class ReportsController extends ChangeNotifier {
           location: _locationFilter,
           movementFilter: _loadingFlowMode,
           isDetailed: _loadingDetailedView,
+          searchQuery: _searchQuery,
         );
-        final fromStr = DateFormat('yyyyMMdd').format(_startDate);
-        final toStr = DateFormat('yyyyMMdd').format(_endDate);
-        final filename = 'MSM_Loading_Report_${fromStr}_$toStr.pdf';
+        debugLoadingPdfExportCount++;
+        final filename = buildPdfFilenameForActiveTab();
         await _saveAndSharePdf(bytes, filename, 'MSM Loading & Labour Report');
       }
     } catch (e, st) {
@@ -1164,10 +1184,15 @@ class ReportsController extends ChangeNotifier {
         isDetailed: _isDetailedView,
       );
 
-      final safeName =
-          category.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_').toLowerCase();
-      final filename =
-          '${safeName}_report_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
+      final filename = ReportFilename.build(
+        tabId: 'movement',
+        category: category,
+        startDate: _startDate,
+        endDate: _endDate,
+        isDetailed: _isDetailedView,
+        location: _locationFilter,
+        searchQuery: _searchQuery,
+      );
 
       await _saveAndSharePdf(bytes, filename, 'MSM $category Report');
     } catch (e, st) {
@@ -1220,10 +1245,16 @@ class ReportsController extends ChangeNotifier {
         activeOnly: showActiveOnly,
       );
 
-      final safeName =
-          category.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_').toLowerCase();
-      final filename =
-          'MSM_${safeName}_daily_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
+      final filename = ReportFilename.build(
+        tabId: 'today',
+        category: category,
+        startDate: _startDate,
+        endDate: _endDate,
+        isDetailed: true,
+        location: _locationFilter,
+        movement: _todaySummaryFlowMode,
+        searchQuery: _searchQuery,
+      );
       await _saveAndSharePdf(
           bytes, filename, 'MSM $category Daily Summary Report');
     } catch (e, st) {
@@ -1259,10 +1290,14 @@ class ReportsController extends ChangeNotifier {
         endDate: _endDate,
       );
 
-      final safeName =
-          category.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_').toLowerCase();
-      final filename =
-          'MSM_${safeName}_low_stock_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
+      final filename = ReportFilename.build(
+        tabId: 'low',
+        category: category,
+        startDate: DateTime.now(),
+        isDetailed: true,
+        location: _locationFilter,
+        searchQuery: _searchQuery,
+      );
 
       await _saveAndSharePdf(bytes, filename, 'MSM $category Low Stock Report');
     } catch (e, st) {

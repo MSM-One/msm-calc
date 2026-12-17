@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../models/stock_models.dart';
@@ -10,6 +9,7 @@ import '../../services/pdf_report_service.dart';
 import '../../utils/file_download_helper.dart' as download_helper;
 import '../../utils/formatters.dart';
 import '../../utils/item_order_util.dart';
+import '../../utils/report_filename.dart';
 import '../../utils/sorting_utils.dart';
 import '../../widgets/reports/report_bottom_action_bar.dart';
 
@@ -259,8 +259,11 @@ class LowStockReportScreen extends StatelessWidget {
         location: 'ALL',
         isDetailed: true,
       );
-      final filename =
-          'MSM_Low_Stock_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
+      final filename = ReportFilename.build(
+        tabId: 'low',
+        startDate: DateTime.now(),
+        isDetailed: true,
+      );
       if (kIsWeb) {
         download_helper.downloadFile(bytes, filename);
       } else {

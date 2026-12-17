@@ -641,3 +641,58 @@ class ReportStyles {
     );
   }
 }
+
+/// Interactive desktop table row with subtle [MouseRegion] hover highlight
+/// and fixed minimum height to avoid layout shifts on pointer hover.
+class HoverTableRow extends StatefulWidget {
+  final Color? backgroundColor;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final double minHeight;
+  final Widget child;
+
+  const HoverTableRow({
+    super.key,
+    this.backgroundColor,
+    this.onTap,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    this.minHeight = 48,
+    required this.child,
+  });
+
+  @override
+  State<HoverTableRow> createState() => _HoverTableRowState();
+}
+
+class _HoverTableRowState extends State<HoverTableRow> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color bg = _hovered
+        ? ReportStyles.trackBg
+        : (widget.backgroundColor ?? ReportStyles.surface);
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      cursor: widget.onTap != null
+          ? SystemMouseCursors.click
+          : SystemMouseCursors.basic,
+      child: Material(
+        color: bg,
+        child: InkWell(
+          onTap: widget.onTap,
+          hoverColor: Colors.transparent,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: widget.minHeight),
+            child: Padding(
+              padding: widget.padding,
+              child: widget.child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

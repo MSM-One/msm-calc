@@ -11,6 +11,8 @@ import '../../services/loading_labour_calculator.dart';
 import '../../utils/formatters.dart';
 import 'enterprise_low_stock_table.dart';
 import 'enterprise_stock_movement_table.dart';
+import 'loading_labour_desktop_table.dart';
+import 'loading_labour_format.dart';
 import 'report_filters_panel.dart';
 import 'report_styles.dart';
 import 'reports_sub_tab_bar.dart';
@@ -330,12 +332,24 @@ class _DesktopReportsLayoutState extends State<DesktopReportsLayout> {
 
   Widget _buildDesktopFlowSegment(ReportsController controller) {
     final bool isLoadingTab = controller.activeTabId == 'loading';
-    final List<String> options = isLoadingTab
-        ? const ['All', 'Inward', 'Outward']
-        : const ['Inward', 'Outward', 'Net Qty'];
-    final String selected = isLoadingTab
-        ? controller.loadingFlowMode
-        : controller.todaySummaryFlowMode;
+    if (isLoadingTab) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final opt in const ['All', 'Inward', 'Outward'])
+            ReportFilterChip(
+              label: opt,
+              selected: controller.loadingFlowMode == opt,
+              minHeight: 40.0,
+              onTap: () => controller.setLoadingFlowMode(opt),
+            ),
+        ],
+      );
+    }
+
+    const List<String> options = ['Inward', 'Outward', 'Net Qty'];
+    final String selected = controller.todaySummaryFlowMode;
 
     return SizedBox(
       width: double.infinity,
@@ -379,12 +393,7 @@ class _DesktopReportsLayoutState extends State<DesktopReportsLayout> {
         ),
         onSelectionChanged: (selection) {
           if (selection.isEmpty) return;
-          final next = selection.first;
-          if (isLoadingTab) {
-            controller.setLoadingFlowMode(next);
-          } else {
-            controller.setTodayFlowMode(next);
-          }
+          controller.setTodayFlowMode(selection.first);
         },
       ),
     );
@@ -653,13 +662,18 @@ class _DesktopReportsLayoutState extends State<DesktopReportsLayout> {
 
       case 'loading':
         final res = loadingResult ?? controller.computeLoadingResult();
+        final bool hasUnassigned = res.notSpecifiedCount > 0;
         cards.add(_buildStatCard(
           cardKey: const Key('loading_labour_total_qty_bottom_bar'),
-          label: 'Total Labour',
+          label: LoadingLabourFormat.totalLabourLabel,
           value: LoadingRates.formatRupees(res.combined.totalCharge),
           valueColor: ReportStyles.textPrimary,
           isZero: ReportStyles.isZeroRupees(res.combined.totalCharge),
-          subtitle: '${res.lines.length} entries',
+          subtitle: LoadingLabourFormat.totalLabourSubline(res),
+          valueFontSize: 22,
+          borderColor: ReportStyles.activeControl,
+          borderWidth: 1.5,
+          backgroundColor: ReportStyles.activeControl.withValues(alpha: 0.04),
         ));
         cards.add(_buildStatCard(
           label: LoadingRates.rateLabel('Hand'),
@@ -676,11 +690,20 @@ class _DesktopReportsLayoutState extends State<DesktopReportsLayout> {
           subtitle: formatDisplayMT(res.combined.craneMt, unsigned: true),
         ));
         cards.add(_buildStatCard(
-          label: 'Not specified',
-          value: formatDisplayMT(res.notSpecifiedMt,
-              unsigned: true, includeUnit: false),
-          isZero: ReportStyles.isZeroMT(res.notSpecifiedMt),
-          subtitle: '${res.notSpecifiedCount} uncharged',
+          label: LoadingLabourFormat.unassignedMethodLabel,
+          value: LoadingLabourFormat.unassignedSummaryValue(res),
+          valueColor: hasUnassigned
+              ? ReportStyles.handWarning
+              : ReportStyles.textPrimary,
+          isZero: !hasUnassigned,
+          valueFontSize: 15.5,
+          borderColor: hasUnassigned ? ReportStyles.handWarning : null,
+          backgroundColor: hasUnassigned
+              ? ReportStyles.semanticTint(ReportStyles.handWarning)
+              : null,
+          leadingIcon: hasUnassigned ? Icons.warning_amber_rounded : null,
+          leadingIconColor: ReportStyles.handWarning,
+          tooltipMessage: LoadingLabourFormat.unassignedTooltip,
         ));
         break;
     }
@@ -706,15 +729,25 @@ class _DesktopReportsLayoutState extends State<DesktopReportsLayout> {
     bool isZero = false,
     String? subtitle,
     VoidCallback? onInfoTap,
+    Color? backgroundColor,
+    Color? borderColor,
+    double borderWidth = 1,
+    double valueFontSize = 19,
+    IconData? leadingIcon,
+    Color? leadingIconColor,
+    String? tooltipMessage,
   }) {
-    return Container(
+    final Widget card = Container(
       key: cardKey,
       constraints: const BoxConstraints(minHeight: 72, maxHeight: 88),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: ReportStyles.surface,
+        color: backgroundColor ?? ReportStyles.surface,
         borderRadius: BorderRadius.circular(ReportStyles.cardRadius),
-        border: Border.all(color: ReportStyles.border, width: 1),
+        border: Border.all(
+          color: borderColor ?? ReportStyles.border,
+          width: borderWidth,
+        ),
         boxShadow: ReportStyles.cardShadow,
       ),
       child: Column(
@@ -723,12 +756,24 @@ class _DesktopReportsLayoutState extends State<DesktopReportsLayout> {
         children: [
           Row(
             children: [
+              if (leadingIcon != null) ...[
+                Icon(
+                  leadingIcon,
+                  size: 14,
+                  color: leadingIconColor ?? ReportStyles.textSecondary,
+                ),
+                const SizedBox(width: 5),
+              ],
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: ReportStyles.captionStyle,
+                  style: ReportStyles.captionStyle.copyWith(
+                    color: borderColor == ReportStyles.handWarning
+                        ? ReportStyles.handWarning
+                        : ReportStyles.textSecondary,
+                  ),
                 ),
               ),
               if (onInfoTap != null)
@@ -761,7 +806,7 @@ class _DesktopReportsLayoutState extends State<DesktopReportsLayout> {
                 style: ReportStyles.figure(
                   color: valueColor,
                   isZero: isZero,
-                  fontSize: 19,
+                  fontSize: valueFontSize,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -783,6 +828,10 @@ class _DesktopReportsLayoutState extends State<DesktopReportsLayout> {
         ],
       ),
     );
+    if (tooltipMessage != null) {
+      return Tooltip(message: tooltipMessage, child: card);
+    }
+    return card;
   }
 
   Widget _buildRightDataArea({
@@ -835,6 +884,35 @@ class _DesktopReportsLayoutState extends State<DesktopReportsLayout> {
               categoryCount: categoryCount,
             );
           },
+        ),
+      );
+    }
+
+    if (controller.activeTabId == 'loading' &&
+        !controller.loadingDetailedView) {
+      final res = loadingResult ?? controller.computeLoadingResult();
+      if (res.lines.isEmpty) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          child: ReportStyles.emptyCard(
+            message: 'No loading entries for this period.',
+            icon: Icons.engineering_outlined,
+          ),
+        );
+      }
+      return Container(
+        margin: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+        decoration: BoxDecoration(
+          color: ReportStyles.surface,
+          borderRadius: BorderRadius.circular(ReportStyles.cardRadius),
+          border: Border.all(color: ReportStyles.border, width: 1),
+          boxShadow: ReportStyles.cardShadow,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: LoadingLabourDesktopTable(
+          result: res,
+          movementFilter: controller.loadingFlowMode,
+          scrollController: _tableScrollController,
         ),
       );
     }
@@ -901,7 +979,7 @@ class _DesktopReportsLayoutState extends State<DesktopReportsLayout> {
                 ),
                 itemBuilder: (context, index) {
                   final row = tableSpec.rows[index];
-                  return _HoverTableRow(
+                  return HoverTableRow(
                     key: row.rowKey,
                     onTap: row.onTap,
                     backgroundColor: row.backgroundColor,
@@ -1485,18 +1563,18 @@ class _DesktopReportsLayoutState extends State<DesktopReportsLayout> {
                   ),
                   _numCell(
                     narrowNumCol,
-                    formatDisplayMT(mt, unsigned: true, includeUnit: false),
+                    LoadingLabourFormat.labourMt(mt),
                     color: ReportStyles.textSecondary,
-                    isZero: ReportStyles.isZeroMT(mt),
+                    isZero: LoadingLabourFormat.isZeroMt(mt),
                   ),
                   _numCell(
                     narrowNumCol,
                     line.isNotSpecified
                         ? '—'
-                        : LoadingRates.formatRupees(line.totalCharge),
+                        : LoadingLabourFormat.labourRupees(line.totalCharge),
                     color: ReportStyles.textPrimary,
                     isZero: line.isNotSpecified ||
-                        ReportStyles.isZeroRupees(line.totalCharge),
+                        LoadingLabourFormat.isZeroCharge(line.totalCharge),
                     fontWeight: FontWeight.w600,
                   ),
                 ],
@@ -1525,145 +1603,7 @@ class _DesktopReportsLayoutState extends State<DesktopReportsLayout> {
             rows: rows,
           );
         }
-
-        // Loading & Labour Summary rows (Inward / Outward / Combined + By Material)
-        final normMove = controller.loadingFlowMode.trim().toLowerCase();
-        void addBreakdownRow(String title, LoadingMethodBreakdown b) {
-          rows.add(_DesktopRowSpec(
-            backgroundColor: const Color(0xFFFAFAFC),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: ReportStyles.textPrimary,
-                    ),
-                  ),
-                ),
-                _numCell(
-                  wideNumCol,
-                  LoadingRates.formatRupees(b.handCharge),
-                  color: ReportStyles.handWarning,
-                  isZero: ReportStyles.isZeroRupees(b.handCharge),
-                ),
-                _numCell(
-                  wideNumCol,
-                  LoadingRates.formatRupees(b.craneCharge),
-                  color: ReportStyles.inwardGreen,
-                  isZero: ReportStyles.isZeroRupees(b.craneCharge),
-                ),
-                _numCell(
-                  wideNumCol,
-                  LoadingRates.formatRupees(b.totalCharge),
-                  color: ReportStyles.textPrimary,
-                  isZero: ReportStyles.isZeroRupees(b.totalCharge),
-                  fontWeight: FontWeight.w700,
-                ),
-              ],
-            ),
-          ));
-        }
-
-        if (normMove == 'all' || normMove == 'inward') {
-          addBreakdownRow('Material Inward (Unloading)', res.inward);
-        }
-        if (normMove == 'all' || normMove == 'outward') {
-          addBreakdownRow('Material Outward (Loading)', res.outward);
-        }
-        if (normMove == 'all') {
-          addBreakdownRow('Combined', res.combined);
-        }
-        if (res.notSpecifiedCount > 0) {
-          rows.add(_DesktopRowSpec(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Not specified',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: ReportStyles.textSecondary,
-                        ),
-                      ),
-                      Text(
-                        '${res.notSpecifiedCount} entries have no loading method and are not charged.',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ReportStyles.captionStyle,
-                      ),
-                    ],
-                  ),
-                ),
-                _numCell(
-                  wideNumCol,
-                  formatDisplayMT(res.notSpecifiedMt,
-                      unsigned: true, includeUnit: false),
-                  color: ReportStyles.textSecondary,
-                  isZero: ReportStyles.isZeroMT(res.notSpecifiedMt),
-                ),
-              ],
-            ),
-          ));
-        }
-        for (final mat in res.byMaterial) {
-          rows.add(_DesktopRowSpec(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    mat.materialName.toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ReportStyles.bodyStyle,
-                  ),
-                ),
-                _numCell(
-                  wideNumCol,
-                  '${formatDisplayMT(mat.handMt, unsigned: true, includeUnit: false)} · ${LoadingRates.formatRupees(mat.handCharge)}',
-                  color: ReportStyles.handWarning,
-                  isZero: ReportStyles.isZeroRupees(mat.handCharge),
-                ),
-                _numCell(
-                  wideNumCol,
-                  '${formatDisplayMT(mat.craneMt, unsigned: true, includeUnit: false)} · ${LoadingRates.formatRupees(mat.craneCharge)}',
-                  color: ReportStyles.inwardGreen,
-                  isZero: ReportStyles.isZeroRupees(mat.craneCharge),
-                ),
-                _numCell(
-                  wideNumCol,
-                  LoadingRates.formatRupees(mat.totalCharge),
-                  color: ReportStyles.textPrimary,
-                  isZero: ReportStyles.isZeroRupees(mat.totalCharge),
-                  fontWeight: FontWeight.w600,
-                ),
-              ],
-            ),
-          ));
-        }
-        return _DesktopTableSpec(
-          headerRow: Row(
-            children: [
-              const Expanded(
-                child:
-                    Text('Group / Material', style: ReportStyles.captionStyle),
-              ),
-              _headerNumCell(wideNumCol, 'Hand'),
-              _headerNumCell(wideNumCol, 'Crane'),
-              _headerNumCell(wideNumCol, 'Total (₹)'),
-            ],
-          ),
-          rows: rows,
-        );
+        return null;
 
       default:
         return null;
@@ -1692,11 +1632,8 @@ class _DesktopReportsLayoutState extends State<DesktopReportsLayout> {
   }) {
     return SizedBox(
       width: width,
-      child: Text(
+      child: LoadingLabourFormat.valueText(
         text,
-        textAlign: TextAlign.right,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
         style: ReportStyles.figure(
           color: color,
           isZero: isZero,
@@ -1775,53 +1712,4 @@ class _DesktopRowSpec {
     this.onTap,
     required this.child,
   });
-}
-
-class _HoverTableRow extends StatefulWidget {
-  final Color? backgroundColor;
-  final VoidCallback? onTap;
-  final Widget child;
-
-  const _HoverTableRow({
-    super.key,
-    this.backgroundColor,
-    this.onTap,
-    required this.child,
-  });
-
-  @override
-  State<_HoverTableRow> createState() => _HoverTableRowState();
-}
-
-class _HoverTableRowState extends State<_HoverTableRow> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color bg = _hovered
-        ? ReportStyles.trackBg
-        : (widget.backgroundColor ?? ReportStyles.surface);
-
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      cursor: widget.onTap != null
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic,
-      child: Material(
-        color: bg,
-        child: InkWell(
-          onTap: widget.onTap,
-          hoverColor: Colors.transparent,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: widget.child,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

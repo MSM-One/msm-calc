@@ -5,6 +5,7 @@ import 'package:msm_calc/models/stock_models.dart';
 import 'package:msm_calc/screens/reports/loading_labour_screen.dart';
 import 'package:msm_calc/services/loading_labour_calculator.dart';
 import 'package:msm_calc/services/pdf_report_service.dart';
+import 'package:msm_calc/widgets/reports/loading_labour_format.dart';
 import 'package:msm_calc/widgets/reports/reports_export_toolbar.dart';
 import 'package:msm_calc/widgets/reports/reports_sub_tab_bar.dart';
 import 'package:msm_calc/widgets/reports/stock_reports_kpi_banner.dart';
@@ -291,22 +292,26 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify 3 KPI pills
-      expect(find.text('Total Labour: '), findsOneWidget);
+      expect(find.text('Total labour: '), findsOneWidget);
       expect(find.text('Hand (₹200/MT): '), findsWidgets);
       expect(find.text('Crane (₹100/MT): '), findsWidgets);
 
-      // Summary + All shows Inward, Outward, Combined cards
+      final Finder totalLabourCardTitle = find.byWidgetPredicate(
+        (w) => w is Text && w.data == 'Total labour' && w.style?.fontSize == 16,
+      );
+
+      // Summary + All shows Inward, Outward, Total labour cards
       expect(find.text('Material Inward (Unloading)'), findsOneWidget);
       expect(find.text('Material Outward (Loading)'), findsOneWidget);
-      expect(find.text('Combined'), findsOneWidget);
+      expect(totalLabourCardTitle, findsOneWidget);
       expect(find.text('By Material'), findsOneWidget);
 
-      // Switch to Inward -> hides Outward & Combined cards
+      // Switch to Inward -> hides Outward & Total labour summary cards
       await tester.tap(find.text('Inward'));
       await tester.pumpAndSettle();
       expect(find.text('Material Inward (Unloading)'), findsOneWidget);
       expect(find.text('Material Outward (Loading)'), findsNothing);
-      expect(find.text('Combined'), findsNothing);
+      expect(totalLabourCardTitle, findsNothing);
 
       // Switch to Detailed via compact Filters bottom sheet -> shows transaction row card
       await tester.tap(find.text('Filters'));
@@ -358,11 +363,34 @@ void main() {
       );
 
       expect(String.fromCharCodes(pdfBytes.take(4)), '%PDF');
-      final text = extractPdfTextTokens(pdfBytes).join(' ');
+      final tokens = extractPdfTextTokens(pdfBytes);
+      final text = tokens.join(' ');
       expect(text.contains('Metaroll Steel Mart'), isTrue);
       expect(text.contains('Loading & Labour Report'), isTrue);
-      expect(text.contains('GRAND TOTAL'), isTrue);
-      expect(text.contains('excluded from the totals'), isTrue);
+      expect(
+        RegExp(r'\bTOTAL\b(?!\s+LABOUR)').hasMatch(text),
+        isTrue,
+      );
+      expect(
+        text.contains('have no Hand/Crane method and are not charged.'),
+        isTrue,
+      );
+    });
+
+    test(
+        'LoadingLabourFormat defaults to rupee symbol and em-dash zero placeholder',
+        () {
+      expect(LoadingLabourFormat.labourRupees(1250), '₹1,250');
+      expect(LoadingLabourFormat.labourRupees(0), '—');
+      expect(
+        LoadingLabourFormat.labourRupees(1250, symbol: 'Rs. '),
+        'Rs. 1,250',
+      );
+      expect(
+        LoadingLabourFormat.labourRupees(0, symbol: 'Rs. ', zeroText: '-'),
+        '-',
+      );
+      expect(LoadingLabourFormat.rateLabel('Hand'), contains('₹'));
     });
 
     testWidgets(

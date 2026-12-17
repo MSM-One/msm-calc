@@ -773,7 +773,7 @@ class _MobileReportsLayoutState extends State<MobileReportsLayout> {
         break;
       case 'loading':
         final r = loadingResult ?? controller.computeLoadingResult();
-        label = 'Total Labour';
+        label = 'Total labour';
         valueText = LoadingRates.formatRupees(r.combined.totalCharge);
         countText = '${r.lines.length} entries';
         valueColor = ReportStyles.textPrimary;

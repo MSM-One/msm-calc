@@ -322,6 +322,32 @@ class _ReportFiltersPanelState extends State<ReportFiltersPanel> {
     required bool selected,
     required VoidCallback onTap,
   }) {
+    return ReportFilterChip(
+      label: label,
+      selected: selected,
+      onTap: onTap,
+      minHeight: widget.minTouchTarget,
+    );
+  }
+}
+
+/// Reusable pill chip matching [ReportFiltersPanel] selection and border tokens.
+class ReportFilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final double minHeight;
+
+  const ReportFilterChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.minHeight = ReportStyles.minTouchTarget,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Material(
       color: selected ? ReportStyles.activeControl : ReportStyles.surface,
       borderRadius: BorderRadius.circular(ReportStyles.controlRadius),
@@ -329,7 +355,7 @@ class _ReportFiltersPanelState extends State<ReportFiltersPanel> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(ReportStyles.controlRadius),
         child: Container(
-          constraints: BoxConstraints(minHeight: widget.minTouchTarget),
+          constraints: BoxConstraints(minHeight: minHeight),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: selected
               ? null
