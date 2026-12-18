@@ -278,8 +278,8 @@ class LoadingLabourPdfModel {
 
     for (final line in result.lines) {
       groupedLines.putIfAbsent(line.materialName, () => []).add(line);
-      final localDt = line.dateTime.toLocal();
-      distinctDates.add('${localDt.year}-${localDt.month}-${localDt.day}');
+      final reportDt = line.transaction.canonicalReportDateIst;
+      distinctDates.add('${reportDt.year}-${reportDt.month}-${reportDt.day}');
       if (line.location.trim().isNotEmpty) {
         distinctLocations.add(line.location.trim().toUpperCase());
       }

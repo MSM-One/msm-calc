@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/report_models.dart';
 import '../models/stock_models.dart';
 import '../services/data_repository.dart';
+import '../utils/formatters.dart';
 import '../utils/item_order_util.dart';
 import '../utils/sorting_utils.dart';
 
@@ -18,8 +19,8 @@ class ReportCalculators {
       DateTime start,
       DateTime end,
       String locationFilter) {
-    final filterStart = DateTime(start.year, start.month, start.day, 0, 0, 0);
-    final filterEnd = DateTime(end.year, end.month, end.day, 23, 59, 59, 999);
+    final filterStart = normalizeCalendarDate(start);
+    final filterEnd = normalizeCalendarDate(end);
     final targetLoc = StockUtils.normalizeLocation(locationFilter);
 
     Map<String, Map<String, StockMovementEntry>> map = {};
@@ -145,7 +146,7 @@ class ReportCalculators {
         return newSize;
       });
 
-      final txDate = tx.date;
+      final txDate = tx.canonicalReportDateIst;
       final txType = tx.type.toUpperCase();
 
       bool isAdd = false;
@@ -245,7 +246,7 @@ class ReportCalculators {
 
     // 2. Update with transaction history to find last movement
     for (var tx in allTxs) {
-      final localDate = tx.date;
+      final localDate = tx.canonicalReportDateIst;
       final txDate = DateTime(localDate.year, localDate.month, localDate.day);
       final refDate =
           DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
@@ -318,17 +319,18 @@ class ReportCalculators {
       [DateTimeRange? dateRange,
       List<StockMovementEntry>? stockReport]) {
     final DateTime start = dateRange != null
-        ? DateTime(
-            dateRange.start.year, dateRange.start.month, dateRange.start.day)
-        : DateTime(
-            DateTime.now().year, DateTime.now().month, DateTime.now().day);
+        ? normalizeCalendarDate(dateRange.start)
+        : normalizeCalendarDate(DateTime.now());
     final DateTime end = dateRange != null
-        ? DateTime(dateRange.end.year, dateRange.end.month, dateRange.end.day,
-            23, 59, 59, 999)
-        : DateTime(DateTime.now().year, DateTime.now().month,
-            DateTime.now().day, 23, 59, 59, 999);
+        ? normalizeCalendarDate(dateRange.end)
+        : normalizeCalendarDate(DateTime.now());
 
     Map<String, DailyMovementEntry> map = {};
+
+    // When raw transactions are available, always compute period IN/OUT from them
+    // using the single canonical IST report date rule so Today's Summary matches
+    // Loading & Labour even if an external RPC used created_at.
+    final bool hasRawTxs = allTxs.isNotEmpty;
 
     if (stockReport != null && stockReport.isNotEmpty) {
       for (var entry in stockReport) {
@@ -337,14 +339,16 @@ class ReportCalculators {
         for (var s in entry.sizes) {
           final String key =
               "${canonicalCat.toUpperCase()}_${entry.item.toUpperCase()}_${s.label.toUpperCase()}";
+          final double periodIn = hasRawTxs ? 0.0 : s.inQty;
+          final double periodOut = hasRawTxs ? 0.0 : s.outQty;
           map[key] = DailyMovementEntry(
             category: canonicalCat,
             itemName: entry.item,
             size: s.label,
             openingQty: s.opening,
-            inQty: s.inQty,
-            outQty: s.outQty,
-            closingQty: s.closing,
+            inQty: periodIn,
+            outQty: periodOut,
+            closingQty: hasRawTxs ? s.opening : s.closing,
           );
         }
       }
@@ -373,7 +377,9 @@ class ReportCalculators {
           closingQty: 0,
         );
       }
+    }
 
+    if (hasRawTxs) {
       for (var tx in allTxs) {
         if (tx.isReversed) continue;
         if (tx.txnId.startsWith('S-17')) continue;
@@ -387,9 +393,8 @@ class ReportCalculators {
           continue;
         }
 
-        final txDate = tx.dateTime;
-        if (txDate.isAfter(start.subtract(const Duration(milliseconds: 1))) &&
-            txDate.isBefore(end.add(const Duration(milliseconds: 1)))) {
+        final txDate = tx.canonicalReportDateIst;
+        if (!txDate.isBefore(start) && !txDate.isAfter(end)) {
           final String rawCat =
               (tx.category.trim().isNotEmpty && tx.category != "General")
                   ? tx.category

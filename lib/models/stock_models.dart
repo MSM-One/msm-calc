@@ -401,6 +401,8 @@ class ItemGroup {
 class StockTransaction {
   final String txnId;
   final DateTime dateTime;
+  final DateTime? reportDate;
+  final DateTime? createdAt;
   final String itemName;
   final String size;
   final String type; // 'IN', 'OUT', 'TRANSFER', 'ADJUSTMENT', 'RETURN'
@@ -435,6 +437,10 @@ class StockTransaction {
           : 'General');
   String get sizeLabel => size;
   DateTime get date => dateTime;
+
+  /// Canonical IST calendar date `(COALESCE(date, created_at) AT TIME ZONE 'Asia/Kolkata')::date`.
+  DateTime get canonicalReportDateIst =>
+      canonicalIstReportDate(reportDate, createdAt, dateTime);
   double get qty => qtyMT;
 
   // User attribution & time helpers
@@ -450,6 +456,8 @@ class StockTransaction {
   StockTransaction({
     required this.txnId,
     required this.dateTime,
+    this.reportDate,
+    this.createdAt,
     required this.itemName,
     required this.size,
     required this.type,
@@ -492,6 +500,8 @@ class StockTransaction {
         'driverName': driverName,
         'driverPhone': driverPhone,
         'dateTime': dateTime.toIso8601String(),
+        if (reportDate != null) 'date': reportDate!.toIso8601String(),
+        if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
         'partyName': partyName,
         'contactNo': contactNo,
         'batchId': batchId,
@@ -574,6 +584,9 @@ class StockTransaction {
     return StockTransaction(
       txnId: id,
       dateTime: parseTransactionTimestamp(json),
+      reportDate: parseCanonicalTimestampNullable(json['date'] ?? json['Date']),
+      createdAt: parseCanonicalTimestampNullable(
+          json['created_at'] ?? json['createdAt']),
       itemName: (json['itemName'] ??
                   json['item_name'] ??
                   json['Item Name'] ??
@@ -683,7 +696,10 @@ class StockTransaction {
               json['entry_by'] ??
               json['entryBy'])
           ?.toString(),
-      isReversed: (json['isReversed'] ?? json['Reversed'] ?? json['REVERSED'])
+      isReversed: (json['is_reversed'] ??
+                  json['isReversed'] ??
+                  json['Reversed'] ??
+                  json['REVERSED'])
               ?.toString()
               .toLowerCase() ==
           'true',

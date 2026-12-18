@@ -1215,21 +1215,9 @@ class DataRepository {
     String locationFilter = 'ALL',
   }) async {
     try {
-      final startOfLocalDayUtc = DateTime(
-        startDate.year,
-        startDate.month,
-        startDate.day,
-      ).toUtc().toIso8601String();
+      final startOfLocalDayUtc = istStartOfDayUtc(startDate).toIso8601String();
 
-      final endOfLocalDayUtc = DateTime(
-        endDate.year,
-        endDate.month,
-        endDate.day,
-        23,
-        59,
-        59,
-        999,
-      ).toUtc().toIso8601String();
+      final endOfLocalDayUtc = istEndOfDayUtc(endDate).toIso8601String();
 
       final normLoc = StockUtils.normalizeLocation(locationFilter);
 
@@ -1511,6 +1499,10 @@ class DataRepository {
         return StockTransaction(
           txnId: row['txn_id']?.toString() ?? row['id'].toString(),
           dateTime: ReportsRepository.parseRowDateTime(row),
+          reportDate:
+              parseCanonicalTimestampNullable(row['date'] ?? row['Date']),
+          createdAt: parseCanonicalTimestampNullable(
+              row['created_at'] ?? row['createdAt']),
           itemName: itemName,
           size: resolveSizeLabel(row),
           type: row['txn_type']?.toString() ?? row['type']?.toString() ?? 'IN',
@@ -1896,6 +1888,10 @@ class DataRepository {
               return StockTransaction(
                 txnId: txnId,
                 dateTime: ReportsRepository.parseRowDateTime(row),
+                reportDate:
+                    parseCanonicalTimestampNullable(row['date'] ?? row['Date']),
+                createdAt: parseCanonicalTimestampNullable(
+                    row['created_at'] ?? row['createdAt']),
                 itemName: resolveItemName(row),
                 size: resolveSizeLabel(row),
                 type: txnType,
@@ -2089,6 +2085,10 @@ class DataRepository {
         return StockTransaction(
           txnId: row['txn_id']?.toString() ?? row['id'].toString(),
           dateTime: ReportsRepository.parseRowDateTime(row),
+          reportDate:
+              parseCanonicalTimestampNullable(row['date'] ?? row['Date']),
+          createdAt: parseCanonicalTimestampNullable(
+              row['created_at'] ?? row['createdAt']),
           itemName: itemName,
           size: resolveSizeLabel(row),
           type: row['txn_type']?.toString() ?? row['type']?.toString() ?? 'IN',
@@ -2151,9 +2151,8 @@ class DataRepository {
     required DateTime endDate,
     String selectedLocation = 'ALL',
   }) {
-    final startOfDay = DateTime(startDate.year, startDate.month, startDate.day);
-    final endOfDay =
-        DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59, 999);
+    final startDay = normalizeCalendarDate(startDate);
+    final endDay = normalizeCalendarDate(endDate);
     final selectedLoc = StockUtils.normalizeLocation(selectedLocation);
 
     final Map<String, Map<String, dynamic>> ledgerMap = {};
@@ -2268,15 +2267,13 @@ class DataRepository {
           type == 'OPENING_STOCK' ||
           tx.txnId.startsWith('OPENING-');
 
-      if (tx.dateTime.isBefore(startOfDay) || isOpeningTxn) {
+      final txDate = tx.canonicalReportDateIst;
+      if (txDate.isBefore(startDay) || isOpeningTxn) {
         final double currentOp = (entry['opening'] as double) + (txIn - txOut);
         entry['opening'] = currentOp;
         entry['opening_mt'] = currentOp;
         entry['opening_balance'] = currentOp;
-      } else if ((tx.dateTime.isAtSameMomentAs(startOfDay) ||
-              tx.dateTime.isAfter(startOfDay)) &&
-          (tx.dateTime.isAtSameMomentAs(endOfDay) ||
-              tx.dateTime.isBefore(endOfDay))) {
+      } else if (!txDate.isBefore(startDay) && !txDate.isAfter(endDay)) {
         entry['inward'] = (entry['inward'] as double) + txIn;
         entry['outward'] = (entry['outward'] as double) + txOut;
       }

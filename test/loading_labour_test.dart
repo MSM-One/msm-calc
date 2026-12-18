@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:msm_calc/constants/loading_rates.dart';
 import 'package:msm_calc/models/stock_models.dart';
 import 'package:msm_calc/screens/reports/loading_labour_screen.dart';
+import 'package:msm_calc/services/data_repository.dart';
 import 'package:msm_calc/services/loading_labour_calculator.dart';
 import 'package:msm_calc/services/pdf_report_service.dart';
+import 'package:msm_calc/services/report_calculators.dart';
 import 'package:msm_calc/widgets/reports/loading_labour_format.dart';
 import 'package:msm_calc/widgets/reports/reports_export_toolbar.dart';
 import 'package:msm_calc/widgets/reports/reports_sub_tab_bar.dart';
@@ -203,6 +205,239 @@ void main() {
       expect(result.outward.craneCharge, closeTo(12.5, 0.001));
       expect(result.combined.totalCharge, closeTo(37.5, 0.001));
       expect(LoadingRates.formatRupees(result.combined.totalCharge), '₹38');
+    });
+
+    test(
+        'Canonical IST report date reconciles backdated row 8892 (date != created_at) across Today Summary, Loading & Labour, Stock Movement, and Ledger',
+        () {
+      // Exact reproduction of Supabase row id=8892:
+      // date (IST) = 2026-12-15 05:30:00 (2026-12-15T00:00:00+00)
+      // created_at (IST) = 2026-12-16 11:20:49.806249 (2026-12-16T05:50:49.806249+00)
+      final row8892 = StockTransaction.fromJson({
+        'id': 8892,
+        'txn_id': 'TXN-8892',
+        'date': '2026-12-15 00:00:00+00',
+        'created_at': '2026-12-16 05:50:49.806249+00',
+        'item_name': 'Binding Wire',
+        'size': '18G 25kg',
+        'txn_type': 'OUT',
+        'qty_mt': 2.0,
+        'hand_mt': 2.0,
+        'crane_mt': 0.0,
+        'location': 'FACTORY',
+        'is_reversed': false,
+      });
+
+      // Same-day 2026-12-16 outward row (23.121 MT)
+      final rowSameDay = StockTransaction.fromJson({
+        'id': 8901,
+        'txn_id': 'TXN-8901',
+        'date': '2026-12-16 04:00:00+00',
+        'created_at': '2026-12-16 04:00:00+00',
+        'item_name': 'MS Pipe',
+        'size': '25 NB',
+        'txn_type': 'OUT',
+        'qty_mt': 23.121,
+        'hand_mt': 0.0,
+        'crane_mt': 23.121,
+        'location': 'YARD',
+        'is_reversed': false,
+      });
+
+      // Reversed row must be excluded by all reports
+      final rowReversed = StockTransaction.fromJson({
+        'id': 8902,
+        'txn_id': 'TXN-8902',
+        'date': '2026-12-16 05:00:00+00',
+        'created_at': '2026-12-16 05:00:00+00',
+        'item_name': 'MS Pipe',
+        'size': '40 NB',
+        'txn_type': 'OUT',
+        'qty_mt': 5.0,
+        'hand_mt': 5.0,
+        'location': 'YARD',
+        'is_reversed': true,
+      });
+
+      expect(row8892.canonicalReportDateIst, DateTime(2026, 12, 15));
+      expect(rowSameDay.canonicalReportDateIst, DateTime(2026, 12, 16));
+
+      final txs = [row8892, rowSameDay, rowReversed];
+      final dec16 = DateTime(2026, 12, 16);
+      final dec15 = DateTime(2026, 12, 15);
+
+      // Check Dec 16: Today's Summary == Loading & Labour == Stock Movement == Ledger == 23.121 MT (row 8892 excluded!)
+      final summaryDec16 = ReportCalculators.calculateDailyMovement(
+        txs,
+        DateTimeRange(start: dec16, end: dec16),
+      );
+      final loadingDec16 = LoadingLabourCalculator.calculate(
+        txs,
+        startDate: dec16,
+        endDate: dec16,
+      );
+      final movementDec16 = ReportCalculators.calculateStockMovement(
+        txs,
+        const [],
+        dec16,
+        dec16,
+        'ALL',
+      );
+      final ledgerDec16 = DataRepository.calculateStockLedgerData(
+        transactions: txs,
+        startDate: dec16,
+        endDate: dec16,
+      );
+
+      final summaryOutDec16 =
+          summaryDec16.fold<double>(0.0, (s, e) => s + e.outQty);
+      final movementOutDec16 = movementDec16.fold<double>(0.0,
+          (s, e) => s + e.sizes.fold<double>(0.0, (ss, z) => ss + z.outQty));
+      final ledgerOutDec16 = ledgerDec16.values
+          .fold<double>(0.0, (s, m) => s + (m['outward'] as double));
+
+      expect(summaryOutDec16, closeTo(23.121, 0.0001));
+      expect(loadingDec16.outward.totalMt, closeTo(23.121, 0.0001));
+      expect(summaryOutDec16, closeTo(loadingDec16.outward.totalMt, 0.0001));
+      expect(movementOutDec16, closeTo(23.121, 0.0001));
+      expect(ledgerOutDec16, closeTo(23.121, 0.0001));
+
+      // Check Dec 15: Both Today's Summary & Loading & Labour include row 8892 = 2.000 MT
+      final summaryDec15 = ReportCalculators.calculateDailyMovement(
+        txs,
+        DateTimeRange(start: dec15, end: dec15),
+      );
+      final loadingDec15 = LoadingLabourCalculator.calculate(
+        txs,
+        startDate: dec15,
+        endDate: dec15,
+      );
+      expect(
+        summaryDec15.fold<double>(0.0, (s, e) => s + e.outQty),
+        closeTo(2.0, 0.0001),
+      );
+      expect(loadingDec15.outward.totalMt, closeTo(2.0, 0.0001));
+    });
+
+    test(
+        'Late-evening IST midnight boundary (rows 8956-8959) + batch crane_mt deduplication + unassigned outward parity',
+        () {
+      // Cross-midnight IST rows (2026-12-16 18:45 UTC = 2026-12-17 00:15 IST)
+      // sharing batch_id with batch-level crane_mt = 8.920 MT
+      final txs = [
+        StockTransaction.fromJson({
+          'id': 8956,
+          'txn_id': 'TXN-8956',
+          'date': '2026-12-16 18:45:00+00',
+          'created_at': '2026-12-16 18:45:00+00',
+          'item_name': 'MS Angle',
+          'size': '50x50x5',
+          'txn_type': 'IN',
+          'qty_mt': 4.460,
+          'crane_mt': 8.920,
+          'batch_id': 'BATCH-8956',
+          'location': 'YARD',
+        }),
+        StockTransaction.fromJson({
+          'id': 8957,
+          'txn_id': 'TXN-8957',
+          'date': '2026-12-16 18:45:00+00',
+          'created_at': '2026-12-16 18:45:00+00',
+          'item_name': 'MS Angle',
+          'size': '65x65x6',
+          'txn_type': 'IN',
+          'qty_mt': 4.460,
+          'crane_mt': 8.920,
+          'batch_id': 'BATCH-8956',
+          'location': 'YARD',
+        }),
+        // date = Dec 16 IST even though created_at crossed into Dec 17 IST
+        StockTransaction.fromJson({
+          'id': 8890,
+          'txn_id': 'TXN-8890',
+          'date': '2026-12-16 12:00:00+00',
+          'created_at': '2026-12-16 19:00:00+00', // 2026-12-17 00:30 IST
+          'item_name': 'Sqr Bar',
+          'size': '12mm',
+          'txn_type': 'IN',
+          'qty_mt': 10.0,
+          'hand_mt': 10.0,
+          'location': 'YARD',
+        }),
+        // Outward assigned + outward unassigned on Dec 17 IST
+        StockTransaction.fromJson({
+          'id': 8960,
+          'txn_id': 'TXN-8960',
+          'date': null,
+          'created_at':
+              '2026-12-16 20:00:00+00', // fallback to 2026-12-17 01:30 IST
+          'item_name': 'MS Pipe',
+          'size': '25 NB',
+          'txn_type': 'OUT',
+          'qty_mt': 3.500,
+          'hand_mt': 3.500,
+          'location': 'YARD',
+        }),
+        StockTransaction.fromJson({
+          'id': 8961,
+          'txn_id': 'TXN-8961',
+          'date': '2026-12-17 06:00:00+00',
+          'created_at': '2026-12-17 06:00:00+00',
+          'item_name': 'MS Pipe',
+          'size': '32 NB',
+          'txn_type': 'OUT',
+          'qty_mt': 1.250, // unassigned method
+          'location': 'YARD',
+        }),
+      ];
+
+      final dec17 = DateTime(2026, 12, 17);
+      final dec16 = DateTime(2026, 12, 16);
+
+      final summaryDec17 = ReportCalculators.calculateDailyMovement(
+        txs,
+        DateTimeRange(start: dec17, end: dec17),
+      );
+      final loadingDec17 = LoadingLabourCalculator.calculate(
+        txs,
+        startDate: dec17,
+        endDate: dec17,
+      );
+
+      final summaryInDec17 =
+          summaryDec17.fold<double>(0.0, (s, e) => s + e.inQty);
+      final summaryOutDec17 =
+          summaryDec17.fold<double>(0.0, (s, e) => s + e.outQty);
+
+      // Batch crane_mt deduplicated to 8.920 (not 17.840) and equals Today's Summary IN
+      expect(loadingDec17.inward.craneMt, closeTo(8.920, 0.0001));
+      expect(summaryInDec17, closeTo(8.920, 0.0001));
+      expect(summaryInDec17, closeTo(loadingDec17.inward.totalMt, 0.0001));
+
+      // Outward Today's Summary (4.750) == Loading Outward (3.500) + Unassigned Outward (1.250)
+      expect(loadingDec17.outward.totalMt, closeTo(3.500, 0.0001));
+      expect(loadingDec17.notSpecifiedMt, closeTo(1.250, 0.0001));
+      expect(
+        summaryOutDec17,
+        closeTo(
+            loadingDec17.outward.totalMt + loadingDec17.notSpecifiedMt, 0.0001),
+      );
+
+      // Row 8890 stays on Dec 16 IST because date beats created_at
+      final summaryDec16 = ReportCalculators.calculateDailyMovement(
+        txs,
+        DateTimeRange(start: dec16, end: dec16),
+      );
+      final loadingDec16 = LoadingLabourCalculator.calculate(
+        txs,
+        startDate: dec16,
+        endDate: dec16,
+      );
+      expect(
+        summaryDec16.fold<double>(0.0, (s, e) => s + e.inQty),
+        closeTo(10.0, 0.0001),
+      );
+      expect(loadingDec16.inward.totalMt, closeTo(10.0, 0.0001));
     });
   });
 

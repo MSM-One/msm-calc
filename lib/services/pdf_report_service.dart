@@ -4198,7 +4198,11 @@ class PdfReportService {
 
       for (var variantKey in variantMap.keys) {
         final variantTxs = variantMap[variantKey]!
-          ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+          ..sort((a, b) {
+            final cmp =
+                a.canonicalReportDateIst.compareTo(b.canonicalReportDateIst);
+            return cmp != 0 ? cmp : a.dateTime.compareTo(b.dateTime);
+          });
 
         final double initialVariantOpen = skuOpeningMap[variantKey]?['opening']
                 is num
@@ -4244,7 +4248,8 @@ class PdfReportService {
 
           rows.add({
             'dateTime': txn.dateTime,
-            'date': DateFormat('dd-MM-yy').format(txn.dateTime),
+            'reportDate': txn.canonicalReportDateIst,
+            'date': DateFormat('dd-MM-yy').format(txn.canonicalReportDateIst),
             'item': "${txn.itemName} - $formattedSize",
             'open': opening,
             'in': inward,
@@ -4257,9 +4262,14 @@ class PdfReportService {
 
       catTotalClosing = catTotalOpen + catTotalIn - catTotalOut;
 
-      // Sort category rows chronologically (or by date descending)
-      rows.sort((a, b) =>
-          (b['dateTime'] as DateTime).compareTo(a['dateTime'] as DateTime));
+      // Sort category rows chronologically (by canonical IST date descending)
+      rows.sort((a, b) {
+        final cmp = (b['reportDate'] as DateTime)
+            .compareTo(a['reportDate'] as DateTime);
+        return cmp != 0
+            ? cmp
+            : (b['dateTime'] as DateTime).compareTo(a['dateTime'] as DateTime);
+      });
       categoryRowsMap[cat] = rows;
       categorySubtotalsMap[cat] = {
         'open': catTotalOpen,

@@ -18,33 +18,20 @@ class ReportsRepository {
     String? normalizedType, // 'INWARD', 'OUTWARD', or null for ALL
     String locationFilter = 'ALL',
   }) async {
-    final startOfLocalDayUtc = DateTime(
-      startDate.year,
-      startDate.month,
-      startDate.day,
-    ).toUtc().toIso8601String();
+    final startDay = normalizeCalendarDate(startDate);
+    final endDay = normalizeCalendarDate(endDate);
 
-    final endOfLocalDayUtc = DateTime(
-      endDate.year,
-      endDate.month,
-      endDate.day,
-      23,
-      59,
-      59,
-      999,
-    ).toUtc().toIso8601String();
-
-    final startLocal = DateTime(startDate.year, startDate.month, startDate.day);
-    final endLocal =
-        DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59, 999);
+    DateTime rowCanonicalIstDate(Map<String, dynamic> row) {
+      return canonicalIstReportDate(
+        parseCanonicalTimestampNullable(row['date'] ?? row['Date']),
+        parseCanonicalTimestampNullable(row['created_at'] ?? row['createdAt']),
+        parseRowDateTime(row),
+      );
+    }
 
     try {
       var query =
           SupabaseService.client.from('vw_daily_transactions').select('*');
-
-      query = query
-          .gte('created_at', startOfLocalDayUtc)
-          .lte('created_at', endOfLocalDayUtc);
 
       if (normalizedType != null &&
           normalizedType.isNotEmpty &&
@@ -57,9 +44,9 @@ class ReportsRepository {
       final list = List<Map<String, dynamic>>.from(response as List);
 
       final filtered = list.where((row) {
-        final txDate = parseRowDateTime(row);
-        final inRange =
-            !txDate.isBefore(startLocal) && !txDate.isAfter(endLocal);
+        if (row['is_reversed'] == true) return false;
+        final txDate = rowCanonicalIstDate(row);
+        final inRange = !txDate.isBefore(startDay) && !txDate.isAfter(endDay);
         if (!inRange) return false;
 
         if (locationFilter != 'ALL') {
@@ -75,14 +62,10 @@ class ReportsRepository {
     } catch (e) {
       debugPrint(
           '[ReportsRepository] Error fetching daily transactions from view: $e');
-      // Fallback directly to 'transactions' table with UTC range
+      // Fallback directly to 'transactions' table
       try {
         var fallbackQuery =
             SupabaseService.client.from('transactions').select('*');
-
-        fallbackQuery = fallbackQuery
-            .gte('created_at', startOfLocalDayUtc)
-            .lte('created_at', endOfLocalDayUtc);
 
         if (normalizedType != null &&
             normalizedType.isNotEmpty &&
@@ -97,9 +80,9 @@ class ReportsRepository {
         final list = List<Map<String, dynamic>>.from(res as List);
 
         return list.where((row) {
-          final txDate = parseRowDateTime(row);
-          final inRange =
-              !txDate.isBefore(startLocal) && !txDate.isAfter(endLocal);
+          if (row['is_reversed'] == true) return false;
+          final txDate = rowCanonicalIstDate(row);
+          final inRange = !txDate.isBefore(startDay) && !txDate.isAfter(endDay);
           if (!inRange) return false;
 
           if (locationFilter != 'ALL') {
@@ -172,21 +155,8 @@ class ReportsRepository {
     int offset = 0,
   }) async {
     try {
-      final startOfLocalDayUtc = DateTime(
-        startDate.year,
-        startDate.month,
-        startDate.day,
-      ).toUtc().toIso8601String();
-
-      final endOfLocalDayUtc = DateTime(
-        endDate.year,
-        endDate.month,
-        endDate.day,
-        23,
-        59,
-        59,
-        999,
-      ).toUtc().toIso8601String();
+      final startOfLocalDayUtc = istStartOfDayUtc(startDate).toIso8601String();
+      final endOfLocalDayUtc = istEndOfDayUtc(endDate).toIso8601String();
 
       var query =
           SupabaseService.client.from('vw_daily_transactions').select('*');
@@ -209,6 +179,10 @@ class ReportsRepository {
         return StockTransaction(
           txnId: row['txn_id']?.toString() ?? row['id']?.toString() ?? '',
           dateTime: dt,
+          reportDate:
+              parseCanonicalTimestampNullable(row['date'] ?? row['Date']),
+          createdAt: parseCanonicalTimestampNullable(
+              row['created_at'] ?? row['createdAt']),
           itemName: row['item_name']?.toString() ?? 'Unknown',
           size: row['size_label']?.toString() ??
               row['size']?.toString() ??
@@ -263,21 +237,8 @@ class ReportsRepository {
     String locationFilter = 'ALL',
   }) async {
     try {
-      final startOfLocalDayUtc = DateTime(
-        startDate.year,
-        startDate.month,
-        startDate.day,
-      ).toUtc().toIso8601String();
-
-      final endOfLocalDayUtc = DateTime(
-        endDate.year,
-        endDate.month,
-        endDate.day,
-        23,
-        59,
-        59,
-        999,
-      ).toUtc().toIso8601String();
+      final startOfLocalDayUtc = istStartOfDayUtc(startDate).toIso8601String();
+      final endOfLocalDayUtc = istEndOfDayUtc(endDate).toIso8601String();
 
       var query = SupabaseService.client
           .from('vw_daily_transactions')

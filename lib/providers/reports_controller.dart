@@ -19,6 +19,7 @@ import '../services/report_calculators.dart';
 import '../services/stock_notifier.dart';
 import '../services/supabase_realtime_service.dart';
 import '../utils/file_download_helper.dart' as download_helper;
+import '../utils/formatters.dart';
 import '../utils/item_order_util.dart';
 import '../utils/report_filename.dart';
 import '../utils/sorting_utils.dart';
@@ -918,6 +919,26 @@ class ReportsController extends ChangeNotifier {
     );
   }
 
+  List<StockTransaction> _filteredLedgerTransactions() {
+    final allTxs = DataRepository.allTransactionsNotifier.value;
+    final filterLoc = StockUtils.normalizeLocation(_locationFilter);
+    final filterStart = normalizeCalendarDate(_startDate);
+    final filterEnd = normalizeCalendarDate(_endDate);
+
+    return allTxs.where((tx) {
+      if (tx.isReversed) return false;
+      if (filterLoc != 'ALL') {
+        final txLoc = StockUtils.normalizeLocation(tx.location);
+        final toLoc = StockUtils.normalizeLocation(tx.toLocation ?? '');
+        if (txLoc != filterLoc && toLoc != filterLoc) {
+          return false;
+        }
+      }
+      final txDate = tx.canonicalReportDateIst;
+      return !txDate.isBefore(filterStart) && !txDate.isAfter(filterEnd);
+    }).toList();
+  }
+
   Future<void> handleExportPdf(BuildContext context) async {
     if (_isPdfExporting) return;
     _isPdfExporting = true;
@@ -1004,29 +1025,7 @@ class ReportsController extends ChangeNotifier {
         final filename = buildPdfFilenameForActiveTab();
         await _saveAndSharePdf(bytes, filename, 'MSM Non-Moving Stock Report');
       } else if (_activeTabId == 'ledger') {
-        final allTxs = DataRepository.allTransactionsNotifier.value;
-        final filterLoc = StockUtils.normalizeLocation(_locationFilter);
-        final filteredTxs = allTxs.where((tx) {
-          if (tx.isReversed) return false;
-          if (filterLoc != 'ALL') {
-            final txLoc = StockUtils.normalizeLocation(tx.location);
-            final toLoc = StockUtils.normalizeLocation(tx.toLocation ?? '');
-            if (txLoc != filterLoc && toLoc != filterLoc) {
-              return false;
-            }
-          }
-          final txDate =
-              DateTime(tx.dateTime.year, tx.dateTime.month, tx.dateTime.day);
-          final filterStart =
-              DateTime(_startDate.year, _startDate.month, _startDate.day);
-          final filterEnd =
-              DateTime(_endDate.year, _endDate.month, _endDate.day);
-
-          return (txDate.isAtSameMomentAs(filterStart) ||
-                  txDate.isAfter(filterStart)) &&
-              (txDate.isAtSameMomentAs(filterEnd) ||
-                  txDate.isBefore(filterEnd));
-        }).toList();
+        final filteredTxs = _filteredLedgerTransactions();
 
         if (filteredTxs.isEmpty) {
           if (context.mounted) {
@@ -1138,9 +1137,9 @@ class ReportsController extends ChangeNotifier {
           location: _locationFilter,
         );
       } else if (_activeTabId == 'ledger') {
-        final allTxs = DataRepository.allTransactionsNotifier.value;
+        final filteredTxs = _filteredLedgerTransactions();
         await CsvReportService.exportStockLedgerCsv(
-          transactions: allTxs,
+          transactions: filteredTxs,
           location: _locationFilter,
         );
       }

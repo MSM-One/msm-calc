@@ -1,6 +1,7 @@
 import '../constants/loading_rates.dart';
 import '../models/stock_models.dart';
 import '../services/data_repository.dart';
+import '../utils/formatters.dart';
 import '../utils/item_order_util.dart';
 
 class LoadingMethodBreakdown {
@@ -151,18 +152,16 @@ class LoadingLabourCalculator {
   }) {
     if (transactions.isEmpty) return LoadingLabourResult.empty;
 
-    final DateTime? startBound = startDate != null
-        ? DateTime(startDate.year, startDate.month, startDate.day)
-        : null;
-    final DateTime? endBound = endDate != null
-        ? DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59, 999)
-        : null;
+    final DateTime? startDay =
+        startDate != null ? normalizeCalendarDate(startDate) : null;
+    final DateTime? endDay =
+        endDate != null ? normalizeCalendarDate(endDate) : null;
 
     final String normLocFilter = StockUtils.normalizeLocation(locationFilter);
     final String normMoveFilter = movementFilter.trim().toLowerCase();
     final String query = searchQuery.trim().toLowerCase();
 
-    // 1. Filter to real IN / OUT rows within date, location, and movement bounds
+    // 1. Filter to real IN / OUT rows within canonical IST date, location, and movement bounds
     final List<({StockTransaction tx, String dir})> scopedRows = [];
     for (final tx in transactions) {
       if (tx.isReversed) continue;
@@ -184,8 +183,9 @@ class LoadingLabourCalculator {
         }
       }
 
-      if (startBound != null && tx.dateTime.isBefore(startBound)) continue;
-      if (endBound != null && tx.dateTime.isAfter(endBound)) continue;
+      final txIstDate = tx.canonicalReportDateIst;
+      if (startDay != null && txIstDate.isBefore(startDay)) continue;
+      if (endDay != null && txIstDate.isAfter(endDay)) continue;
 
       scopedRows.add((tx: tx, dir: dir));
     }

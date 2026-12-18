@@ -4149,5 +4149,117 @@ void main() {
       expect(ReportsController.debugLoadingPdfExportCount, 1);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+        'Canonical date parity: Today Summary and Loading & Labour exclude backdated row (date != created_at) identically on Desktop and Mobile',
+        (tester) async {
+      final prevTxns = List<StockTransaction>.from(
+          DataRepository.allTransactionsNotifier.value);
+      final now = DateTime.now();
+      final todayIstMidnightUtc =
+          DateTime.utc(now.year, now.month, now.day).subtract(
+        const Duration(hours: 5, minutes: 30),
+      );
+      final yesterdayIstMidnightUtc =
+          todayIstMidnightUtc.subtract(const Duration(days: 1));
+      final todayCreatedAtUtc = todayIstMidnightUtc.add(
+        const Duration(hours: 11, minutes: 20),
+      );
+
+      // Backdated row (like id=8892): created today IST, but business date = yesterday IST
+      final backdatedOut = StockTransaction.fromJson({
+        'id': 8892,
+        'txn_id': 'TXN-BACKDATED-8892',
+        'date': yesterdayIstMidnightUtc.toIso8601String(),
+        'created_at': todayCreatedAtUtc.toIso8601String(),
+        'item_name': 'Binding Wire',
+        'size': '18G 25kg',
+        'txn_type': 'OUT',
+        'qty_mt': 2.000,
+        'hand_mt': 2.000,
+        'location': 'FACTORY',
+      });
+
+      // Today outward assigned + today outward unassigned = 23.121 MT total OUT
+      final todayAssignedOut = StockTransaction.fromJson({
+        'id': 8901,
+        'txn_id': 'TXN-TODAY-8901',
+        'date': todayCreatedAtUtc.toIso8601String(),
+        'created_at': todayCreatedAtUtc.toIso8601String(),
+        'item_name': 'MS Pipe',
+        'size': '25 NB',
+        'txn_type': 'OUT',
+        'qty_mt': 21.121,
+        'crane_mt': 21.121,
+        'location': 'YARD',
+      });
+      final todayUnassignedOut = StockTransaction.fromJson({
+        'id': 8902,
+        'txn_id': 'TXN-TODAY-8902',
+        'date': todayCreatedAtUtc.toIso8601String(),
+        'created_at': todayCreatedAtUtc.toIso8601String(),
+        'item_name': 'MS Angle',
+        'size': '25x3',
+        'txn_type': 'OUT',
+        'qty_mt': 2.000,
+        'location': 'YARD',
+      });
+
+      DataRepository.allTransactionsNotifier.value = [
+        backdatedOut,
+        todayAssignedOut,
+        todayUnassignedOut,
+      ];
+      addTearDown(() {
+        DataRepository.allTransactionsNotifier.value = prevTxns;
+        tester.binding.setSurfaceSize(null);
+      });
+
+      Future<void> verifyViewport(Size size, Key key) async {
+        await tester.binding.setSurfaceSize(size);
+        await tester.pumpWidget(
+          MaterialApp(
+            key: key,
+            home: const ReportsDashboardScreen(initialTabId: 'today'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Today's Summary Outward mode -> 23.121 (backdated 2.000 excluded)
+        await tester.tap(find.text('Outward').first);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('23.121'), findsWidgets);
+        expect(find.text('BINDING WIRE'), findsNothing);
+
+        // Loading & Labour Outward -> 21.121 charged + 2.000 Unassigned method
+        final loadingTab = find.text('Loading & Labour');
+        await tester.ensureVisible(loadingTab);
+        await tester.pumpAndSettle();
+        await tester.tap(loadingTab);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('21.121'), findsWidgets);
+        if (size.width >= 960) {
+          expect(find.text('Unassigned method'), findsOneWidget);
+          expect(find.text('2.000 MT · 1 entries'), findsOneWidget);
+        } else {
+          await tester.scrollUntilVisible(
+            find.text('Unassigned method'),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Unassigned method'), findsOneWidget);
+          expect(find.text('2.000 MT'), findsWidgets);
+          expect(
+            find.text('1 entries have no loading method and are not charged.'),
+            findsOneWidget,
+          );
+        }
+        expect(tester.takeException(), isNull);
+      }
+
+      await verifyViewport(const Size(1280, 720), const ValueKey('par_desk'));
+      await verifyViewport(const Size(390, 844), const ValueKey('par_mob'));
+    });
   });
 }

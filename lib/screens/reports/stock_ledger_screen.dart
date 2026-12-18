@@ -362,10 +362,8 @@ class _StockLedgerScreenState extends State<StockLedgerScreen> {
     List<StockTransaction> pdfTransactions
   }) _computeCategorySummaries(List<StockTransaction> allTxs,
       Map<String, Map<String, dynamic>> rawLedgerMap) {
-    final startOfDay = DateTime(_effectiveStartDate.year,
-        _effectiveStartDate.month, _effectiveStartDate.day);
-    final endOfDay = DateTime(_effectiveEndDate.year, _effectiveEndDate.month,
-        _effectiveEndDate.day, 23, 59, 59, 999);
+    final startDay = normalizeCalendarDate(_effectiveStartDate);
+    final endDay = normalizeCalendarDate(_effectiveEndDate);
 
     // 1. Filter by Location
     final normFilter = StockUtils.normalizeLocation(widget.locationFilter);
@@ -376,12 +374,10 @@ class _StockLedgerScreenState extends State<StockLedgerScreen> {
       return txLoc == normFilter || toLoc == normFilter;
     }).toList();
 
-    // Transactions matching date range for PDF export
+    // Transactions matching canonical IST report date range for PDF export
     final pdfTxs = locationFilteredTxs.where((tx) {
-      final txDate = tx.dateTime;
-      return (txDate.isAtSameMomentAs(startOfDay) ||
-              txDate.isAfter(startOfDay)) &&
-          (txDate.isAtSameMomentAs(endOfDay) || txDate.isBefore(endOfDay));
+      final txDate = tx.canonicalReportDateIst;
+      return !txDate.isBefore(startDay) && !txDate.isAfter(endDay);
     }).toList();
 
     final Map<String, List<SkuLedgerSummary>> categorySkuMap = {};

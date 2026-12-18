@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:msm_calc/constants/loading_rates.dart';
 import 'package:msm_calc/models/loading_labour_pdf_model.dart';
 import 'package:msm_calc/models/stock_models.dart';
 import 'package:msm_calc/services/loading_labour_calculator.dart';
 import 'package:msm_calc/services/pdf_report_service.dart';
+import 'package:msm_calc/services/report_calculators.dart';
 import 'package:msm_calc/widgets/reports/loading_labour_format.dart';
 
 bool _matchesAsciiAt(Uint8List bytes, int offset, List<int> pattern) {
@@ -802,6 +804,96 @@ void main() {
           }
         }
       }
+    });
+
+    test(
+        'PDF parity: backdated row 8892 & cross-midnight IST rows match identically across Daily Summary PDF and Loading PDF',
+        () async {
+      final txs = [
+        StockTransaction.fromJson({
+          'id': 8892,
+          'txn_id': 'TXN-8892',
+          'date': '2026-12-15 00:00:00+00',
+          'created_at': '2026-12-16 05:50:49.806249+00',
+          'item_name': 'Binding Wire',
+          'size': '18G 25kg',
+          'txn_type': 'OUT',
+          'qty_mt': 2.0,
+          'hand_mt': 2.0,
+          'location': 'FACTORY',
+        }),
+        StockTransaction.fromJson({
+          'id': 8901,
+          'txn_id': 'TXN-8901',
+          'date': '2026-12-16 06:00:00+00',
+          'created_at': '2026-12-16 06:00:00+00',
+          'item_name': 'MS Pipe',
+          'size': '25 NB',
+          'txn_type': 'OUT',
+          'qty_mt': 23.121,
+          'crane_mt': 23.121,
+          'location': 'YARD',
+        }),
+        StockTransaction.fromJson({
+          'id': 8956,
+          'txn_id': 'TXN-8956',
+          'date': '2026-12-16 18:45:00+00', // 2026-12-17 00:15 IST
+          'created_at': '2026-12-16 18:45:00+00',
+          'item_name': 'MS Angle',
+          'size': '50x50x5',
+          'txn_type': 'IN',
+          'qty_mt': 8.920,
+          'crane_mt': 8.920,
+          'location': 'YARD',
+        }),
+      ];
+
+      final dec16 = DateTime(2026, 12, 16);
+      final loadingDec16 = LoadingLabourCalculator.calculate(
+        txs,
+        startDate: dec16,
+        endDate: dec16,
+      );
+      final dailyDec16 = ReportCalculators.calculateDailyMovement(
+        txs,
+        DateTimeRange(start: dec16, end: dec16),
+      );
+
+      final loadingModel = LoadingLabourPdfModel.fromResult(
+        result: loadingDec16,
+        startDate: dec16,
+        endDate: dec16,
+        location: 'ALL',
+        movementFilter: 'All',
+        isDetailed: false,
+      );
+      expect(loadingModel.totalRow.totalMt, closeTo(23.121, 0.0001));
+
+      final loadingPdf = await PdfReportService.generateLoadingReportPdf(
+        result: loadingDec16,
+        startDate: dec16,
+        endDate: dec16,
+        location: 'ALL',
+        movementFilter: 'All',
+        isDetailed: false,
+      );
+      final dailyPdf = await PdfReportService.generateDailySummaryPdf(
+        date: dec16,
+        entries: dailyDec16,
+        selectedMode: 'Summary',
+        isOutward: true,
+        flowMode: 'Outward',
+        startDate: dec16,
+        endDate: dec16,
+        location: 'ALL',
+      );
+
+      final loadingText = extractCleanPdfTokens(loadingPdf).join(' ');
+      final dailyText = extractCleanPdfTokens(dailyPdf).join(' ');
+      expect(loadingText, contains('23.121'));
+      expect(loadingText, isNot(contains('BINDING WIRE')));
+      expect(dailyText, contains('23.121'));
+      expect(dailyText, isNot(contains('BINDING WIRE')));
     });
   });
 }

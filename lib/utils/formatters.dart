@@ -9,6 +9,65 @@ import 'package:intl/intl.dart';
 import 'format_helper.dart';
 
 // ✅ GLOBAL TIMEZONE & TIMESTAMP HELPERS
+const Duration istUtcOffset = Duration(hours: 5, minutes: 30);
+
+/// Converts an instant [dt] to IST (+05:30) wall-clock DateTime.
+DateTime toIstWallClock(DateTime dt) => dt.toUtc().add(istUtcOffset);
+
+/// Strips time to calendar `(year, month, day)` in local DateTime space.
+DateTime normalizeCalendarDate(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// Returns exact UTC instant of `00:00:00.000 +05:30` for calendar date [d].
+DateTime istStartOfDayUtc(DateTime d) =>
+    DateTime.utc(d.year, d.month, d.day).subtract(istUtcOffset);
+
+/// Returns exact UTC instant of `23:59:59.999 +05:30` for calendar date [d].
+DateTime istEndOfDayUtc(DateTime d) =>
+    DateTime.utc(d.year, d.month, d.day, 23, 59, 59, 999)
+        .subtract(istUtcOffset);
+
+/// Parses a Supabase timestamp/date column while preserving its timezone offset
+/// so `.toUtc().add(+05:30)` computes the exact IST date without stripping `+00`/`Z`.
+DateTime? parseCanonicalTimestampNullable(dynamic value) {
+  if (value == null) return null;
+  if (value is DateTime) return value;
+  final raw = value.toString().trim();
+  if (raw.isEmpty) return null;
+
+  final dateOnlyMatch = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(raw);
+  if (dateOnlyMatch != null) {
+    return DateTime.utc(
+      int.parse(dateOnlyMatch.group(1)!),
+      int.parse(dateOnlyMatch.group(2)!),
+      int.parse(dateOnlyMatch.group(3)!),
+    );
+  }
+
+  final parsed = DateTime.tryParse(raw);
+  if (parsed != null) return parsed;
+
+  try {
+    return DateFormat('dd/MM/yyyy HH:mm:ss').parseStrict(raw);
+  } catch (_) {}
+  try {
+    final d = DateFormat('dd/MM/yyyy').parseStrict(raw.split(' ')[0]);
+    return DateTime.utc(d.year, d.month, d.day);
+  } catch (_) {}
+  return null;
+}
+
+/// Single canonical report date rule matching SQL:
+/// `(COALESCE(date, created_at) AT TIME ZONE 'Asia/Kolkata')::date`.
+DateTime canonicalIstReportDate(
+  DateTime? txnDate, [
+  DateTime? createdAt,
+  DateTime? fallback,
+]) {
+  final effective = txnDate ?? createdAt ?? fallback ?? DateTime.now();
+  final ist = toIstWallClock(effective);
+  return DateTime(ist.year, ist.month, ist.day);
+}
+
 /// Robustly parses any Supabase or transaction timestamp into a local DateTime.
 /// Supabase ISO-8601 strings (e.g., '2026-09-01 15:57:00+00' or '...Z') are converted
 /// to the device/browser local timezone (IST +05:30) via `.toLocal()`.
