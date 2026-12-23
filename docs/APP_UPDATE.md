@@ -18,14 +18,19 @@ The manual check is **Check for Updates** in the menu and the About dialog.
    flutter build apk --release --split-per-abi
    ```
    Releases are signed with `android/app/debug.keystore`, which is git-ignored. **Back that file up**: without it, no update will install over the existing app. Copy it into any other checkout before building there.
-4. **Publish the APKs before the manifest.** Create a GitHub Release on `MSM-One/msm-calc` and upload the files from `build/app/outputs/flutter-apk/`. Most phones need `app-arm64-v8a-release.apk`; old 32-bit ones need `app-armeabi-v7a-release.apk`.
+4. **Publish the APKs before the manifest.** Create a GitHub Release on `MSM-One/msm-calc` tagged `v<version>` and upload the two phone APKs from `build/app/outputs/flutter-apk/`, renamed:
+   - `app-arm64-v8a-release.apk` as `MSM-Calc-<version>-arm64.apk` (most phones)
+   - `app-armeabi-v7a-release.apk` as `MSM-Calc-<version>-older-32bit.apk`
+
+   Then put their links and checksums in `downloads` in `web/app_version.json`. Get the checksums with `sha256sum *.apk`, or `Get-FileHash *.apk` in PowerShell. Never replace a published APK without updating its checksum.
 5. **Build the web app and deploy `build/web` to `gh-pages`**
    ```bash
    flutter build web --release --base-href /msm-calc/
    ```
    In Git Bash, prefix the command with `MSYS_NO_PATHCONV=1`, or it rewrites `/msm-calc/`. This deploy also publishes `app_version.json`, which is what starts prompting phones.
+6. **Check the update page** at <https://msm-one.github.io/msm-calc/update/>: it should show the new version, and both links should download.
 
-A web-only deploy needs just step 5; open tabs notice it without a version bump.
+A web-only deploy needs just step 5, and must not announce a version whose APKs are not published; open tabs notice it without a version bump.
 
 ## `web/app_version.json`
 
@@ -34,7 +39,11 @@ A web-only deploy needs just step 5; open tabs notice it without a version bump.
   "latest_version_code": 4,
   "latest_version_name": "1.0.3",
   "min_supported_version_code": 3,
-  "apk_url": "https://github.com/MSM-One/msm-calc/releases/latest",
+  "apk_url": "https://msm-one.github.io/msm-calc/update/",
+  "downloads": {
+    "arm64-v8a": { "url": "https://.../MSM-Calc-1.0.3-arm64.apk", "sha256": "..." },
+    "armeabi-v7a": { "url": "https://.../MSM-Calc-1.0.3-older-32bit.apk", "sha256": "..." }
+  },
   "notes": "What changed",
 
   "version_code": 4004,
@@ -45,9 +54,22 @@ A web-only deploy needs just step 5; open tabs notice it without a version bump.
 ```
 
 - `min_supported_version_code`: installed builds below this cannot continue until they update. It must not exceed `latest_version_code`.
-- `apk_url`: an HTTPS release page or APK link. Use the release page with split APKs, since one link cannot suit every phone.
+- `apk_url`: the page **Update Now** opens in the browser. Keep it on the update page; one direct APK link cannot suit every phone.
+- `downloads`: optional, by Android ABI. The update page links to these, and apps after 1.0.3 install them directly. An entry with a non-HTTPS link or a malformed `sha256` is ignored, and the app opens `apk_url` instead.
 - The second block is for apps up to 1.0.2, which read those names. Keep it until nobody runs them. Their `version_code` must be **4000 + N**: they compare it directly with the split-APK code on the phone (`2003` on arm64), so a plain `4` would never prompt them. `force_update: true` blocks every older build.
 - Do not use `version.json` for this. `flutter build web` generates that file and overwrites it.
+
+## Update page
+
+`web/update/index.html` is a static page, deployed with the web app to `/msm-calc/update/`. It reads `app_version.json` on every visit, so a release needs no page edits. If the manifest cannot be read, its buttons open the latest GitHub Release.
+
+## Installing inside the app (after 1.0.3)
+
+**Update Now** picks the `downloads` entry for the phone's main ABI, downloads it with a progress bar, checks the SHA-256, and opens the Android installer. If the phone has not allowed MSM Calc to install apps, the dialog leads to that setting first and continues when the user returns.
+
+It opens `apk_url` in the browser instead when there is no entry for the phone, or the download, checksum or installer fails. Versions up to 1.0.3 always open `apk_url`.
+
+The code is in `lib/services/apk_installer.dart`, `lib/widgets/update_dialog.dart` and `MainActivity.kt`.
 
 ## Version codes
 
@@ -63,5 +85,5 @@ Flutter's service worker is not used for this. Since it was deprecated, the gene
 
 ## Devices and stores
 
-- The first time staff download an update, Android asks them to allow **Install unknown apps** for their browser.
+- Android asks once to allow **Install unknown apps**: for the browser when updating from the page, and for MSM Calc when updating inside the app.
 - Set `AppUpdateConfig.enabled = false` in `lib/constants/app_update_config.dart` before submitting a Play Store build.

@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/app_update_config.dart';
 import '../widgets/update_dialog.dart';
+import 'apk_installer.dart';
 import 'web_update_service.dart';
 
 /// Parsed and validated update manifest payload.
@@ -20,6 +21,9 @@ class AppUpdateInfo {
   /// Installed builds below this must update before continuing (0 = none).
   final int minSupportedVersionCode;
 
+  /// APKs the app can install itself, by Android ABI. [apkUrl] is the fallback.
+  final Map<String, ApkDownload> downloads;
+
   const AppUpdateInfo({
     required this.versionCode,
     required this.versionName,
@@ -27,6 +31,7 @@ class AppUpdateInfo {
     required this.forceUpdate,
     required this.releaseNotes,
     this.minSupportedVersionCode = 0,
+    this.downloads = const {},
   });
 
   static int? _parseCode(dynamic raw) {
@@ -107,7 +112,30 @@ class AppUpdateInfo {
       forceUpdate: rawForce == true,
       releaseNotes: parsedNotes,
       minSupportedVersionCode: parsedMin,
+      downloads: _parseDownloads(json['downloads']),
     );
+  }
+
+  /// Skips invalid entries, so a mistake here falls back to [apkUrl] instead of
+  /// hiding the update. A malformed checksum drops the entry, never the check.
+  static Map<String, ApkDownload> _parseDownloads(dynamic raw) {
+    final result = <String, ApkDownload>{};
+    if (raw is! Map) return result;
+    raw.forEach((abi, entry) {
+      if (abi is! String || entry is! Map) return;
+      final url = entry['url'];
+      final uri = url is String ? Uri.tryParse(url.trim()) : null;
+      if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return;
+      final hash = entry['sha256'];
+      if (hash != null &&
+          (hash is! String ||
+              !RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(hash.trim()))) {
+        return;
+      }
+      result[abi] = ApkDownload(
+          url: uri.toString(), sha256: (hash as String?)?.trim().toLowerCase());
+    });
+    return result;
   }
 
   AppUpdateInfo _asForced() => AppUpdateInfo(
@@ -117,6 +145,7 @@ class AppUpdateInfo {
         forceUpdate: true,
         releaseNotes: releaseNotes,
         minSupportedVersionCode: minSupportedVersionCode,
+        downloads: downloads,
       );
 }
 
@@ -287,7 +316,8 @@ class AppUpdateService {
     } catch (_) {}
   }
 
-  /// Makes the next launch check again, so restarting cannot skip a block.
+  /// Makes the next launch check again, so restarting cannot skip a block or
+  /// lose an update the user started but did not finish.
   static Future<void> _clearThrottle() async {
     _inMemoryThrottleAt = null;
     try {
@@ -480,6 +510,7 @@ class AppUpdateService {
             currentVersionCode: currentVersionCode,
             updateInfo: info,
             onLaterPressed: recordThrottleTimestamp,
+            onUpdatePressed: _clearThrottle,
           ),
         );
         if (!info.forceUpdate) break;

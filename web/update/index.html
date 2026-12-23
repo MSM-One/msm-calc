@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#CC2127">
+  <meta name="robots" content="noindex">
+  <title>Update MSM Calc</title>
+  <link rel="icon" type="image/png" href="../favicon.png">
+  <style>
+    :root { --crimson: #CC2127; --crimson-deep: #A3151B; --charcoal: #1F2937; --steel: #5B6472; --line: #E5E7EB; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #fff; color: var(--charcoal); font: 400 1rem/1.55 system-ui, -apple-system, Roboto, "Segoe UI", sans-serif; }
+    .wrap { max-width: 34rem; margin: 0 auto; padding: 0 1.5rem; }
+    /* The lower edge follows the rising arrow in the logo. */
+    header { background: var(--crimson); color: #fff; padding: 1.5rem 0 6.5rem; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 4.5rem), 0 100%); }
+    .brand { display: flex; align-items: center; gap: .75rem; font-weight: 600; }
+    .brand img { width: 2.75rem; height: 2.75rem; border-radius: .6rem; box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
+    h1 { margin: 2.5rem 0 0; font-size: clamp(2.25rem, 11vw, 3.25rem); line-height: 1.02; font-weight: 800; letter-spacing: -.03em; }
+    .version { margin: .75rem 0 1.75rem; font-size: 1.125rem; }
+    .download { display: block; padding: 1rem 1.25rem; border-radius: .75rem; background: #fff; color: var(--crimson-deep); font-size: 1.125rem; font-weight: 700; text-align: center; text-decoration: none; }
+    .download:active { background: #FCE9EA; }
+    .older { display: inline-block; margin-top: .5rem; padding: .6rem 0; color: #fff; text-underline-offset: .2em; }
+    a:focus-visible { outline: 3px solid var(--charcoal); outline-offset: 3px; }
+    #status { margin: 1rem 0 0; }
+    #status:empty { display: none; }
+    h2 { margin: 0 0 .75rem; font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; }
+    section { padding: 1.5rem 0; }
+    section:not([hidden]) + section { border-top: 1px solid var(--line); }
+    #notes { margin: 0; padding-left: 1.1rem; }
+    #notes li::marker { color: var(--crimson); }
+    li + li { margin-top: .5rem; }
+    ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+    ol li { position: relative; padding-left: 2.5rem; counter-increment: step; }
+    ol li + li { margin-top: 1rem; }
+    ol li::before { content: counter(step); position: absolute; left: 0; top: 0; color: var(--crimson); font-size: 1.5rem; line-height: 1.55rem; font-weight: 800; }
+    .hint { margin: 1.25rem 0 0; color: var(--steel); }
+    footer { padding: 1.25rem 0 2.5rem; color: var(--steel); font-size: .9375rem; }
+    footer a { color: var(--charcoal); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand"><img src="../icons/Icon-192.png" alt="" width="44" height="44"><span>MSM One</span></div>
+      <h1>Update MSM&nbsp;Calc</h1>
+      <p class="version" id="version">Latest version for Android</p>
+      <!-- Without JavaScript, or if the details cannot load, both links still reach the files. -->
+      <a class="download" id="download" href="https://github.com/MSM-One/msm-calc/releases/latest">Download APK</a>
+      <a class="older" id="older" href="https://github.com/MSM-One/msm-calc/releases/latest">Older 32-bit phones</a>
+      <p id="status" role="status"></p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="whats-new" hidden>
+      <h2>What's new</h2>
+      <ul id="notes"></ul>
+    </section>
+    <section>
+      <h2>How to install</h2>
+      <ol>
+        <li>Tap <strong>Download APK</strong>. If your browser warns about the file, choose to keep it.</li>
+        <li>Open the file from the download notification.</li>
+        <li>If Android blocks it, tap <strong>Settings</strong>, turn on <strong>Allow from this source</strong>, then go back.</li>
+        <li>Tap <strong>Update</strong> or <strong>Install</strong>.</li>
+      </ol>
+      <p class="hint">Install over your current app. Don't uninstall it first, so you stay signed in.</p>
+      <p class="hint">If Android says the app isn't compatible, use the link for older 32-bit phones.</p>
+    </section>
+    <footer>Using a computer or iPhone? <a href="../">Open the web app</a></footer>
+  </main>
+  <script>
+    (async () => {
+      const $ = (id) => document.getElementById(id);
+      const text = (value) => (typeof value === 'string' ? value.trim() : '');
+      const apk = (entry) => {
+        try {
+          const url = new URL(entry.url);
+          return url.protocol === 'https:' ? url.href : '';
+        } catch (_) {
+          return '';
+        }
+      };
+      try {
+        // Resolves to /msm-calc/app_version.json when deployed.
+        const response = await fetch('../app_version.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const info = await response.json();
+
+        const name = text(info.latest_version_name || info.version_name);
+        if (name) $('version').textContent = 'Version ' + name.replace(/^v/, '') + ' for Android';
+
+        const downloads = info.downloads || {};
+        const arm64 = apk(downloads['arm64-v8a']);
+        const arm32 = apk(downloads['armeabi-v7a']);
+        if (arm64) $('download').href = arm64;
+        if (arm32) $('older').href = arm32;
+
+        const raw = info.notes || info.release_notes;
+        const notes = (Array.isArray(raw) ? raw : text(raw).split('\n')).map(text).filter(Boolean);
+        for (const note of notes) {
+          const item = document.createElement('li');
+          item.textContent = note;
+          $('notes').append(item);
+        }
+        $('whats-new').hidden = notes.length === 0;
+      } catch (_) {
+        $('status').textContent = "Couldn't load the version details. The buttons open the download list instead.";
+      }
+    })();
+  </script>
+</body>
+</html>

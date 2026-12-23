@@ -118,6 +118,14 @@ void main() {
     expect(json['version_code'], 4000 + info.versionCode);
     expect(json['version_name'], json['latest_version_name']);
     expect(json['release_notes'], json['notes']);
+
+    // Both phone types get an in-app download of this version, with checksums.
+    expect(info.apkUrl, 'https://msm-one.github.io/msm-calc/update/');
+    expect(info.downloads.keys, containsAll(['arm64-v8a', 'armeabi-v7a']));
+    for (final apk in info.downloads.values) {
+      expect(apk.url, contains('/v${info.versionName}/'));
+      expect(apk.sha256, isNotNull);
+    }
   });
 
   group('Android startup check', () {

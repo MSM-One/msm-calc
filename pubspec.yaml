@@ -27,7 +27,7 @@ dependencies:
   # ✅ Utilities (WhatsApp & Calls)
   url_launcher: ^6.2.5
   package_info_plus: ^10.0.0
-  ota_update: ^6.0.0
+  crypto: ^3.0.3
 
   # ✅ System Share (SMS, WhatsApp, Text, etc.)
   share_plus: ^13.2.0
