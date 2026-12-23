@@ -2,7 +2,17 @@
   "latest_version_code": 4,
   "latest_version_name": "1.0.3",
   "min_supported_version_code": 1,
-  "apk_url": "https://github.com/MSM-One/msm-calc/releases/latest",
+  "apk_url": "https://msm-one.github.io/msm-calc/update/",
+  "downloads": {
+    "arm64-v8a": {
+      "url": "https://github.com/MSM-One/msm-calc/releases/download/v1.0.3/MSM-Calc-1.0.3-arm64.apk",
+      "sha256": "4a2ae2f36a8f9615d4c88126c7792acdd14bbef07d3f00db4f26e2450db6e2c9"
+    },
+    "armeabi-v7a": {
+      "url": "https://github.com/MSM-One/msm-calc/releases/download/v1.0.3/MSM-Calc-1.0.3-older-32bit.apk",
+      "sha256": "6493d171bf4d25fc019d0c397ba4e35127fc99dda674272b08cb917a6db4170a"
+    }
+  },
   "notes": "Stock Out now shows the correct available stock for every size.\nReport dates follow Indian time.\nImproved update checks.",
 
   "version_code": 4004,
