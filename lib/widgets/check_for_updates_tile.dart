@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../services/app_update_service.dart';
 import '../services/app_version_service.dart';
+import '../services/web_update_service.dart';
 
-/// Manual "Check for Updates" tile for Android-only direct APK builds.
-/// Automatically hides itself on web and non-Android platforms.
+/// Manual "Check for Updates" tile for the web app and direct APK builds.
+/// Hides itself on other platforms.
 class CheckForUpdatesTile extends StatefulWidget {
   final AppUpdateService? updateService;
+  final WebUpdateService? webUpdateService;
 
   const CheckForUpdatesTile({
     super.key,
     this.updateService,
+    this.webUpdateService,
   });
 
   @override
@@ -23,11 +26,15 @@ class _CheckForUpdatesTileState extends State<CheckForUpdatesTile> {
   AppUpdateService get _service =>
       widget.updateService ?? AppUpdateService.instance;
 
+  WebUpdateService get _webService =>
+      widget.webUpdateService ?? WebUpdateService.instance;
+
   Future<void> _onTap() async {
     if (_isChecking) return;
     setState(() => _isChecking = true);
     try {
-      await AppUpdateService.checkManual(context, service: _service);
+      await AppUpdateService.checkManual(context,
+          service: _service, webService: _webService);
     } finally {
       if (mounted) {
         setState(() => _isChecking = false);
@@ -37,7 +44,7 @@ class _CheckForUpdatesTileState extends State<CheckForUpdatesTile> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_service.isUpdateSupported) {
+    if (!_service.isUpdateSupported && !_webService.isSupported) {
       return const SizedBox.shrink();
     }
 

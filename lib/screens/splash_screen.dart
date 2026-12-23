@@ -14,6 +14,9 @@ import '../services/data_repository.dart';
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
+  /// True until the splash has been replaced by the first real screen.
+  static bool isShowing = false;
+
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
@@ -24,6 +27,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
+    SplashScreen.isShowing = true;
     _initializeApp();
     // Safety net: if initialization takes too long, force navigate to Login
     Future.delayed(const Duration(seconds: 10), () {
@@ -31,6 +35,12 @@ class _SplashScreenState extends State<SplashScreen> {
         _navigateToLogin(reason: 'safety timeout');
       }
     });
+  }
+
+  @override
+  void dispose() {
+    SplashScreen.isShowing = false;
+    super.dispose();
   }
 
   /// Safely navigate to LoginScreen inside post-frame callback

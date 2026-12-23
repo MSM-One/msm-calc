@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/app_update_config.dart';
 import '../widgets/update_dialog.dart';
+import 'web_update_service.dart';
 
 /// Parsed and validated update manifest payload.
 class AppUpdateInfo {
@@ -16,32 +17,45 @@ class AppUpdateInfo {
   final bool forceUpdate;
   final String releaseNotes;
 
+  /// Installed builds below this must update before continuing (0 = none).
+  final int minSupportedVersionCode;
+
   const AppUpdateInfo({
     required this.versionCode,
     required this.versionName,
     required this.apkUrl,
     required this.forceUpdate,
     required this.releaseNotes,
+    this.minSupportedVersionCode = 0,
   });
 
+  static int? _parseCode(dynamic raw) {
+    if (raw is int) return raw;
+    if (raw is String) return int.tryParse(raw.trim());
+    return null;
+  }
+
   /// Parses and strictly validates the hosted update manifest JSON.
+  /// The `latest_*`/`notes` names are preferred; the older names are what apps
+  /// up to 1.0.2 read, and stay accepted here.
   /// Throws [FormatException] on missing or invalid fields.
   factory AppUpdateInfo.fromJson(Map<String, dynamic> json) {
-    final dynamic rawCode = json['version_code'];
-    final int? parsedCode;
-    if (rawCode is int) {
-      parsedCode = rawCode;
-    } else if (rawCode is String) {
-      parsedCode = int.tryParse(rawCode.trim());
-    } else {
-      parsedCode = null;
-    }
+    final int? parsedCode =
+        _parseCode(json['latest_version_code'] ?? json['version_code']);
     if (parsedCode == null || parsedCode <= 0) {
       throw const FormatException(
           'Manifest "version_code" must be a positive integer.');
     }
 
-    final dynamic rawName = json['version_name'];
+    final dynamic rawMin = json['min_supported_version_code'];
+    final int? parsedMin = rawMin == null ? 0 : _parseCode(rawMin);
+    // A minimum above the latest release would block everyone for good.
+    if (parsedMin == null || parsedMin < 0 || parsedMin > parsedCode) {
+      throw const FormatException(
+          'Manifest "min_supported_version_code" must be an integer no higher than the latest version code.');
+    }
+
+    final dynamic rawName = json['latest_version_name'] ?? json['version_name'];
     if (rawName is! String || rawName.trim().isEmpty) {
       throw const FormatException(
           'Manifest "version_name" must be a non-empty string.');
@@ -64,7 +78,7 @@ class AppUpdateInfo {
       throw const FormatException('Manifest "force_update" must be a boolean.');
     }
 
-    final dynamic rawNotes = json['release_notes'];
+    final dynamic rawNotes = json['notes'] ?? json['release_notes'];
     final String parsedNotes;
     if (rawNotes == null) {
       parsedNotes = '';
@@ -92,8 +106,18 @@ class AppUpdateInfo {
       apkUrl: rawUrl.trim(),
       forceUpdate: rawForce == true,
       releaseNotes: parsedNotes,
+      minSupportedVersionCode: parsedMin,
     );
   }
+
+  AppUpdateInfo _asForced() => AppUpdateInfo(
+        versionCode: versionCode,
+        versionName: versionName,
+        apkUrl: apkUrl,
+        forceUpdate: true,
+        releaseNotes: releaseNotes,
+        minSupportedVersionCode: minSupportedVersionCode,
+      );
 }
 
 sealed class UpdateCheckResult {
@@ -158,8 +182,16 @@ class AppUpdateService {
 
   /// Compares integer build numbers. Unparseable local build numbers fall back to 0.
   static bool isNewer(int remoteVersionCode, String localBuildNumber) {
-    final int localCode = int.tryParse(localBuildNumber.trim()) ?? 0;
-    return remoteVersionCode > localCode;
+    return remoteVersionCode > baseBuildNumber(localBuildNumber);
+  }
+
+  /// The `+N` from pubspec.yaml for an installed build number.
+  ///
+  /// `flutter build apk --split-per-abi` installs N as 1000 (armv7), 2000
+  /// (arm64) or 4000 (x86_64) + N, so N must stay below 1000.
+  static int baseBuildNumber(String buildNumber) {
+    final int code = int.tryParse(buildNumber.trim()) ?? 0;
+    return code > 1000 && code < 5000 ? code % 1000 : code;
   }
 
   /// Fetches the manifest JSON with cache-busting query & header and compares builds.
@@ -207,7 +239,11 @@ class AppUpdateService {
       final PackageInfo pkg = await _packageInfoProvider();
 
       if (isNewer(info.versionCode, pkg.buildNumber)) {
-        return UpdateCheckResult.available(info);
+        final int installed = baseBuildNumber(pkg.buildNumber);
+        final bool unsupported =
+            installed > 0 && installed < info.minSupportedVersionCode;
+        return UpdateCheckResult.available(
+            unsupported ? info._asForced() : info);
       }
       return const UpdateCheckResult.upToDate();
     } catch (e) {
@@ -230,6 +266,21 @@ class AppUpdateService {
     } catch (_) {}
   }
 
+  /// Makes the next launch check again, so restarting cannot skip a block.
+  static Future<void> _clearThrottle() async {
+    _inMemoryThrottleAt = null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_throttlePrefsKey);
+    } catch (_) {}
+  }
+
+  @visibleForTesting
+  static Future<void> resetForTesting() {
+    _isDialogOpen = false;
+    return _clearThrottle();
+  }
+
   /// Returns true if no auto-check or "Later" dismissal happened within [AppUpdateConfig.autoCheckInterval].
   static Future<bool> shouldAutoCheck([DateTime? now]) async {
     final DateTime current = now ?? DateTime.now();
@@ -247,9 +298,13 @@ class AppUpdateService {
   }
 
   /// Silent, throttled startup check safe to invoke from `addPostFrameCallback`.
+  ///
+  /// The splash screen replaces every route when it finishes, which would also
+  /// remove a dialog, so nothing is shown until [isAppReady] (or 30 seconds).
   static Future<void> checkAutoUpdates({
     required GlobalKey<NavigatorState> navigatorKey,
     AppUpdateService? service,
+    bool Function()? isAppReady,
   }) async {
     final AppUpdateService updater = service ?? instance;
     if (!updater.isUpdateSupported || _isDialogOpen) return;
@@ -261,6 +316,12 @@ class AppUpdateService {
 
     final UpdateCheckResult result = await updater.check();
     if (result is! UpdateAvailable) return;
+    if (result.info.forceUpdate) await _clearThrottle();
+
+    const step = Duration(milliseconds: 250);
+    for (int i = 0; i < 120 && !(isAppReady?.call() ?? true); i++) {
+      await Future<void>.delayed(step);
+    }
 
     final NavigatorState? nav = navigatorKey.currentState;
     if (nav == null || !nav.mounted || _isDialogOpen) return;
@@ -295,6 +356,7 @@ class AppUpdateService {
 
     final UpdateCheckResult result = await updater.check();
     if (result is! UpdateAvailable) return;
+    if (result.info.forceUpdate) await _clearThrottle();
     if (!context.mounted || _isDialogOpen) return;
 
     String currentName = '';
@@ -320,7 +382,11 @@ class AppUpdateService {
   static Future<void> checkManual(
     BuildContext context, {
     AppUpdateService? service,
+    WebUpdateService? webService,
   }) async {
+    final WebUpdateService web = webService ?? WebUpdateService.instance;
+    if (web.isSupported) return web.checkManual(context);
+
     final AppUpdateService updater = service ?? instance;
     if (!updater.isUpdateSupported) return;
 
@@ -369,17 +435,26 @@ class AppUpdateService {
   }) async {
     if (_isDialogOpen) return;
     _isDialogOpen = true;
+    // The root navigator outlives any screen that is replaced underneath.
+    final rootContext = Navigator.of(context, rootNavigator: true).context;
     try {
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: !info.forceUpdate,
-        builder: (_) => UpdateDialog(
-          currentVersionName: currentVersionName,
-          currentVersionCode: currentVersionCode,
-          updateInfo: info,
-          onLaterPressed: recordThrottleTimestamp,
-        ),
-      );
+      // A blocking dialog can only close by its route being removed (login or
+      // session changes reset the stack), so put it back on the new screen.
+      while (true) {
+        if (!rootContext.mounted) break;
+        await showDialog<void>(
+          context: rootContext,
+          barrierDismissible: !info.forceUpdate,
+          builder: (_) => UpdateDialog(
+            currentVersionName: currentVersionName,
+            currentVersionCode: currentVersionCode,
+            updateInfo: info,
+            onLaterPressed: recordThrottleTimestamp,
+          ),
+        );
+        if (!info.forceUpdate) break;
+        await WidgetsBinding.instance.endOfFrame;
+      }
     } finally {
       _isDialogOpen = false;
     }

@@ -12,6 +12,7 @@ import 'screens/login_screen.dart';
 export 'screens/login_screen.dart';
 import 'widgets/authentication_guard.dart';
 import 'services/app_update_service.dart';
+import 'services/web_update_service.dart';
 
 import 'package:flutter/services.dart'; // ✅ REQUIRED FOR CLIPBOARD
 import 'package:flutter_native_splash/flutter_native_splash.dart'; // ✅ REQUIRED FOR SPLASH
@@ -182,12 +183,17 @@ class _MSMAppState extends State<MSMApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      AppUpdateService.checkAutoUpdates(navigatorKey: appNavigatorKey);
+      AppUpdateService.checkAutoUpdates(
+        navigatorKey: appNavigatorKey,
+        isAppReady: () => !SplashScreen.isShowing,
+      );
+      WebUpdateService.instance.startMonitoring(appNavigatorKey);
     });
   }
 
   @override
   void dispose() {
+    WebUpdateService.instance.stopMonitoring();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -201,6 +207,7 @@ class _MSMAppState extends State<MSMApp> with WidgetsBindingObserver {
       SupabaseRealtimeService.instance.pause();
     } else if (state == AppLifecycleState.resumed) {
       SupabaseRealtimeService.instance.resume();
+      WebUpdateService.instance.checkAuto(appNavigatorKey);
     }
   }
 
