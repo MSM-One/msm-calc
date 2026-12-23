@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import '../services/data_repository.dart';
 import '../utils/formatters.dart';
+import '../utils/steel_helper.dart';
 
 String detectCategory(String itemName) {
   final trimmed = itemName.trim();
@@ -366,6 +367,42 @@ class StockUtils {
       return 'YARD';
     }
     return n;
+  }
+
+  /// Balance of one size at [location] ('YARD', 'FACTORY', or 'ALL' for both).
+  ///
+  /// Matches on item_sizes.id when both sides have one. Rows restored from the
+  /// local cache have no id, so those match on item name and size label.
+  static double availableStockMT(
+    List<ItemVariant> inventory, {
+    required String? itemName,
+    int? sizeId,
+    required String? sizeLabel,
+    required String? location,
+  }) {
+    if (itemName == null || sizeLabel == null) return 0.0;
+    final loc = normalizeLocation(location);
+    final item = itemName.trim().toLowerCase();
+    final size = SteelHelper.normalizeSizeText(sizeLabel);
+
+    double total = 0.0;
+    for (final v in inventory) {
+      if (!loc.startsWith('ALL') && normalizeLocation(v.location) != loc) {
+        continue;
+      }
+      final bool matches;
+      if (sizeId != null && v.itemSizeId != null) {
+        matches = v.itemSizeId == sizeId;
+      } else {
+        matches = v.itemName.trim().toLowerCase() == item &&
+            (SteelHelper.normalizeSizeText(v.size) == size ||
+                SteelHelper.normalizeSizeText(
+                        getFormattedSizeDisplay(v.size, v.unitWeightKg)) ==
+                    size);
+      }
+      if (matches) total += v.currentStockMT;
+    }
+    return total;
   }
 }
 

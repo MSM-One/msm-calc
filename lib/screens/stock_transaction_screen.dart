@@ -50,6 +50,7 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
   void dispose() {
     DataRepository.sheetDataNotifier.removeListener(_onSheetDataUpdated);
     DataRepository.itemSizesNotifier.removeListener(_onSheetDataUpdated);
+    DataRepository.inventoryListNotifier.removeListener(_onInventoryUpdated);
     _invoiceCtrl.dispose();
     _lorryCtrl.dispose();
     _transportCompanyCtrl.dispose();
@@ -71,6 +72,16 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
   void _onSheetDataUpdated() {
     if (!mounted) return;
     _refreshMasterItemData();
+  }
+
+  void _onInventoryUpdated() {
+    if (!mounted) return;
+    setState(_rememberInventory);
+  }
+
+  void _rememberInventory() {
+    final live = DataRepository.inventoryListNotifier.value;
+    if (live.isNotEmpty) _lastKnownInventory = live;
   }
 
   List<Map<String, dynamic>> getSizesForCategory(String? selectedCategory) {
@@ -214,7 +225,10 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
   final List<_StockItemBlock> _items = [];
   Map<String, List<Map<String, dynamic>>> _masterItemData = {};
   List<StockTransaction> _allTransactions = [];
-  final Map<String, double> _currentStockMap = {};
+
+  /// Last non-empty stock list, used when a failed refresh empties
+  /// [DataRepository.inventoryListNotifier] (e.g. offline).
+  List<ItemVariant> _lastKnownInventory = const [];
   bool _isLoading = true;
   bool _isSubmitting = false;
 
@@ -222,11 +236,13 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
   void initState() {
     super.initState();
     _selectedType = widget.initialType ?? 'IN';
+    _rememberInventory();
     _refreshMasterItemData();
     _loadMasterData();
     _generateNextBillNo();
     DataRepository.sheetDataNotifier.addListener(_onSheetDataUpdated);
     DataRepository.itemSizesNotifier.addListener(_onSheetDataUpdated);
+    DataRepository.inventoryListNotifier.addListener(_onInventoryUpdated);
 
     if (widget.initialItem != null) {
       final block = _StockItemBlock(
@@ -236,13 +252,17 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
         sizes: [],
       );
       int? initialSizeId;
+      String? initialMasterLabel;
       if (widget.initialSize != null) {
         for (final s in block.availableSizes) {
           final sLabel = (s['label'] ?? s['size_label'] ?? '').toString();
           if (sLabel.trim().toLowerCase() ==
                   widget.initialSize!.trim().toLowerCase() ||
               SteelHelper.normalizeSizeText(sLabel) ==
-                  SteelHelper.normalizeSizeText(widget.initialSize!)) {
+                  SteelHelper.normalizeSizeText(widget.initialSize!) ||
+              getFormattedSizeDisplay(sLabel, s['weight']) ==
+                  widget.initialSize!.trim()) {
+            initialMasterLabel = sLabel;
             final rawId = s['id'];
             if (rawId != null) {
               initialSizeId = int.tryParse(rawId.toString());
@@ -255,6 +275,7 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
         id: (DateTime.now().millisecondsSinceEpoch + 1).toString(),
         selectedSizeLabel: widget.initialSize,
         selectedSizeId: initialSizeId,
+        masterSizeLabel: initialMasterLabel,
       );
       block.sizes.add(sizeRow);
       _items.add(block);
@@ -282,81 +303,7 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
 
   Future<void> _loadMasterData() async {
     try {
-      final erpData = await DataRepository.getERPStockAsync(null);
-      final rawLocations = erpData['locations'];
-
-      List<Map<String, dynamic>> locationsList = [];
-      if (rawLocations is List) {
-        for (var loc in rawLocations) {
-          if (loc is Map) locationsList.add(Map<String, dynamic>.from(loc));
-        }
-      } else if (rawLocations is Map) {
-        rawLocations.forEach((locName, locData) {
-          if (locData is Map) {
-            final locMap = Map<String, dynamic>.from(locData);
-            locMap['location'] = locName.toString();
-            locationsList.add(locMap);
-          }
-        });
-      }
-
-      _currentStockMap.clear();
-      for (var loc in locationsList) {
-        final locName = _normalizeLocation(loc['location']?.toString());
-        final rawItems = loc['items'];
-
-        List<Map<String, dynamic>> itemsList = [];
-        if (rawItems is List) {
-          for (var item in rawItems) {
-            if (item is Map) itemsList.add(Map<String, dynamic>.from(item));
-          }
-        } else if (rawItems is Map) {
-          rawItems.forEach((itemName, itemData) {
-            if (itemData is Map) {
-              final itemMap = Map<String, dynamic>.from(itemData);
-              itemMap['itemName'] = itemName.toString();
-              itemsList.add(itemMap);
-            }
-          });
-        }
-
-        for (var item in itemsList) {
-          final iName = item['itemName']?.toString() ?? '';
-          final rawVariants = item['variants'] ?? item['sizes'];
-
-          List<Map<String, dynamic>> variantsList = [];
-          if (rawVariants is List) {
-            for (var v in rawVariants) {
-              if (v is Map) variantsList.add(Map<String, dynamic>.from(v));
-            }
-          } else if (rawVariants is Map) {
-            rawVariants.forEach((sizeName, sizeData) {
-              if (sizeData is Map) {
-                final sizeMap = Map<String, dynamic>.from(sizeData);
-                sizeMap['size'] = sizeName.toString();
-                variantsList.add(sizeMap);
-              } else if (sizeData is num) {
-                variantsList.add({
-                  'size': sizeName.toString(),
-                  'qtyMT': sizeData.toDouble()
-                });
-              }
-            });
-          }
-
-          for (var v in variantsList) {
-            final rawSize = v['size']?.toString() ?? '';
-            final qty = (v['qtyMT'] as num?)?.toDouble() ??
-                (v['qty'] as num?)?.toDouble() ??
-                0.0;
-            _currentStockMap["$iName|$rawSize|$locName"] = qty;
-            _currentStockMap[
-                    "$iName|${SteelHelper.normalizeSizeText(rawSize)}|$locName"] =
-                qty;
-          }
-        }
-      }
-
+      await DataRepository.getERPStockAsync(null);
       await DataRepository.getSheetDataAsync(null);
       _refreshMasterItemData();
 
@@ -386,49 +333,23 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
     _showItemPicker(context, null);
   }
 
-  String _normalizeLocation(String? loc) {
-    if (loc == null) return 'Yard Stock';
-    final trimmed = loc.trim().toLowerCase();
-    if (trimmed.contains('yard') ||
-        trimmed.contains('wh') ||
-        trimmed.contains('warehouse')) {
-      return 'Yard Stock';
-    }
-    if (trimmed.contains('factory') || trimmed.contains('plant')) {
-      return 'Factory Stock';
-    }
-    return loc;
+  /// Balance shown in the picker, the "Stock:" readout and used by the outward
+  /// check. [sizeLabel] must be the master label, not the formatted display one.
+  double _getAvailableStock(String? item, int? sizeId, String? sizeLabel) {
+    final live = DataRepository.inventoryListNotifier.value;
+    return StockUtils.availableStockMT(
+      live.isNotEmpty ? live : _lastKnownInventory,
+      itemName: item,
+      sizeId: sizeId,
+      sizeLabel: sizeLabel,
+      // Until a location is chosen, balances are shown for the yard.
+      location: _selectedLocation ?? 'YARD',
+    );
   }
 
-  double _getAvailableStock(String? item, String? size) {
-    if (item == null || size == null) return 0.0;
-
-    final loc = _normalizeLocation(_selectedLocation);
-    final normalizedSize = SteelHelper.normalizeSizeText(size);
-    final key = "$item|$size|$loc";
-    final normKey = "$item|$normalizedSize|$loc";
-
-    double available = 0.0;
-    if (_currentStockMap.containsKey(key)) {
-      available = _currentStockMap[key] ?? 0.0;
-    } else if (_currentStockMap.containsKey(normKey)) {
-      available = _currentStockMap[normKey] ?? 0.0;
-    }
-
-    // Fallback/add to inventoryListNotifier
-    final variants = DataRepository.inventoryListNotifier.value;
-    for (var v in variants) {
-      if (v.itemName == item &&
-          (v.size.trim().toLowerCase() == size.trim().toLowerCase() ||
-              SteelHelper.normalizeSizeText(v.size) == normalizedSize) &&
-          _normalizeLocation(v.location) == loc) {
-        if (available == 0.0) {
-          available += v.currentStockMT;
-        }
-      }
-    }
-    return available;
-  }
+  double _getRowStock(_StockItemBlock item, _StockSizeRow sz) =>
+      _getAvailableStock(item.selectedItemName, sz.selectedSizeId,
+          sz.masterSizeLabel ?? sz.selectedSizeLabel);
 
   double get _grandTotalMT {
     double total = 0;
@@ -619,8 +540,7 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
       for (var item in _items) {
         for (var sz in item.sizes) {
           final enteredQty = double.tryParse(sz.mtCtrl.text) ?? 0.0;
-          final available =
-              _getAvailableStock(item.selectedItemName, sz.selectedSizeLabel);
+          final available = _getRowStock(item, sz);
           if (enteredQty > available) {
             final deficitMt = enteredQty - available;
             // Kept as warning toast, but bypass return block to allow negative values:
@@ -1777,8 +1697,7 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
 
   Widget _buildSizeVariantRow(BuildContext context, int itemIndex,
       _StockItemBlock item, int szIndex, _StockSizeRow sz) {
-    double avail =
-        _getAvailableStock(item.selectedItemName, sz.selectedSizeLabel);
+    double avail = _getRowStock(item, sz);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -2166,6 +2085,7 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
             for (var sz in _items[itemIndex].sizes) {
               sz.selectedSizeLabel = null;
               sz.selectedSizeId = null;
+              sz.masterSizeLabel = null;
             }
           }
         }
@@ -2261,7 +2181,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
         if (_selectedType == 'OUT' || _selectedType == 'TRANSFER') {
           final sizeLabel =
               (sizeData['label'] ?? sizeData['size_label'] ?? '').toString();
-          double qty = _getAvailableStock(currentItem.category, sizeLabel);
+          double qty = _getAvailableStock(currentItem.category,
+              int.tryParse(sizeData['id']?.toString() ?? ''), sizeLabel);
           return Text(
             "${qty.toStringAsFixed(3)} MT",
             style: const TextStyle(
@@ -2284,10 +2205,8 @@ class _StockTransactionScreenState extends State<StockTransactionScreen> {
             0.0;
         szRow.selectedSizeLabel =
             getFormattedSizeDisplay(label, weight > 0 ? weight : null);
-        final rawId = result['id'];
-        if (rawId != null) {
-          szRow.selectedSizeId = int.tryParse(rawId.toString());
-        }
+        szRow.masterSizeLabel = label;
+        szRow.selectedSizeId = int.tryParse(result['id']?.toString() ?? '');
       });
     }
   }
@@ -2495,11 +2414,14 @@ class _StockItemBlock {
       if (val == null) {
         sizes.first.selectedSizeLabel = null;
         sizes.first.selectedSizeId = null;
+        sizes.first.masterSizeLabel = null;
       } else if (val is String) {
         sizes.first.selectedSizeLabel = val;
+        sizes.first.masterSizeLabel = null;
       } else if (val is _StockSizeRow) {
         sizes.first.selectedSizeLabel = val.selectedSizeLabel;
         sizes.first.selectedSizeId = val.selectedSizeId;
+        sizes.first.masterSizeLabel = val.masterSizeLabel;
       }
     }
   }
@@ -2509,6 +2431,9 @@ class _StockSizeRow {
   final String id;
   String? selectedSizeLabel;
   int? selectedSizeId;
+
+  /// Unformatted item_sizes.size_label; [selectedSizeLabel] is for display.
+  String? masterSizeLabel;
   String? get selectedSize => selectedSizeLabel;
   set selectedSize(String? val) => selectedSizeLabel = val;
   String? get label => selectedSizeLabel;
@@ -2516,5 +2441,8 @@ class _StockSizeRow {
   final TextEditingController mtCtrl = TextEditingController();
   final TextEditingController noteCtrl = TextEditingController();
   _StockSizeRow(
-      {required this.id, this.selectedSizeLabel, this.selectedSizeId});
+      {required this.id,
+      this.selectedSizeLabel,
+      this.selectedSizeId,
+      this.masterSizeLabel});
 }
