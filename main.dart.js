@@ -41026,7 +41026,7 @@ break
 case 4:p=3
 h=o.pop()
 k=A.Z(h)
-$.Ov="v1.0.3"
+$.Ov="v1.0.4"
 $.Ou="4"
 A.ad().$1("AppVersionService init fallback: "+A.h(k))
 s=6
@@ -195332,7 +195332,7 @@ $.apa=A.A(t.N,t.E)
 $.bQO=!1
 $.AU=!1
 $.bOc=null
-$.Ov="v1.0.3"
+$.Ov="v1.0.4"
 $.Ou="4"
 $.bVg=!1
 $.ms=A.dg()

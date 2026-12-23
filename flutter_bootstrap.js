@@ -46,7 +46,7 @@ _flutter.buildConfig = {"engineRevision":"cf636b1dfb818dd6a3ff16e390e93b1a036969
 // file, so a gh-pages deploy is noticed even without a pubspec version bump.
 // Used by lib/utils/web_update_bridge_web.dart.
 window.msmUpdate = (() => {
-  const buildId = String("2606778907" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */);
+  const buildId = String("4112825954" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */);
   const pattern = /const buildId = String\("([^"]+)"/;
 
   // 'reload' skips the browser cache and refreshes the cached copy, so the
@@ -94,6 +94,6 @@ for (const build of _flutter.buildConfig.builds) {
 // before the app starts. New visitors never get a service worker.
 _flutter.loader.load({
   serviceWorkerSettings: {
-    serviceWorkerVersion: "2606778907" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */
+    serviceWorkerVersion: "4112825954" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */
   }
 });
