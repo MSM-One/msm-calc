@@ -27,16 +27,16 @@ void main() {
       expect(AppVersionService.buildNumber, equals('3'));
       expect(AppVersionService.fullVersion, equals('v1.0.2 (3)'));
       expect(AppVersionService.currentVersion, equals('v1.0.2+3'));
-      expect(AppVersionService.fallbackVersion, equals('v1.0.3'));
+      expect(AppVersionService.fallbackVersion, equals('v1.0.4'));
       expect(AppVersionService.fallbackBuildNumber, equals('4'));
       expect(AppVersionService.appTitleAndVersion, equals('MSM Calc v1.0.2'));
       expect(AppVersionService.buildEnvironment, isNotEmpty);
     });
 
     test('Falls back gracefully to AppConstants if not yet initialized', () {
-      expect(AppConstants.appVersion, equals('v1.0.3'));
+      expect(AppConstants.appVersion, equals('v1.0.4'));
       expect(AppConstants.buildNumber, equals('4'));
-      expect(AppConstants.fallbackVersion, equals('v1.0.3'));
+      expect(AppConstants.fallbackVersion, equals('v1.0.4'));
       expect(AppConstants.fallbackBuildNumber, equals('4'));
     });
   });
