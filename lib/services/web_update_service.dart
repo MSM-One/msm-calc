@@ -74,21 +74,28 @@ class WebUpdateService {
   }
 
   /// Check from a menu tile or the About dialog; always reports the outcome.
-  Future<void> checkManual(BuildContext context) async {
+  /// Messages go to [onMessage] when given, for menus that cover the page.
+  Future<void> checkManual(
+    BuildContext context, {
+    ValueChanged<String>? onMessage,
+  }) async {
     if (!isSupported) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
       final buildId = await _bridge.newBuildId();
       if (buildId != null) {
         _showBanner(messenger, buildId);
+        onMessage?.call('Update available. Close this menu to reload.');
       } else {
-        messenger?.showSnackBar(
-          const SnackBar(content: Text("You're on the latest version")),
-        );
+        const message = "You're on the latest version";
+        if (onMessage != null) return onMessage(message);
+        messenger?.showSnackBar(const SnackBar(content: Text(message)));
       }
     } catch (e) {
       debugPrint('[WebUpdateService] check failed: $e');
-      _showError(messenger, "Couldn't check for updates. Try again later.");
+      const message = "Couldn't check for updates. Try again later.";
+      if (onMessage != null) return onMessage(message);
+      _showError(messenger, message);
     }
   }
 

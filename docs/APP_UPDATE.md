@@ -3,7 +3,7 @@
 | | Web (`https://msm-one.github.io/msm-calc/`) | Android (sideloaded APK) |
 |---|---|---|
 | Detects | Any new `gh-pages` deploy, by build id | `latest_version_code` in `app_version.json` |
-| Checks | Every 30 minutes, on returning to the tab, and manually | On startup (at most every 6 hours) and manually |
+| Checks | Every 30 minutes, on returning to the tab, and manually | On startup (at most every 6 hours; a failed check does not count) and manually |
 | Shows | "Update available" banner with **Later** / **Reload** | Dialog with **Later** / **Update Now**; no **Later** when blocking |
 | Offline | Automatic checks stay silent; manual ones say so | Same. A blocking update cannot be enforced offline |
 
@@ -17,7 +17,7 @@ The manual check is **Check for Updates** in the menu and the About dialog.
    ```bash
    flutter build apk --release --split-per-abi
    ```
-   Sign with the **same keystore** as earlier builds or Android refuses the update. `android/app/build.gradle.kts` currently signs releases with the *debug* key, which differs per computer, so build on the same computer until a release keystore is set up.
+   Releases are signed with `android/app/debug.keystore`, which is git-ignored. **Back that file up**: without it, no update will install over the existing app. Copy it into any other checkout before building there.
 4. **Publish the APKs before the manifest.** Create a GitHub Release on `MSM-One/msm-calc` and upload the files from `build/app/outputs/flutter-apk/`. Most phones need `app-arm64-v8a-release.apk`; old 32-bit ones need `app-armeabi-v7a-release.apk`.
 5. **Build the web app and deploy `build/web` to `gh-pages`**
    ```bash
@@ -37,7 +37,7 @@ A web-only deploy needs just step 5; open tabs notice it without a version bump.
   "apk_url": "https://github.com/MSM-One/msm-calc/releases/latest",
   "notes": "What changed",
 
-  "version_code": 4,
+  "version_code": 4004,
   "version_name": "1.0.3",
   "force_update": false,
   "release_notes": "What changed"
@@ -46,12 +46,12 @@ A web-only deploy needs just step 5; open tabs notice it without a version bump.
 
 - `min_supported_version_code`: installed builds below this cannot continue until they update. It must not exceed `latest_version_code`.
 - `apk_url`: an HTTPS release page or APK link. Use the release page with split APKs, since one link cannot suit every phone.
-- The second block repeats the values under the names that apps up to 1.0.2 read. Keep it until nobody runs those. `force_update: true` blocks every older build.
+- The second block is for apps up to 1.0.2, which read those names. Keep it until nobody runs them. Their `version_code` must be **4000 + N**: they compare it directly with the split-APK code on the phone (`2003` on arm64), so a plain `4` would never prompt them. `force_update: true` blocks every older build.
 - Do not use `version.json` for this. `flutter build web` generates that file and overwrites it.
 
 ## Version codes
 
-`--split-per-abi` installs `+4` as `1004` (32-bit ARM), `2004` (arm64) or `4004` (x86_64). The app compares the base number, so the manifest always holds the plain `4`.
+`--split-per-abi` installs `+4` as `1004` (32-bit ARM), `2004` (arm64) or `4004` (x86_64). The app compares the base number, so `latest_version_code` and `min_supported_version_code` always hold the plain `4`.
 
 Once staff have split APKs, keep shipping split APKs. A universal APK would be version `5`, which Android treats as a downgrade from `2004` and refuses to install.
 

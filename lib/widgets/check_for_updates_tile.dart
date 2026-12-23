@@ -23,6 +23,9 @@ class CheckForUpdatesTile extends StatefulWidget {
 class _CheckForUpdatesTileState extends State<CheckForUpdatesTile> {
   bool _isChecking = false;
 
+  /// Result of the last check, shown in place of the version.
+  String? _message;
+
   AppUpdateService get _service =>
       widget.updateService ?? AppUpdateService.instance;
 
@@ -31,10 +34,15 @@ class _CheckForUpdatesTileState extends State<CheckForUpdatesTile> {
 
   Future<void> _onTap() async {
     if (_isChecking) return;
-    setState(() => _isChecking = true);
+    setState(() {
+      _isChecking = true;
+      _message = null;
+    });
     try {
       await AppUpdateService.checkManual(context,
-          service: _service, webService: _webService);
+          service: _service, webService: _webService, onMessage: (message) {
+        if (mounted) setState(() => _message = message);
+      });
     } finally {
       if (mounted) {
         setState(() => _isChecking = false);
@@ -71,7 +79,7 @@ class _CheckForUpdatesTileState extends State<CheckForUpdatesTile> {
           ),
         ),
         subtitle: Text(
-          AppVersionService.fullVersion,
+          _message ?? AppVersionService.fullVersion,
           style: const TextStyle(fontSize: 12, color: textGrey),
         ),
         enabled: !_isChecking,

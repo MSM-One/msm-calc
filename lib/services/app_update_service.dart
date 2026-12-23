@@ -158,6 +158,7 @@ class AppUpdateService {
   final bool Function() _isSupportedPlatform;
   final String _manifestUrl;
   final Duration _requestTimeout;
+  final Duration _retryDelay;
 
   AppUpdateService({
     http.Client? httpClient,
@@ -166,12 +167,14 @@ class AppUpdateService {
     bool Function()? isSupportedPlatform,
     String manifestUrl = AppUpdateConfig.manifestUrl,
     Duration requestTimeout = AppUpdateConfig.requestTimeout,
+    Duration retryDelay = AppUpdateConfig.retryDelay,
   })  : _httpClient = httpClient,
         _packageInfoProvider = packageInfoProvider ?? PackageInfo.fromPlatform,
         _clock = clock ?? DateTime.now,
         _isSupportedPlatform = isSupportedPlatform ?? defaultIsAndroidPlatform,
         _manifestUrl = manifestUrl,
-        _requestTimeout = requestTimeout;
+        _requestTimeout = requestTimeout,
+        _retryDelay = retryDelay;
 
   static bool defaultIsAndroidPlatform() =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -218,10 +221,7 @@ class AppUpdateService {
     final bool ownsClient = _httpClient == null;
 
     try {
-      final response = await client.get(
-        requestUri,
-        headers: const {'Cache-Control': 'no-cache'},
-      ).timeout(_requestTimeout);
+      final response = await _getWithRetry(client, requestUri);
 
       if (response.statusCode != 200) {
         return UpdateCheckResult.failed(
@@ -247,10 +247,31 @@ class AppUpdateService {
       }
       return const UpdateCheckResult.upToDate();
     } catch (e) {
+      debugPrint('[AppUpdateService] check failed: $e');
       return UpdateCheckResult.failed(e.toString());
     } finally {
       if (ownsClient) {
         client.close();
+      }
+    }
+  }
+
+  /// Retries dropped connections, which fail fast. A timeout is not retried, so
+  /// a manual check never waits through several of them.
+  Future<http.Response> _getWithRetry(http.Client client, Uri uri) async {
+    for (int attempt = 1;; attempt++) {
+      try {
+        return await client.get(
+          uri,
+          headers: const {'Cache-Control': 'no-cache'},
+        ).timeout(_requestTimeout);
+      } on TimeoutException {
+        rethrow;
+      } catch (_) {
+        if (attempt >= AppUpdateConfig.maxAttempts) rethrow;
+      }
+      if (_retryDelay > Duration.zero) {
+        await Future<void>.delayed(_retryDelay * attempt);
       }
     }
   }
@@ -312,9 +333,11 @@ class AppUpdateService {
     final bool allowed = await shouldAutoCheck(updater._clock());
     if (!allowed) return;
 
-    await recordThrottleTimestamp(updater._clock());
-
     final UpdateCheckResult result = await updater.check();
+    // A failed check does not count, so the next launch tries again.
+    if (result is! UpdateCheckFailed) {
+      await recordThrottleTimestamp(updater._clock());
+    }
     if (result is! UpdateAvailable) return;
     if (result.info.forceUpdate) await _clearThrottle();
 
@@ -352,9 +375,12 @@ class AppUpdateService {
 
     final bool allowed = await shouldAutoCheck(updater._clock());
     if (!allowed) return;
-    await recordThrottleTimestamp(updater._clock());
 
     final UpdateCheckResult result = await updater.check();
+    // A failed check does not count, so the next launch tries again.
+    if (result is! UpdateCheckFailed) {
+      await recordThrottleTimestamp(updater._clock());
+    }
     if (result is! UpdateAvailable) return;
     if (result.info.forceUpdate) await _clearThrottle();
     if (!context.mounted || _isDialogOpen) return;
@@ -378,14 +404,18 @@ class AppUpdateService {
   }
 
   /// Manual update check triggered by staff from a menu tile.
-  /// Shows one of: Update dialog, "You're on the latest version", or failure snackbar.
+  /// Shows one of: Update dialog, "You're on the latest version", or a failure.
+  ///
+  /// Messages go to [onMessage] when given, because a snackbar is hidden behind
+  /// an open bottom sheet or drawer.
   static Future<void> checkManual(
     BuildContext context, {
     AppUpdateService? service,
     WebUpdateService? webService,
+    ValueChanged<String>? onMessage,
   }) async {
     final WebUpdateService web = webService ?? WebUpdateService.instance;
-    if (web.isSupported) return web.checkManual(context);
+    if (web.isSupported) return web.checkManual(context, onMessage: onMessage);
 
     final AppUpdateService updater = service ?? instance;
     if (!updater.isUpdateSupported) return;
@@ -412,15 +442,15 @@ class AppUpdateService {
           info: info,
         );
       case UpdateUpToDate():
-        messenger?.showSnackBar(
-          const SnackBar(
-            content: Text("You're on the latest version"),
-          ),
-        );
+        const message = "You're on the latest version";
+        if (onMessage != null) return onMessage(message);
+        messenger?.showSnackBar(const SnackBar(content: Text(message)));
       case UpdateCheckFailed():
+        const message = "Couldn't check for updates. Try again later.";
+        if (onMessage != null) return onMessage(message);
         messenger?.showSnackBar(
           const SnackBar(
-            content: Text("Couldn't check for updates. Try again later."),
+            content: Text(message),
             backgroundColor: Colors.redAccent,
           ),
         );

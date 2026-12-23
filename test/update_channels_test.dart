@@ -36,6 +36,7 @@ AppUpdateService _android(
         buildNumber: build,
       ),
       isSupportedPlatform: () => true,
+      retryDelay: Duration.zero,
     );
 
 class _FakeBridge implements WebUpdateBridge {
@@ -112,8 +113,9 @@ void main() {
         RegExp(r'^version: (.+)\+(\d+)', multiLine: true).firstMatch(pubspec)!;
     expect(info.versionName, version[1]);
     expect(info.versionCode, int.parse(version[2]!));
-    // 1.0.2 and older only read these names.
-    expect(json['version_code'], json['latest_version_code']);
+    // 1.0.2 and older only read these names, and compare version_code with the
+    // raw split-APK code (up to 4000 + N), so it carries that offset.
+    expect(json['version_code'], 4000 + info.versionCode);
     expect(json['version_name'], json['latest_version_name']);
     expect(json['release_notes'], json['notes']);
   });
@@ -195,10 +197,79 @@ void main() {
         }),
       );
       await tester.pumpAndSettle();
-      expect(requests, 1);
+      expect(requests, 4);
       expect(find.text('Splash'), findsOneWidget);
       expect(find.byType(Dialog), findsNothing);
       expect(find.byType(SnackBar), findsNothing);
+    });
+  });
+
+  group('Unreliable connections', () {
+    final navKey = GlobalKey<NavigatorState>();
+
+    test('a failed connection is retried', () async {
+      var requests = 0;
+      final result = await _android('3', respond: () {
+        requests++;
+        if (requests < 4) throw const HandshakeException('decode error');
+        return Future.value(http.Response(jsonEncode(_manifest()), 200));
+      }).check();
+      expect(requests, 4);
+      expect(result, isA<UpdateAvailable>());
+    });
+
+    test('a server answer or a timeout is not retried', () async {
+      var requests = 0;
+      expect(
+          await _android('3', respond: () {
+            requests++;
+            return Future.value(http.Response('missing', 404));
+          }).check(),
+          isA<UpdateCheckFailed>());
+      expect(requests, 1);
+
+      requests = 0;
+      expect(
+          await _android('3', respond: () {
+            requests++;
+            throw TimeoutException('slow');
+          }).check(),
+          isA<UpdateCheckFailed>());
+      expect(requests, 1);
+    });
+
+    testWidgets('only a completed startup check starts the wait',
+        (tester) async {
+      await tester
+          .pumpWidget(MaterialApp(navigatorKey: navKey, home: const Scaffold()));
+      await AppUpdateService.checkAutoUpdates(
+        navigatorKey: navKey,
+        service: _android('3',
+            respond: () => throw const SocketException('offline')),
+      );
+      expect(await AppUpdateService.shouldAutoCheck(), isTrue);
+
+      await AppUpdateService.checkAutoUpdates(
+        navigatorKey: navKey,
+        service: _android('5', manifest: _manifest()),
+      );
+      expect(await AppUpdateService.shouldAutoCheck(), isFalse);
+    });
+
+    testWidgets('the tile shows the result above a bottom sheet',
+        (tester) async {
+      await tester
+          .pumpWidget(MaterialApp(navigatorKey: navKey, home: const Scaffold()));
+      unawaited(showModalBottomSheet<void>(
+        context: navKey.currentContext!,
+        builder: (_) => CheckForUpdatesTile(
+            updateService: _android('5', manifest: _manifest())),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Check for Updates'));
+      await tester.pumpAndSettle();
+      expect(find.text("You're on the latest version").hitTestable(),
+          findsOneWidget);
     });
   });
 
